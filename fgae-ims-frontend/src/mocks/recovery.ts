@@ -37,7 +37,8 @@ export const recoveryService: RecoveryService = {
     const latest = journal.at(-1)?.receipt
     if (latest && latest.retryAt > Date.now()) throw new RecoveryError('RATE_LIMITED', Math.ceil((latest.retryAt - Date.now()) / 1000))
     // Public outcomes remain identical; only the synthetic delivery store knows eligible accounts.
-    const receipt = { email: input.email.trim(), acceptedAt: Date.now(), retryAt: Date.now() + 60_000 }
+    const acceptedAt = Date.now()
+    const receipt = { email: input.email.trim(), acceptedAt, retryAt: acceptedAt + 60_000 }
     const next = [...journal.slice(-19), { ...input, email: receipt.email, receipt }]
     try { sessionStorage.setItem(JOURNAL, JSON.stringify({ version: 1, requests: next })) }
     catch { throw new RecoveryError('STORAGE_UNAVAILABLE') }

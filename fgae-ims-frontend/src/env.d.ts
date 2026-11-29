@@ -56,3 +56,5 @@ declare module '@branches-adapter' { export const branchService: import('./servi
 declare module '@facilities-adapter' { export const facilityService: import('./services/contracts/facilities').FacilityService }
 
 declare module '@review-adapter' { export const reviewService: import('./services/contracts/review').ReviewService }
+
+declare module '@volunteers-adapter' { export const volunteerService: import('./services/contracts/volunteers').VolunteerService }

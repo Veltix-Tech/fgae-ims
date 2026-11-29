@@ -1,7 +1,7 @@
 import { baseLocations } from './organization-store'
 import type { WorkLocation, WorkRow, VolunteerRow } from '../services/contracts/manager-overview'
 import { accounts } from './identities'
-import { readRegisteredIdentities } from './credentials'
+import { readRegisteredIdentities, readVolunteerMaintenance } from './credentials'
 import { readApplication } from './application'
 // Related fictional activity, allocation, assignment and attendance records, not UI counters.
 export { readWorkLocations } from './organization-store'
@@ -32,6 +32,6 @@ export function readApplicationSummaries() {
   return [...identities.values()].flatMap(identity => { const row = readApplication(identity); return row ? [{ id: row.id, ownerId: row.ownerId, name: row.fields.fullName, locationId: row.fields.branchId, state: row.status, updatedAt: row.updatedAt }] : [] })
 }
 export function readVolunteerSummaries(): VolunteerRow[] {
-  // Approved applications provide the existing active profile projection, never pending signups.
-  return readApplicationSummaries().filter(row => row.state === 'APPROVED').map(row => ({ id: row.ownerId, name: row.name, locationId: row.locationId, state: 'ACTIVE', updatedAt: row.updatedAt }))
+  // Approved applications identify volunteers; maintained status and placement take precedence.
+  return readApplicationSummaries().filter(row => row.state === 'APPROVED').map(row => {const profile=readVolunteerMaintenance(row.ownerId);return { id: row.ownerId, name: profile?.name??row.name, locationId: profile?.branchId??row.locationId, state: profile?.state??'ACTIVE', updatedAt: profile?.updatedAt??row.updatedAt }})
 }

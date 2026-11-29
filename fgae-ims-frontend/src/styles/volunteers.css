@@ -1,0 +1,11 @@
+.volunteers-page .volunteer-columns,.volunteers-page .volunteer-list > li { grid-template-columns: minmax(0,2fr) minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr) 20px; }
+.volunteer-filters { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px; }
+.volunteer-profile-heading { display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap; }.volunteer-profile-heading h2 { margin-top:0; }.volunteer-profile-heading a { width:auto; }
+.volunteer-work { list-style:none;padding:0; }.volunteer-work li { padding:18px 0;border-bottom:1px solid var(--divider); }.volunteers-page .field-hint { line-height:1.7; }
+.volunteers-page form h3 { margin:28px 0 18px; }
+@media(max-width:700px){.volunteer-filters{grid-template-columns:1fr;gap:16px;}.volunteers-page .volunteer-list > li{grid-template-columns:1fr auto;}.volunteer-list .area-identity{grid-column:1/-1;}.volunteer-list .facility-status{grid-column:2;grid-row:2;}.volunteer-profile-heading{align-items:stretch;flex-direction:column;}.volunteer-profile-heading a{text-align:center;}}
+
+.volunteers-page .facility-refresh { padding: 0; }
+.volunteers-page .facility-refresh svg { flex-shrink: 0; }
+.volunteers-page .workspace-badge { margin-left: 0; display: inline-block; }
+.volunteers-page .field-hint + .review-fields { margin-top: 20px; }

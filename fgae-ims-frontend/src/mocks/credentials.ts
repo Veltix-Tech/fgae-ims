@@ -1,3 +1,4 @@
+import {canEditVolunteerBranch,type VolunteerRecord} from '../services/contracts/volunteers'
 import { canReviewBranch } from '../services/contracts/review'
 import type { Workflow } from './correction-store'
 import type { ReviewRecord, ReviewReceipt } from '../services/contracts/review'
@@ -16,7 +17,7 @@ const INITIAL_PASSWORD = 'Demo-only-2026!'
 type Credential = { temporary?: boolean; salt: string; digest: string; revision: number; firstLogin?: { key: string; digest: string; previousRevision: number }; passwordChange?: { key: string; digest: string; previousRevision: number } }
 type Link = { token: string; email: string; expiresAt: number; usedAt?: number; completionKey?: string; completionDigest?: string }
 type Application = { identity: Identity; fields: RegistrationInput['fields']; documents: RegistrationInput['documents']; receipt: RegistrationReceipt; key: string; digest: string }
-type State = { review?: Record<string, { record: ReviewRecord; workflow: Workflow }>; volunteers?: Record<string, { fields: RegistrationInput['fields']; documents: RegistrationInput['documents']; version: number; ownerId: string; branchId: string; supervisorId: string | null; createdAt: string }>; reviewReceipts?: Record<string, { actorId: string; payload: string; receipt: ReviewReceipt }>; version: 1; credentials: Record<string, Credential>; links: Link[]; applications?: Application[]; profiles?: Record<string, AccountProfile>; access?: Record<string, AccessRecord>; accessReceipts?: Record<string, { actorId: string; payload: string; record: AccessRecord }> }
+type State = { volunteerMaintenance?: Record<string, VolunteerRecord>; volunteerReceipts?: Record<string,{actorId:string;payload:string;record:VolunteerRecord}>; review?: Record<string, { record: ReviewRecord; workflow: Workflow }>; volunteers?: Record<string, { fields: RegistrationInput['fields']; documents: RegistrationInput['documents']; version: number; ownerId: string; branchId: string; supervisorId: string | null; createdAt: string }>; reviewReceipts?: Record<string, { actorId: string; payload: string; receipt: ReviewReceipt }>; version: 1; credentials: Record<string, Credential>; links: Link[]; applications?: Application[]; profiles?: Record<string, AccountProfile>; access?: Record<string, AccessRecord>; accessReceipts?: Record<string, { actorId: string; payload: string; record: AccessRecord }> }
 function read(): State {
   try {
     const raw = localStorage.getItem(STORE)
@@ -279,5 +280,21 @@ export async function commitReview(actor: Identity, key: string, payload: string
   state.reviewReceipts={...state.reviewReceipts,[key]:{actorId:actor.id,payload,receipt}}
   signal?.throwIfAborted();const current=await guard();if(JSON.stringify(current)!==JSON.stringify(actor))throw new AccessError('SESSION_EXPIRED')
   write(state); return {...structuredClone(receipt),temporaryPassword}
+ })
+}
+
+export function readVolunteerSeed(id:string){return structuredClone(read().volunteers?.[id]??null)}
+export function readVolunteerMaintenance(id:string){return structuredClone(read().volunteerMaintenance?.[id]??null)}
+// Caller holds the organization lock so assignments/placements and parent changes serialize.
+export async function commitVolunteer(actor:Identity,key:string,payload:string,prepare:()=>VolunteerRecord,guard:()=>Promise<Identity>,signal?:AbortSignal){
+ return locked(async()=>{
+  const state=read();const previous=state.volunteerReceipts?.[key]
+  if(previous){if(previous.actorId!==actor.id||previous.payload!==payload)throw new AccessError('CONFLICT');for(const id of [previous.record.branchId,state.volunteerMaintenance?.[previous.record.id]?.branchId??previous.record.branchId]){const b=organizationBranches().find(b=>b.id===id);if(!b||!canEditVolunteerBranch(actor,b))throw new AccessError('FORBIDDEN')}return {identity:actor,record:structuredClone(previous.record),replayed:true}}
+  const record=prepare();if(!record.sensitive)throw new AccessError('FORBIDDEN')
+  const profile=state.profiles?.[record.id];const change=record.history.at(-1)!;const nameChanged=change.before.name!==record.name;const phoneChanged=change.privateBefore?.phone!==record.sensitive.phone
+  if(nameChanged||phoneChanged)state.profiles={...state.profiles,[record.id]:{ownerId:record.id,name:nameChanged?record.name:profile?.name??change.before.name,phone:phoneChanged?record.sensitive.phone:profile?.phone??change.privateBefore?.phone??'',locale:profile?.locale??'en',photo:profile?.photo??null,editableFields:profile?.editableFields??['name','phone'],version:(profile?.version??0)+1}}
+  state.volunteerMaintenance={...state.volunteerMaintenance,[record.id]:record};state.volunteerReceipts={...state.volunteerReceipts,[key]:{actorId:actor.id,payload,record}}
+  signal?.throwIfAborted();const current=await guard();if(JSON.stringify(current)!==JSON.stringify(actor))throw new AccessError('SESSION_EXPIRED');write(state)
+  return {identity:actor,record:structuredClone(record),replayed:false}
  })
 }

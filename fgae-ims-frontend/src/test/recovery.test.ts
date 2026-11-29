@@ -5,6 +5,12 @@ import { roles } from '../services/contracts/auth'
 
 const input = { email: 'volunteer@example.test', locale: 'en' as const, idempotencyKey: 'request-one' }
 describe('recovery service', () => {
+  it('anchors the cooldown to acceptance even when the clock advances between reads', async () => {
+    let now = Date.now()
+    vi.spyOn(Date, 'now').mockImplementation(() => now++)
+    const result = await mockService.request({ ...input, email: 'unknown@example.test' })
+    expect(result.retryAt - result.acceptedAt).toBe(60_000)
+  })
   it.each([...roles.map(role => `${role.toLowerCase().replaceAll('_', '.')}@example.test`), 'unknown@example.test', 'pending@example.test', 'inactive@example.test'])('accepts %s without exposing account existence', async email => {
     const result = await mockService.request({ ...input, email })
     expect(result.email).toBe(email)
