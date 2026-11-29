@@ -1,4 +1,4 @@
-import { organizationAreas, organizationBranches, lockedOrganization } from './organization-store'
+import { organizationProjects, organizationAreas, organizationBranches, lockedOrganization } from './organization-store'
 import { authService } from './auth'
 import { directoryUsers } from './portfolio'
 import { accessRecord, mutateAccess } from './credentials'
@@ -8,7 +8,7 @@ export function accessScopes(id = '@self'): AccessScope[] {
   return [{ kind: 'global', id: '*', name: 'Organization-wide', roles: ['SUPER_ADMIN','HR','FINANCE_OFFICER'] },
     ...organizationAreas().filter(a=>a.state==='ACTIVE').map(a=>({kind:'area' as const,id:a.id,name:a.name,roles:['AREA_MANAGER','HR','VOLUNTEER_MANAGER','FINANCE_OFFICER'] as AccessScope['roles']})),
     ...organizationBranches().filter(b=>b.state==='ACTIVE'&&organizationAreas().some(a=>a.id===b.areaId&&a.state==='ACTIVE')).map(b=>({kind:'branch' as const,id:b.id,name:b.name,roles:['BRANCH_MANAGER','HR','VOLUNTEER_MANAGER','FINANCE_OFFICER'] as AccessScope['roles']})),
-    { kind: 'project', id: 'fictional-project-a', name: 'Demo community outreach project', roles: ['PROJECT_MANAGER','FINANCE_OFFICER'] }, { kind: 'project', id: 'fictional-project-b', name: 'Outside project', roles: ['PROJECT_MANAGER','FINANCE_OFFICER'] },
+    ...organizationProjects().filter(p=>p.state!=='CANCELLED').map(p=>({kind:'project' as const,id:p.id,name:p.name,roles:['PROJECT_MANAGER','FINANCE_OFFICER'] as AccessScope['roles']})),
     { kind: 'self', id, name: 'Own records', roles: ['VOLUNTEER','MEMBER'] }, { kind: 'supervision', id, name: 'Own supervision', roles: ['FIELD_SUPERVISOR'] }]
 }
 export const accessService: AccessService = {

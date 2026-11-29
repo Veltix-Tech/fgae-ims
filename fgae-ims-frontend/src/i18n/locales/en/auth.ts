@@ -11,6 +11,7 @@ import { corrections } from './corrections'
 import { application } from './application'
 import { registration } from './registration'
 export const en = {
+  projectsNav: 'Projects',
   ...organizationCopy,
   ...areas,
   ...userAccess,

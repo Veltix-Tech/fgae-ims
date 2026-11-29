@@ -1,3 +1,4 @@
+import {organizationProjects} from './organization-store'
 import { authService } from './auth'
 import { accounts } from './identities'
 import { allocations, assignments, attendance, readWorkLocations } from './operations'
@@ -6,11 +7,11 @@ import { findAccount, readProfile, readRegisteredIdentities, applyAccessDirector
 import { canReadPortfolio, canReadProject, canReadMembership, mapPortfolio, type PortfolioService, type ProjectRow, type MembershipRow, type DirectoryUser } from '../services/contracts/portfolio'
 import { ManagerError } from '../services/contracts/manager-overview'
 export function projectSummaries(): ProjectRow[] {
-  return ['a', 'b'].map(suffix => {
-    const id = `fictional-project-${suffix}`
-    return { id, name: suffix === 'a' ? 'Demo community outreach project' : 'Outside project', state: 'ACTIVE', startAt: '2026-11-01T00:00:00Z', endAt: '2026-12-31T20:59:59Z',
+  return organizationProjects().map(project => {
+    const {id,name,state,startDate,endDate}=project
+    return { id,name,state,startAt: `${startDate}T00:00:00+03:00`, endAt: `${endDate}T23:59:59+03:00`,
       availableMinor: budgetRecords.filter(row => row.projectId === id).reduce((sum, row) => sum + row.availableMinor, 0),
-      work: allocations.filter(row => row.areaId === `fictional-area-${suffix}`).map(row => {
+      work: allocations.filter(row => row.projectId === id).map(row => {
         const assigned = assignments.filter(item => item.workId === row.id)
         return { id: row.id, title: row.title, state: row.state, dueAt: row.dueAt, volunteerIds: [...new Set(assigned.map(item => item.volunteerId))], attendance: attendance.filter(item => assigned.some(assignment => assignment.id === item.assignmentId)).map(item => ({ id: item.id, verification: item.state === 'APPROVED' ? 'VERIFIED' as const : 'PENDING' as const })) }
       }), allowances: allowanceRecords.filter(row => row.projectId === id).map(row => ({ id: row.id, state: row.state, amountMinor: row.amountMinor!, updatedAt: row.updatedAt })) }
@@ -29,7 +30,7 @@ export function directoryUsers(): DirectoryUser[] {
     const identity = findAccount(fixture.email) ?? fixture
     const profile = readProfile(identity)
     const row = unique.get(identity.id) ?? { id: identity.id, name: profile.name, email: identity.email, state: identity.accountState, mustChangePassword: identity.mustChangePassword, grants: [] }
-    for (const grant of identity.grants) if (!row.grants.some(item => item.role === grant.role && item.scope.kind === grant.scope.kind && item.scope.id === grant.scope.id)) row.grants.push({ ...grant, scopeName: readWorkLocations().find(item => item.id === grant.scope.id)?.name ?? (grant.scope.kind === 'project' ? 'Demo community outreach project' : grant.scope.kind === 'self' || grant.scope.kind === 'supervision' ? profile.name : '*') })
+    for (const grant of identity.grants) if (!row.grants.some(item => item.role === grant.role && item.scope.kind === grant.scope.kind && item.scope.id === grant.scope.id)) row.grants.push({ ...grant, scopeName: readWorkLocations().find(item => item.id === grant.scope.id)?.name ?? (grant.scope.kind === 'project' ? organizationProjects().find(p=>p.id===grant.scope.id)?.name ?? grant.scope.id : grant.scope.kind === 'self' || grant.scope.kind === 'supervision' ? profile.name : '*') })
     unique.set(identity.id, row)
   }
   return applyAccessDirectory([...unique.values(), { id: 'synthetic-suspended-user', name: 'Demo suspended account', email: 'suspended@example.test', state: 'SUSPENDED', mustChangePassword: false, grants: [] }, { id: 'synthetic-inactive-user', name: 'Demo inactive account', email: 'inactive@example.test', state: 'INACTIVE', mustChangePassword: false, grants: [] }]).map(user => ({...user,grants:user.grants.map(grant=>({...grant,scopeName:readWorkLocations().find(l=>l.id===grant.scope.id)?.name??grant.scopeName}))}))

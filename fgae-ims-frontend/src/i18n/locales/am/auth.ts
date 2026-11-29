@@ -12,6 +12,7 @@ import { application } from './application'
 import type { TranslationKey } from '../en/auth'
 import { registration } from './registration'
 export const am: Record<TranslationKey, string> = {
+  projectsNav: 'ፕሮጀክቶች',
   ...organizationCopy,
   ...areas,
   ...userAccess,
