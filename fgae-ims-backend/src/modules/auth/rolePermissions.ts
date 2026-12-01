@@ -94,14 +94,29 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<
     PERMISSIONS.TASK_UPDATE,
   ],
 
-  HR_OFFICER: [
+    HR_OFFICER: [
+    // HR-specific oversight
     PERMISSIONS.HR_READ,
 
-    // Read-only financial access.
+    // Staff and organizational records
+    PERMISSIONS.USER_READ,
+    PERMISSIONS.AREA_READ,
+    PERMISSIONS.BRANCH_READ,
+
+    // Volunteer lifecycle and field operations
+    PERMISSIONS.VOLUNTEER_READ,
+    PERMISSIONS.PROJECT_READ,
+    PERMISSIONS.TASK_READ,
+
+    // Read-only financial oversight
     PERMISSIONS.FINANCE_READ,
     PERMISSIONS.FINANCE_BUDGET_VIEW,
     PERMISSIONS.FINANCE_TRANSACTION_VIEW,
     PERMISSIONS.FINANCE_REPORT_VIEW,
+
+    // Reports and audit
+    PERMISSIONS.REPORT_READ,
+    PERMISSIONS.AUDIT_LOG_READ,
   ],
 
   FINANCE_OFFICER: [
