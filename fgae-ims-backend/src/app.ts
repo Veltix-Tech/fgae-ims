@@ -19,6 +19,8 @@ import { trustProxy } from "./config/security.js";
 import swaggerUi from "swagger-ui-express";
 import openApiSpec from "./config/swagger.js";
 
+import hrRoutes from "./modules/hr/hr.routes.js";
+
 const app: Application = express();
 
 app.set("trust proxy", trustProxy);
@@ -43,6 +45,7 @@ app.use(
 
 // Authentication routes
 app.use("/auth", authRoutes);
+app.use("/hr", hrRoutes);
 
 // Health check
 app.get(
