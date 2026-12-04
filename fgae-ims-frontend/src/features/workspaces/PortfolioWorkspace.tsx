@@ -1,6 +1,7 @@
+import {UserTable} from '../users/UserTable'
+import {canAdminUsers} from '../../services/contracts/user-access'
 import { signInReturnHref } from '../../permissions/return-destination'
 import { DirectoryToolbar } from '../../components/DirectoryToolbar'
-import { AnimatedResults } from '../../components/AnimatedResults'
 import { AccordionSelect } from '../../components/Accordion'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ArrowClockwiseIcon, BuildingsIcon, CheckCircleIcon, GearSixIcon, SignOutIcon, ClipboardTextIcon } from '@phosphor-icons/react'
@@ -22,7 +23,6 @@ const decisions = { PENDING: 'appPending', RETURNED: 'appReturned', APPROVED: 'a
 const memberStates = { NOT_A_MEMBER: 'portNotMember', APPLIED: 'portApplied', ACTIVE_MEMBER: 'portActiveMember' } as const
 const paymentStates = { PENDING: 'opsPaymentPending', SUCCESSFUL: 'opsSuccessful', FAILED: 'opsFailed', CANCELLED: 'opsCancelled' } as const
 const userStates = { ACTIVE: 'accessActive', PENDING: 'accessPending', SUSPENDED: 'accessSuspended', INACTIVE: 'accessInactive' } as const
-const scopeLabels = { global: 'scopeGlobal', area: 'scopeArea', branch: 'scopeBranch', project: 'scopeProject', supervision: 'scopeSupervision', self: 'scopeSelf' } as const
 export function PortfolioWorkspace({ kind }: { kind: PortfolioKind }) {
   const { t, locale } = useLocale()
   const copy = pageCopy[kind]
@@ -34,12 +34,13 @@ export function PortfolioWorkspace({ kind }: { kind: PortfolioKind }) {
   const [signingOut, setSigningOut] = useState(false)
   const heading = useRef<HTMLHeadingElement>(null)
   const request = useRef<AbortController | null>(null)
+  const actorSignature=useRef('')
   const invalidated = useRef(false); const loggingOut = useRef(false)
   const load = useCallback(async (focus = false) => {
     if (invalidated.current || loggingOut.current) return
     request.current?.abort(); const controller = new AbortController(); request.current = controller
     setBusy(true); setError(null); setSnapshot(null)
-    try { const result = await portfolioService.load(kind, controller.signal); if (!controller.signal.aborted) setSnapshot(result) }
+    try { const result = await portfolioService.load(kind, controller.signal); if (!controller.signal.aborted) {actorSignature.current=JSON.stringify([result.identity.id,result.identity.grants]);setSnapshot(result)} }
     catch (value) {
       if (!controller.signal.aborted) {
         const code = value instanceof Error && 'code' in value ? String(value.code) : ''
@@ -49,12 +50,12 @@ export function PortfolioWorkspace({ kind }: { kind: PortfolioKind }) {
   }, [kind])
   useEffect(() => {
     let mounted = true; void Promise.resolve().then(() => { if (mounted) void load() })
-    const verify = () => { if (!document.hidden) void load() }
+    const verify = async () => { if (document.hidden) return; if(kind!=='users'){void load();return}try{const identity=await authService.restore();if(!mounted)return;if(!identity||!canAdminUsers(identity)||!!actorSignature.current&&JSON.stringify([identity.id,identity.grants])!==actorSignature.current){request.current?.abort();setSnapshot(null);setBusy(false);setError('mgrSignIn')}}catch{if(!mounted)return;request.current?.abort();setSnapshot(null);setBusy(false);setError('mgrSignIn')} }
     const timer = window.setInterval(verify, 60_000); window.addEventListener('focus', verify)
     const bus = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('fgae.auth') : null
     if (bus) bus.onmessage = () => { invalidated.current = true; request.current?.abort(); setSnapshot(null); setBusy(false); setError('mgrSignIn') }
     return () => { mounted = false; request.current?.abort(); clearInterval(timer); window.removeEventListener('focus', verify); bus?.close() }
-  }, [load])
+  }, [load,kind])
   useEffect(() => { if (error) heading.current?.focus() }, [error])
   async function signOut() {
     if (loggingOut.current) return
@@ -91,7 +92,8 @@ export function PortfolioWorkspace({ kind }: { kind: PortfolioKind }) {
         <h4>{t('portHistory')}</h4>{member.history.length ? <ul className="workspace-records portfolio-history">{[...member.history].sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).map(row => <li key={row.id}><div><strong>{t(decisions[row.status])}</strong>{row.note && <p>{row.note}</p>}</div><time dateTime={row.at}>{date(row.at)}</time></li>)}</ul> : <p>{t('portNoHistory')}</p>}
         <h4 className="manager-section">{t('opsPayments')}</h4>{member.payments.length ? <ul className="workspace-records portfolio-payments">{[...member.payments].sort((a, b) => Date.parse(b.at) - Date.parse(a.at)).map(row => <li key={row.id}><strong>{money(row.amountMinor)}</strong><span className="workspace-badge">{t(paymentStates[row.state])}</span><time dateTime={row.at}>{date(row.at)}</time></li>)}</ul> : <p>{t('opsNoPayments')}</p>}<p className="workspace-footnote">{t('opsPendingMoney')}</p></article>) : <p className="application-card">{t('portNoMemberships')}</p>}</section>}
       {kind === 'users' && <section className="application-card" aria-labelledby="directory-heading"><DirectoryToolbar href="/users/new" label={t('uaCreate')}><h2 id="directory-heading" tabIndex={-1} ref={results}>{t('portDirectory')}</h2><p className="step-intro">{t('portDirectoryNote')}</p></DirectoryToolbar><div className="directory-filters"><div className="field"><label htmlFor="directory-search">{t('portSearch')}</label><input id="directory-search" type="search" maxLength={150} value={query} onChange={event => { setQuery(event.target.value); setPage(1) }} /></div><AccordionSelect id="directory-state" label={t('portState')} value={status} onChange={value => { setStatus(value); setPage(1) }} options={[{ value: '', label: t('portAllStates') }, ...Object.entries(userStates).map(([value, label]) => ({ value, label: t(label) }))]} /><AccordionSelect id="directory-role" label={t('portRole')} value={role} onChange={value => { setRole(value); setPage(1) }} options={[{ value: '', label: t('portAllRoles') }, ...roles.map(value => ({ value, label: t(value) }))]} /><Button className="secondary" onClick={clearFilters}>{t('portClear')}</Button></div><p className="directory-count" role="status">{t('portResults')}: {number(filtered.length)}</p>
-        <AnimatedResults changeKey={JSON.stringify([query, status, role, currentPage])}>{filtered.length ? <ul className="directory-users">{filtered.slice((currentPage - 1) * 8, currentPage * 8).map(user => <li key={user.id}><div className="manager-work-heading"><h3><a className="text-link" href={`/users/${encodeURIComponent(user.id)}`}>{user.name}</a></h3><span className="workspace-badge">{t(userStates[user.state])}</span></div><p className="directory-email">{user.email}</p>{user.mustChangePassword && <p className="manager-followup">{t('portPasswordSetup')}</p>}{user.grants.length ? <ul className="directory-grants">{user.grants.map(grant => <li key={JSON.stringify([grant.role, grant.scope.kind, grant.scope.id])}><strong>{t(grant.role)}</strong><span>{t(scopeLabels[grant.scope.kind])}{grant.scope.kind !== 'global' ? ` · ${grant.scopeName}` : ''}</span></li>)}</ul> : <p>{t('portNoGrants')}</p>}</li>)}</ul> : <p className="workspace-empty">{t(data.users.length ? 'portNoResults' : 'portNoUsers')}</p>}</AnimatedResults>
+        <UserTable users={data.users} filtered={filtered} page={currentPage} identity={snapshot.identity} changeKey={JSON.stringify([query,status,role,currentPage])} reload={()=>void load()}/>
+
         {filtered.length > 8 && <nav className="directory-pages" aria-label={t('portPage')}><Button className="secondary" disabled={currentPage === 1} onClick={() => movePage(currentPage - 1)}>{t('portPrevious')}</Button><span>{t('portPage')} {number(currentPage)} {t('portOf')} {number(pages)}</span><Button className="secondary" disabled={currentPage === pages} onClick={() => movePage(currentPage + 1)}>{t('portNext')}</Button></nav>}<p className="workspace-footnote">{t('portUserReadOnly')}</p></section>}
       <p className="workspace-checked" role="status">{t('homeChecked')}: <time dateTime={data.generatedAt}>{date(data.generatedAt)}</time></p>
     </>}

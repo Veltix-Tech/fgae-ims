@@ -30,7 +30,7 @@ for (const locale of ['en', 'am'] as const) test(`workspace navigation ${locale}
   await page.getByRole('button', { name: copy.portPrevious, exact: true }).click(); await expect(page.locator('.directory-pages')).toContainText('1')
   expect(await page.evaluate(() => scrollY)).toBeGreaterThan(300)
   await page.locator('#directory-role').focus(); await page.keyboard.press('Enter'); await expect(page.locator('#directory-role-options')).toBeVisible(); await page.keyboard.press('Escape'); await expect(page.locator('#directory-role')).toBeFocused(); await expect(page.locator('#directory-role-options')).toBeHidden()
-  await page.locator('#directory-role').click(); await page.locator('#directory-role-options').getByRole('button', { name: copy.MEMBER, exact: true }).click(); await expect(page.locator('.directory-users > li')).toHaveCount(3)
+  await page.locator('#directory-role').click(); await page.locator('#directory-role-options').getByRole('button', { name: copy.MEMBER, exact: true }).click(); await expect(page.locator('.directory-users tbody > tr')).toHaveCount(3)
   await page.getByRole('button', { name: copy.signOut, exact: true }).click(); await expect(page.locator('.workspace-sidebar')).toBeHidden()
   await page.goto('/sign-in'); await page.locator('#email').fill('member@example.test'); await page.locator('#password').fill('Demo-only-2026!'); await page.getByRole('button', { name: copy.signIn, exact: true }).click(); await page.getByRole('link', { name: copy.memberLink, exact: true }).click()
   await page.getByRole('button', { name: copy.navMain, exact: true }).click(); await expect(page.locator('.mobile-navigation-sheet').getByRole('link', { name: `${copy.navGoTo}: ${copy.usersLink}` })).toHaveCount(0)

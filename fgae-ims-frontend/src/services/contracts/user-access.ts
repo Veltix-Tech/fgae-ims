@@ -1,5 +1,5 @@
 import { roles, type Identity, type Role, type Scope } from './auth'
-import { canReadPortfolio, mapPortfolio, type DirectoryUser } from './portfolio'
+import { mapPortfolio, type DirectoryUser } from './portfolio'
 export type AccessScope = Scope & { name: string; roles: Role[] }
 export type AccessAudit = { id: string; at: string; actor: string; actorId: string; action: 'CREATE' | 'UPDATE' | 'RESET'; reason: string; before: DirectoryUser | null; after: DirectoryUser }
 export type AccessRecord = { user: DirectoryUser; version: number; history: AccessAudit[] }
@@ -8,8 +8,8 @@ export type AccessInput = { id?: string; version: number; name: string; email: s
 export type AccessResult = { ownerId: string; record: AccessRecord; temporaryPassword: string | null; replayed: boolean }
 export const accessCodes = ['FORBIDDEN', 'SESSION_EXPIRED', 'NETWORK', 'UNAVAILABLE', 'INVALID_RESPONSE', 'VALIDATION', 'CONFLICT', 'EMAIL_IN_USE', 'LAST_ADMIN', 'NOT_FOUND', 'SELF_RESET', 'RATE_LIMITED', 'STORAGE_UNAVAILABLE'] as const
 export class AccessError extends Error { constructor(public readonly code: typeof accessCodes[number]) { super(code) } }
-export interface AccessService { load(id?: string, signal?: AbortSignal): Promise<{ identity: Identity; context: AccessContext }>; save(input: AccessInput, signal?: AbortSignal): Promise<AccessResult> }
-export function canAdminUsers(identity: Identity) { return canReadPortfolio(identity, 'users') }
+export interface AccessService { bulkLoad(ids:string[],signal?:AbortSignal):Promise<{identity:Identity;context:import('./bulk-access').BulkContext}>; bulkSave(input:import('./bulk-access').BulkInput,context:import('./bulk-access').BulkContext,signal?:AbortSignal):Promise<import('./bulk-access').BulkResult>; load(id?: string, signal?: AbortSignal): Promise<{ identity: Identity; context: AccessContext }>; save(input: AccessInput, signal?: AbortSignal): Promise<AccessResult> }
+export function canAdminUsers(identity: Identity) { return identity.accountState==='ACTIVE'&&!identity.mustChangePassword&&identity.grants.some(g=>g.role==='SUPER_ADMIN'&&g.scope.kind==='global'&&g.scope.id==='*') }
 export const grantKey = (grant: { role: Role; scope: Scope }) => JSON.stringify([grant.role, grant.scope.kind, grant.scope.id])
 export function validateAccess(input: AccessInput, scopes: AccessScope[]) {
   if ((!input.id && input.state !== 'ACTIVE') || !input.name.trim() || input.name.trim().length > 150 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.email) || input.email.length > 254 || !['ACTIVE', 'PENDING', 'SUSPENDED', 'INACTIVE'].includes(input.state) || !input.reason.trim() || input.reason.length > 1000 || !input.idempotencyKey || !Number.isSafeInteger(input.version) || input.version < 0 || !Array.isArray(input.grants) || (input.state === 'ACTIVE' && !input.grants.length) || (input.state === 'PENDING' && input.grants.length)) throw new AccessError('VALIDATION')

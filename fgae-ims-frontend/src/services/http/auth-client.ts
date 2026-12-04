@@ -156,7 +156,7 @@ export class AuthClient {
     signal?.throwIfAborted(); if (generation !== this.generation) throw new AreaError('SESSION_EXPIRED')
     return result
   }
-  async userAccess(path: string, method: string, input?: AccessInput, signal?: AbortSignal) {
+  async userAccess(path: string, method: string, input?: AccessInput | import('../contracts/bulk-access').BulkInput, signal?: AbortSignal) {
     const generation = this.generation
     const send = () => this.request(path, method, input, signal, input ? { 'Idempotency-Key': input.idempotencyKey } : undefined)
     let response = await send()
