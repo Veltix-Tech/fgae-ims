@@ -72,7 +72,6 @@ export const getHrDashboard = async (userId: string) => {
     volunteers,
     applications,
     projects,
-    budgets,
     allowances,
   ] = await Promise.all([
     prisma.user.count({
@@ -115,16 +114,6 @@ export const getHrDashboard = async (userId: string) => {
       where: projectWhere,
     }),
 
-    prisma.projectBudgetAllocation.count({
-      where: isSuperAdmin
-        ? {}
-        : {
-            project: {
-              is: projectWhere,
-            },
-          },
-    }),
-
     prisma.allowanceRequest.count({
       where: isSuperAdmin
         ? {}
@@ -141,7 +130,6 @@ export const getHrDashboard = async (userId: string) => {
     volunteers,
     applications,
     projects,
-    budgetAllocations: budgets,
     allowanceRequests: allowances,
   };
 };
@@ -703,17 +691,6 @@ export async function getHrFinanceOverview(userId: string) {
 
   const ids = [...areaIds];
 
-  const budgetWhere: Prisma.ProjectBudgetAllocationWhereInput =
-    isSuperAdmin
-      ? {}
-      : {
-          project: {
-            is: {
-              areaId: { in: ids },
-            },
-          },
-        };
-
   const allowanceWhere: Prisma.AllowanceRequestWhereInput =
     isSuperAdmin
       ? {}
@@ -740,14 +717,7 @@ export async function getHrFinanceOverview(userId: string) {
           },
         };
 
-  const [budgets, allowances, disbursements] = await Promise.all([
-    prisma.projectBudgetAllocation.groupBy({
-      by: ["currency", "status"],
-      where: budgetWhere,
-      _sum: { amount: true },
-      _count: { _all: true },
-    }),
-
+  const [allowances, disbursements] = await Promise.all([
     prisma.allowanceRequest.groupBy({
       by: ["currency", "status"],
       where: allowanceWhere,
@@ -814,7 +784,6 @@ export async function getHrFinanceOverview(userId: string) {
   }
 
   return {
-    budgets: formatGroups(budgets),
     allowanceRequests: formatGroups(allowances),
     disbursements: Array.from(disbursementGroups.values()).map(
       (group) => ({
