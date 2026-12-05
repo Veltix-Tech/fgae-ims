@@ -11,6 +11,7 @@ import { corsOptions } from "./config/cors.js";
 
 import prisma from "./config/db.js";
 import authRoutes from "./modules/auth/auth.routes.js";
+import branchesRoutes from "./modules/branches/branches.routes.js";
 import errorHandler from "./middleware/errorHandler.js";
 
 import helmet from "helmet";
@@ -46,6 +47,9 @@ app.use(
 // Authentication routes
 app.use("/auth", authRoutes);
 app.use("/hr", hrRoutes);
+
+// Organization and Branch routes
+app.use("/", branchesRoutes);
 
 // Health check
 app.get(

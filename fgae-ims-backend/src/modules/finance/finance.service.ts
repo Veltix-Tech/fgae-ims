@@ -282,7 +282,7 @@ export const createFinanceService = (
           ? ALLOWANCE_STATUSES.TRANSFER_FAILED
           : ALLOWANCE_STATUSES.TRANSFER_UNKNOWN;
 
-    
+
 const updated = await repository.transitionStatus({
   id: allowanceId,
   expectedStatus: ALLOWANCE_STATUSES.TRANSFER_PROCESSING,

@@ -1,5 +1,6 @@
 
 import type { ErrorRequestHandler } from "express";
+import { Prisma } from "@prisma/client";
 import { AppError } from "../utils/AppError.js";
 
 const errorHandler: ErrorRequestHandler = (
@@ -14,13 +15,41 @@ const errorHandler: ErrorRequestHandler = (
     return;
   }
 
-  // Handle errors we intentionally throw in our application.
+  // Handle application errors.
   if (err instanceof AppError) {
     res.status(err.statusCode).json({
       status: err.status,
       message: err.message,
     });
     return;
+  }
+
+  // Handle known Prisma database errors.
+  if (err instanceof Prisma.PrismaClientKnownRequestError) {
+    switch (err.code) {
+      case "P2002":
+        res.status(409).json({
+          status: "fail",
+          message: "A record with this value already exists.",
+        });
+        return;
+
+      case "P2003":
+      case "P2014":
+        res.status(409).json({
+          status: "fail",
+          message:
+            "This operation conflicts with an existing database relationship.",
+        });
+        return;
+
+      case "P2025":
+        res.status(404).json({
+          status: "fail",
+          message: "The requested record was not found.",
+        });
+        return;
+    }
   }
 
   // Log unexpected errors for developers.

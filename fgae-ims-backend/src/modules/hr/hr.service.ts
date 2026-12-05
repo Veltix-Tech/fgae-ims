@@ -814,7 +814,7 @@ export async function getHrAuditLogs(
 
   const ids = [...areaIds];
 
-  
+
 const areaLogFilter: Prisma.AuditLogWhereInput = {
   OR: [
     {

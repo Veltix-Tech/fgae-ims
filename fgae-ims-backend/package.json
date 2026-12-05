@@ -41,11 +41,21 @@
     "@types/swagger-ui-express": "^4.1.8",
     "prisma": "5.19.0",
     "supertest": "^7.3.2",
+    "ts-node": "^10.9.2",
+    "ts-node-dev": "^2.0.0",
     "tsx": "^4.23.15",
-    "typescript": "^7.0.2",
+    "typescript": "^5.9.3",
     "vitest": "^5.1.0"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
+  },
+  "allowScripts": {
+    "argon2@0.45.2": true,
+    "esbuild@0.28.2": true,
+    "prisma@5.19.0": true,
+    "@prisma/client@5.19.0": true,
+    "@prisma/engines@5.19.0": true,
+    "@scarf/scarf": false
   }
 }

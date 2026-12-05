@@ -34,13 +34,13 @@ export const getCurrentUser = async (userId: string) => {
               name: true,
             },
           },
-          branch: {
-            select: {
-              id: true,
-              code: true,
-              name: true,
-            },
-          },
+         branchIdRelation: {
+  select: {
+    id: true,
+    code: true,
+    name: true,
+  },
+},
         },
       },
     },
