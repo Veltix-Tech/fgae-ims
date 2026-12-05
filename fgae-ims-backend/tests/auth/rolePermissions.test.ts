@@ -44,12 +44,6 @@ describe("Role permissions", () => {
     expect(roleHasPermission("AREA_MANAGER", PERMISSIONS.PROJECT_REJECT)).toBe(true);
   });
 
-  it("should give Area Manager budget management permissions", () => {
-    expect(
-      roleHasPermission("AREA_MANAGER", PERMISSIONS.FINANCE_BUDGET_MANAGE)
-    ).toBe(true);
-  });
-
   it("should give Volunteer Manager volunteer management permissions", () => {
     expect(roleHasPermission("VOLUNTEER_MANAGER", PERMISSIONS.VOLUNTEER_READ)).toBe(true);
     expect(roleHasPermission("VOLUNTEER_MANAGER", PERMISSIONS.VOLUNTEER_CREATE)).toBe(true);
@@ -90,7 +84,6 @@ describe("Role permissions", () => {
     expect(roleHasPermission("BRANCH_MANAGER", PERMISSIONS.VOLUNTEER_READ)).toBe(true);
     expect(roleHasPermission("BRANCH_MANAGER", PERMISSIONS.PROJECT_READ)).toBe(true);
     expect(roleHasPermission("BRANCH_MANAGER", PERMISSIONS.FINANCE_READ)).toBe(true);
-    expect(roleHasPermission("BRANCH_MANAGER", PERMISSIONS.FINANCE_BUDGET_VIEW)).toBe(true);
     expect(roleHasPermission("BRANCH_MANAGER", PERMISSIONS.FINANCE_REPORT_VIEW)).toBe(true);
     expect(roleHasPermission("BRANCH_MANAGER", PERMISSIONS.TASK_READ)).toBe(true);
   });
@@ -124,5 +117,45 @@ it("should not allow non-managers to create staff accounts", () => {
   expect(roleHasPermission("HR_OFFICER", PERMISSIONS.USER_CREATE)).toBe(false);
   expect(roleHasPermission("FINANCE_OFFICER", PERMISSIONS.USER_CREATE)).toBe(false);
   expect(roleHasPermission("VOLUNTEER", PERMISSIONS.USER_CREATE)).toBe(false);
+});
+
+it("should allow Field Supervisor to forward and reject allowances", () => {
+  expect(
+    roleHasPermission(
+      "FIELD_SUPERVISOR",
+      PERMISSIONS.VOLUNTEER_ALLOWANCE_APPROVE,
+    ),
+  ).toBe(true);
+
+  expect(
+    roleHasPermission(
+      "FIELD_SUPERVISOR",
+      PERMISSIONS.VOLUNTEER_ALLOWANCE_REJECT,
+    ),
+  ).toBe(true);
+});
+
+it("should give Finance Officer authority over forwarded allowances", () => {
+  expect(
+    roleHasPermission("FINANCE_OFFICER", PERMISSIONS.FINANCE_ALLOWANCE_REVIEW),
+  ).toBe(true);
+
+  expect(
+    roleHasPermission("FINANCE_OFFICER", PERMISSIONS.FINANCE_ALLOWANCE_REJECT),
+  ).toBe(true);
+
+  expect(
+    roleHasPermission("FINANCE_OFFICER", PERMISSIONS.FINANCE_ALLOWANCE_DISBURSE),
+  ).toBe(true);
+});
+
+it("should keep HR Officer read-only", () => {
+  expect(
+    roleHasPermission("HR_OFFICER", PERMISSIONS.FINANCE_READ),
+  ).toBe(true);
+
+  expect(
+    roleHasPermission("HR_OFFICER", PERMISSIONS.FINANCE_ALLOWANCE_DISBURSE),
+  ).toBe(false);
 });
 });

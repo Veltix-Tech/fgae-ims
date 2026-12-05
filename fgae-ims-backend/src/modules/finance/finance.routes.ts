@@ -1,0 +1,73 @@
+
+import { Router } from "express";
+
+import { authenticate } from "../../middleware/authenticate.js";
+import { authorize } from "../../middleware/authorize.js";
+
+import { permissionChecker } from "../auth/accessService.js";
+import { PERMISSIONS } from "../auth/permissions.js";
+
+import { createFinanceController } from "./finance.controller.js";
+import { createFinanceService } from "./finance.service.js";
+
+type FinanceService = ReturnType<typeof createFinanceService>;
+
+export const createFinanceRouter = (service: FinanceService) => {
+  const router = Router();
+  const controller = createFinanceController(service);
+
+  router.use(authenticate);
+
+  router.post(
+    "/allowances",
+    authorize(PERMISSIONS.VOLUNTEER_ALLOWANCE_REQUEST, permissionChecker),
+    controller.submitAllowance,
+  );
+
+  router.post(
+    "/allowances/:id/forward",
+    authorize(PERMISSIONS.VOLUNTEER_ALLOWANCE_APPROVE, permissionChecker),
+    controller.forwardAllowance,
+  );
+
+  router.post(
+    "/allowances/:id/supervisor-reject",
+    authorize(PERMISSIONS.VOLUNTEER_ALLOWANCE_REJECT, permissionChecker),
+    controller.rejectBySupervisor,
+  );
+
+  router.get(
+    "/allowances/finance-queue",
+    authorize(PERMISSIONS.FINANCE_ALLOWANCE_REVIEW, permissionChecker),
+    controller.getFinanceQueue,
+  );
+
+  router.get(
+    "/allowances/dashboard",
+    authorize(PERMISSIONS.FINANCE_REPORT_VIEW, permissionChecker),
+    controller.getAllowanceDashboard,
+  );
+
+  router.post(
+    "/allowances/:id/finance-reject",
+    authorize(PERMISSIONS.FINANCE_ALLOWANCE_REJECT, permissionChecker),
+    controller.rejectByFinance,
+  );
+
+  router.post(
+    "/allowances/:id/disburse",
+    authorize(PERMISSIONS.FINANCE_ALLOWANCE_DISBURSE, permissionChecker),
+    controller.disburseAllowance,
+  );
+
+  router.post(
+  "/allowances/:id/reconcile",
+  authorize(
+    PERMISSIONS.FINANCE_ALLOWANCE_DISBURSE,
+    permissionChecker,
+  ),
+  controller.reconcileAllowanceTransfer,
+);
+
+  return router;
+};
