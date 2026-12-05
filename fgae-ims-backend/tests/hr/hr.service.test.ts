@@ -7,7 +7,6 @@ const { prismaMock, loadAccessContextMock } = vi.hoisted(() => ({
     volunteer: { count: vi.fn() },
     volunteerApplication: { count: vi.fn() },
     project: { count: vi.fn() },
-    projectBudgetAllocation: { count: vi.fn() },
     allowanceRequest: { count: vi.fn() },
   },
   loadAccessContextMock: vi.fn(),
@@ -31,7 +30,6 @@ describe("HR dashboard service", () => {
     prismaMock.volunteer.count.mockResolvedValue(20);
     prismaMock.volunteerApplication.count.mockResolvedValue(5);
     prismaMock.project.count.mockResolvedValue(3);
-    prismaMock.projectBudgetAllocation.count.mockResolvedValue(4);
     prismaMock.allowanceRequest.count.mockResolvedValue(6);
   });
 
@@ -50,7 +48,6 @@ describe("HR dashboard service", () => {
       volunteers: 20,
       applications: 5,
       projects: 3,
-      budgetAllocations: 4,
       allowanceRequests: 6,
     });
 

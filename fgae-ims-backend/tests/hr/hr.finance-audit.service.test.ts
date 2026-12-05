@@ -3,9 +3,6 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 
 vi.mock("../../src/config/db.js", () => ({
   default: {
-    projectBudgetAllocation: {
-      groupBy: vi.fn(),
-    },
     allowanceRequest: {
       groupBy: vi.fn(),
     },
@@ -32,9 +29,6 @@ import {
 } from "../../src/modules/hr/hr.service.js";
 
 const db = prisma as unknown as {
-  projectBudgetAllocation: {
-    groupBy: ReturnType<typeof vi.fn>;
-  };
   allowanceRequest: {
     groupBy: ReturnType<typeof vi.fn>;
   };
@@ -62,7 +56,6 @@ describe("HR financial overview and audit logs", () => {
     vi.clearAllMocks();
     access.mockResolvedValue(hrContext);
 
-    db.projectBudgetAllocation.groupBy.mockResolvedValue([] as never);
     db.allowanceRequest.groupBy.mockResolvedValue([] as never);
     db.allowanceDisbursement.groupBy.mockResolvedValue([] as never);
 
@@ -75,12 +68,10 @@ describe("HR financial overview and audit logs", () => {
     const result = await getHrFinanceOverview("user-1");
 
     expect(result).toEqual({
-      budgets: [],
       allowanceRequests: [],
       disbursements: [],
     });
 
-    expect(db.projectBudgetAllocation.groupBy).toHaveBeenCalled();
     expect(db.allowanceRequest.groupBy).toHaveBeenCalled();
     expect(db.allowanceDisbursement.findMany).toHaveBeenCalled();
   });
