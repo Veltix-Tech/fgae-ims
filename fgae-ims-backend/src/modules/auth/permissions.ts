@@ -28,13 +28,16 @@ export const PERMISSIONS = {
   TASK_UPDATE: "task:update",
   TASK_STATUS_UPDATE: "task:status_update",
 
-  // Finance and budgets
+    // Finance
   FINANCE_READ: "finance:read",
-  FINANCE_BUDGET_VIEW: "finance:budget_view",
-  FINANCE_BUDGET_MANAGE: "finance:budget_manage",
   FINANCE_PAYMENT_PROCESS: "finance:payment_process",
   FINANCE_TRANSACTION_VIEW: "finance:transaction_view",
   FINANCE_REPORT_VIEW: "finance:report_view",
+
+  // Finance allowance processing
+  FINANCE_ALLOWANCE_REVIEW: "finance_allowance:review",
+  FINANCE_ALLOWANCE_REJECT: "finance_allowance:reject",
+  FINANCE_ALLOWANCE_DISBURSE: "finance_allowance:disburse",
 
   // Volunteer allowances
   VOLUNTEER_ALLOWANCE_REQUEST: "volunteer_allowance:request",
@@ -99,19 +102,69 @@ export const PERMISSION_CATALOG: readonly PermissionDefinition[] = [
   { key: PERMISSIONS.TASK_UPDATE, module: "Tasks", label: "Update tasks", description: "Edit tasks within assigned scope." },
   { key: PERMISSIONS.TASK_STATUS_UPDATE, module: "Tasks", label: "Update task status", description: "Update task progress." },
 
-  // Finance
-  { key: PERMISSIONS.FINANCE_READ, module: "Finance", label: "View finance", description: "View financial information." },
-  { key: PERMISSIONS.FINANCE_BUDGET_VIEW, module: "Finance", label: "View budgets", description: "View budgets and balances." },
-  { key: PERMISSIONS.FINANCE_BUDGET_MANAGE, module: "Finance", label: "Manage budgets", description: "Manage financial budgets and allocations." },
-  { key: PERMISSIONS.FINANCE_PAYMENT_PROCESS, module: "Finance", label: "Process payments", description: "Process approved payments." },
-  { key: PERMISSIONS.FINANCE_TRANSACTION_VIEW, module: "Finance", label: "View transactions", description: "View financial transactions." },
-  { key: PERMISSIONS.FINANCE_REPORT_VIEW, module: "Finance", label: "View finance reports", description: "View financial reports." },
+    // Finance
+  {
+    key: PERMISSIONS.FINANCE_READ,
+    module: "Finance",
+    label: "View finance",
+    description: "View authorized financial information.",
+  },
+  {
+    key: PERMISSIONS.FINANCE_PAYMENT_PROCESS,
+    module: "Finance",
+    label: "Process payments",
+    description: "Process authorized financial transactions.",
+  },
+  {
+    key: PERMISSIONS.FINANCE_TRANSACTION_VIEW,
+    module: "Finance",
+    label: "View transactions",
+    description: "View financial transactions.",
+  },
+  {
+    key: PERMISSIONS.FINANCE_REPORT_VIEW,
+    module: "Finance",
+    label: "View finance reports",
+    description: "View authorized finance reports.",
+  },
+  {
+    key: PERMISSIONS.FINANCE_ALLOWANCE_REVIEW,
+    module: "Finance",
+    label: "Review forwarded allowances",
+    description: "Review allowance requests forwarded by Field Supervisors.",
+  },
+  {
+    key: PERMISSIONS.FINANCE_ALLOWANCE_REJECT,
+    module: "Finance",
+    label: "Reject allowances",
+    description: "Reject forwarded allowance requests with a reason.",
+  },
+  {
+    key: PERMISSIONS.FINANCE_ALLOWANCE_DISBURSE,
+    module: "Finance",
+    label: "Disburse allowances",
+    description: "Initiate authorized volunteer allowance transfers.",
+  },
 
   // Volunteer allowances
-  { key: PERMISSIONS.VOLUNTEER_ALLOWANCE_REQUEST, module: "Volunteer Allowances", label: "Request allowance", description: "Submit personal volunteer allowance requests." },
-  { key: PERMISSIONS.VOLUNTEER_ALLOWANCE_APPROVE, module: "Volunteer Allowances", label: "Approve allowance", description: "Approve volunteer allowance requests." },
-  { key: PERMISSIONS.VOLUNTEER_ALLOWANCE_REJECT, module: "Volunteer Allowances", label: "Reject allowance", description: "Reject volunteer allowance requests." },
-
+  {
+    key: PERMISSIONS.VOLUNTEER_ALLOWANCE_REQUEST,
+    module: "Volunteer Allowances",
+    label: "Request allowance",
+    description: "Submit personal volunteer allowance requests.",
+  },
+  {
+    key: PERMISSIONS.VOLUNTEER_ALLOWANCE_APPROVE,
+    module: "Volunteer Allowances",
+    label: "Forward allowance to Finance",
+    description: "Forward valid allowance requests to Finance.",
+  },
+  {
+    key: PERMISSIONS.VOLUNTEER_ALLOWANCE_REJECT,
+    module: "Volunteer Allowances",
+    label: "Reject allowance",
+    description: "Reject allowance requests during supervisor review.",
+  },
   // HR
   { key: PERMISSIONS.HR_READ, module: "HR", label: "View HR records", description: "Read employee and HR records without editing them." },
 
