@@ -118,8 +118,8 @@ export const getHrDashboard = async (userId: string) => {
       where: isSuperAdmin
         ? {}
         : {
-            project: {
-              is: projectWhere,
+            volunteer: {
+              assignments: { some: { project: { is: projectWhere } } },
             },
           },
     }),
@@ -692,25 +692,25 @@ export async function getHrFinanceOverview(userId: string) {
   const ids = [...areaIds];
 
   const allowanceWhere: Prisma.AllowanceRequestWhereInput =
-    isSuperAdmin
-      ? {}
-      : {
-          project: {
-            is: {
-              areaId: { in: ids },
-            },
+  isSuperAdmin
+    ? {}
+    : {
+        volunteer: {
+          assignments: {
+            some: { project: { is: { areaId: { in: ids } } } },
           },
-        };
-
+        },
+      };
+      
   const disbursementWhere: Prisma.AllowanceDisbursementWhereInput =
     isSuperAdmin
       ? {}
       : {
           allowanceRequest: {
             is: {
-              project: {
-                is: {
-                  areaId: { in: ids },
+              volunteer: {
+                assignments: {
+                  some: { project: { is: { areaId: { in: ids } } } },
                 },
               },
             },
