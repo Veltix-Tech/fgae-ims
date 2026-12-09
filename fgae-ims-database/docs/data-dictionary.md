@@ -69,7 +69,7 @@ Marks used below:
 |---|---|
 | `programs` | Groups of related projects. |
 | `projects` | Funded projects run in an area. |
-| `project_budget_allocations` | Approved budget lines per project: the pot that allowances draw from. |
+| `project_budget_allocations`  | Approved budget lines per project. They no longer fund allowances (the finance workflow does not use budgets). |
 
 ### Field operations
 | Table | Purpose |
@@ -80,7 +80,9 @@ Marks used below:
 ### Allowances and payouts
 | Table | Purpose |
 |---|---|
-| `allowance_requests` | A request to pay a volunteer a per-diem. Moves through DRAFT, SUBMITTED, VERIFIED, APPROVED, PROCESSING, then PAID or FAILED. No money has moved yet. |
+| `allowance_requests` | A volunteer's request for an allowance. Moves through SUBMITTED, then SUPERVISOR_REJECTED or FORWARDED_TO_FINANCE, then FINANCE_REJECTED or TRANSFER_PROCESSING, then PAID, TRANSFER_FAILED or TRANSFER_UNKNOWN. |
+| `allowance_reviews` | Append-only history of supervisor and Finance decisions on a request, with the reason for any rejection. |
+| `payment_provider_events` | Raw payment callbacks from the provider, kept for deduplication and checking authenticity. |
 | `allowance_disbursements` | The actual payout. A protected ledger. |
 
 ### Audit
@@ -94,7 +96,7 @@ Marks used below:
 
 **Money in:** `payments`. One row per fee attempt, unique references so the same payment cannot be recorded twice.
 
-**Money out:** `project_budget_allocations` → `allowance_requests` → `allowance_disbursements`. A budget line funds requests, a request is verified and approved, and an approved request produces payouts.
+**Money out:** `allowance_requests` → `allowance_reviews` → `allowance_disbursements`. A volunteer submits, the supervisor and Finance each record a decision, and an approved request produces one payout.
 
 **Who can do what:** `users` → `user_roles` → `roles` → `role_permissions` → `permissions`, limited in scope by `organizational_assignments`.
 
@@ -107,7 +109,8 @@ These hold no matter what the backend does. All were tested on the real Supabase
 | Attendance is split into monthly partitions, with a catch-all default partition | Hand-written SQL in the first migration. A function (`create_attendance_partitions`) and a daily scheduled job (03:00 UTC, pg_cron) keep 24 months ahead and move any rows parked in the default partition. |
 | One attendance record per assignment per day | Unique constraint on assignment and date. |
 | Amounts must be positive | `CHECK` on payments, budget lines, allowance requests and disbursements. |
-| End dates cannot be before start dates | `CHECK` on projects and assignments. |
+| End dates cannot be before start dates | `CHECK` on projects and assignments. Only one active payout (PROCESSING, PAID or UNKNOWN) is allowed per request. |
+| Allowance status moves are controlled | A trigger on allowance_requestsallows only the lifecycle moves, so a request cannot jump from SUBMITTED to PAID.allowance_reviews cannot be edited or deleted. |
 | GPS must be a real coordinate; check-out cannot precede check-in | `CHECK` on attendance. |
 | Payouts are a protected ledger | Triggers: rows cannot be deleted or truncated; only `status`, `providerTxnId`, `failureReason` and `completedAt` may change; a PAID or FAILED payout cannot change status again. |
 | The same payout or payment cannot be processed twice | Unique `idempotencyKey` and `providerTxnId` on disbursements; unique `paymentReference` and `transactionReference` on payments. |
@@ -122,9 +125,7 @@ The backend has to handle these, or the team has to decide to move them into the
 
 | Gap | Why it matters |
 |---|---|
-| **Budget limits.** Nothing stops approved allowances from exceeding a budget line. | A 50,000 ETB line would accept requests worth millions. Needs a transaction in the backend using the `version` column, or a trigger. |
-| **Status transitions.** Any status can be changed to any other. | A request could jump from DRAFT to PAID. The lifecycle lives in code. |
-| **Separation of duties.** The requester, verifier and approver can be the same user. | Normally the person who requests money must not approve it. |
+| **Separation of duties.** The requester and the reviewers can be the same user. | The person who requests money should not approve it, and the database does not check this. |
 | **Consistency across tables.** For example, an assignment's facility belonging to its branch, an assignment's branch lying in the project's area, or attendance falling inside the assignment's dates. | Possible but unchecked. |
 | **Organizational scope.** A branch assignment does not require an area. | Allowed by the schema. |
 | **Audit log protection.** `audit_logs` is an ordinary table: rows can be changed or deleted, and it is not partitioned. | The design documents describe it as immutable and partitioned. |
@@ -138,8 +139,7 @@ The backend has to handle these, or the team has to decide to move them into the
 4. **Person details.** Email and birth date are required in `persons`; the design makes both optional.
 5. **Payments.** `payments` has no fee type, payment method or idempotency key, and membership dues have no home.
 6. **One active role per user.** Should a person ever hold two roles at once?
-7. **Budget cap.** Enforce it in the database or the backend?
-8. **"Immutable" ledger.** The ledger currently allows a webhook to update status and provider id. A fully append-only design would add an events table instead.
+7. **"Immutable" ledger.** The ledger currently allows a webhook to update status and provider id. A fully append-only design would add an events table instead.
 
 ## 6. Working with the database
 
