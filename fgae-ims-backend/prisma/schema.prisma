@@ -454,17 +454,18 @@ model VolunteerApplication {
   status      ApplicationStatus @default(AWAITING_PAYMENT)
   submittedAt DateTime          @default(now()) @db.Timestamptz(6)
 
-  departmentId     String @db.Uuid
+  departmentId     String? @db.Uuid
   preferredBranchId String @db.Uuid
 
   person Person @relation(fields: [personId], references: [id], onDelete: Restrict )
 
   submittedBy User? @relation("ApplicationSubmitter", fields: [submittedByUserId], references: [id], onDelete: SetNull )
 
-  department Department @relation(fields: [departmentId], references: [id], onDelete: Restrict )
+  department Department? @relation(fields: [departmentId], references: [id], onDelete: Restrict )
 
   preferredBranch Branch @relation("ApplicationPreferredBranch", fields: [preferredBranchId], references: [id], onDelete: Restrict )
 
+  paymentAccessToken VolunteerApplicationPaymentToken?
   payments  Payment[]
   documents ApplicationDocument[] // ADDED
 
@@ -481,6 +482,19 @@ model VolunteerApplication {
   @@index([departmentId])
   @@index([preferredBranchId])
   @@map("volunteer_applications")
+}
+
+model VolunteerApplicationPaymentToken {
+  id            String   @id @default(uuid()) @db.Uuid
+  applicationId String   @unique @db.Uuid
+  tokenHash     String   @unique @db.VarChar(64)
+  expiresAt     DateTime @db.Timestamptz(6)
+  createdAt     DateTime @default(now()) @db.Timestamptz(6)
+
+  application VolunteerApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+
+  @@index([expiresAt])
+  @@map("volunteer_application_payment_tokens")
 }
 
 // ======================================================
@@ -522,6 +536,9 @@ model Payment {
 
   transactionReference String? @unique
   paymentReference     String  @unique @db.VarChar(100)
+  merchantOrderId      String  @unique @db.VarChar(100)
+  providerOrderReference String? @unique @db.VarChar(150)
+  checkoutUrl          String? @db.Text
 
   provider              String    @default("TELEBIRR") @db.VarChar(30)
   idempotencyKey        String?   @unique @db.VarChar(100)
@@ -532,14 +549,17 @@ model Payment {
   applicantPhone String? @db.VarChar(30)
   failureReason  String? @db.Text
 
-  createdAt  DateTime  @default(now()) @db.Timestamptz(6)
-  expiresAt  DateTime? @db.Timestamptz(6)
-  verifiedAt DateTime? @db.Timestamptz(6)
+  createdAt                  DateTime  @default(now()) @db.Timestamptz(6)
+  expiresAt                  DateTime? @db.Timestamptz(6)
+  verifiedAt                 DateTime? @db.Timestamptz(6)
+  lastReconciledAt           DateTime? @db.Timestamptz(6)
+  reconciliationAttemptCount Int       @default(0)
 
   application VolunteerApplication @relation(fields: [applicationId], references: [id], onDelete: Restrict )
 
   @@index([applicationId, status])
   @@index([createdAt])
+  @@index([status, expiresAt])
   @@map("payments")
 }
 
@@ -967,9 +987,6 @@ model VolunteerAttendance {
 
   assignmentId String  @db.Uuid
   verifiedById String? @db.Uuid
-
-  checkIn   DateTime? @db.Time(6)
-  checkOut  DateTime? @db.Time(6)
   latitude  Decimal?  @db.Decimal(10, 7)
   longitude Decimal?  @db.Decimal(10, 7)
 

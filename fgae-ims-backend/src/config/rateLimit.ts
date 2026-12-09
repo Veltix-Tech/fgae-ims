@@ -72,3 +72,21 @@ export const logoutAllLimiter = createAuthLimiter(
   15 * 60 * 1000,
   "Too many logout-all requests. Please try again later.",
 );
+
+export const publicVolunteerApplicationLimiter = createAuthLimiter(
+  5,
+  60 * 60 * 1000,
+  "Too many volunteer application submissions. Please try again later.",
+);
+
+export const paymentReconciliationLimiter = createAuthLimiter(
+  10,
+  15 * 60 * 1000,
+  "Too many payment status checks. Please try again later.",
+);
+
+export const telebirrCallbackLimiter = createAuthLimiter(
+  120,
+  60 * 1000,
+  "Too many payment callbacks.",
+);
