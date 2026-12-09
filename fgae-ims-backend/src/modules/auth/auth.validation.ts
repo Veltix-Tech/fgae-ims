@@ -18,7 +18,20 @@ export const activateSchema = z.object({
   password: z.string()
     .min(12, "Password must contain at least 12 characters")
     .max(128, "Password is too long"),
-});
+
+  passwordConfirmation: z.string()
+    .min(1, "Password confirmation is required")
+    .max(128, "Password confirmation is too long")
+    .optional(),
+}).refine(
+  (value) =>
+    value.passwordConfirmation === undefined ||
+    value.password === value.passwordConfirmation,
+  {
+    message: "Password confirmation does not match",
+    path: ["passwordConfirmation"],
+  },
+);
 
 
 export const resendActivationSchema = z.object({

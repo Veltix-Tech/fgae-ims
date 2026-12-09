@@ -100,6 +100,13 @@ router.post(
 );
 
 router.post(
+  "/activate-account",
+  activationLimiter,
+  validate(activateSchema),
+  activate
+);
+
+router.post(
   "/resend-activation",
   resendActivationLimiter,
   validate(resendActivationSchema),

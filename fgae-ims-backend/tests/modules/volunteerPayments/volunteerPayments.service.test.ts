@@ -1,0 +1,462 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const { prisma, transaction } = vi.hoisted(() => {
+  const transaction = {
+    $queryRaw: vi.fn(),
+    volunteerApplicationPaymentToken: { findFirst: vi.fn() },
+    department: { findFirst: vi.fn() },
+    systemSetting: { findUnique: vi.fn() },
+    volunteerApplication: { findUnique: vi.fn(), update: vi.fn() },
+    payment: {
+      findFirst: vi.fn(),
+      findUnique: vi.fn(),
+      findUniqueOrThrow: vi.fn(),
+      create: vi.fn(),
+      update: vi.fn(),
+      updateMany: vi.fn(),
+    },
+    auditLog: { create: vi.fn() },
+    volunteerNumberCounter: { upsert: vi.fn() },
+    volunteer: { create: vi.fn() },
+    notification: { create: vi.fn() },
+  };
+
+  return {
+    transaction,
+    prisma: {
+      $transaction: vi.fn(),
+      volunteerApplicationPaymentToken: { findFirst: vi.fn() },
+      payment: {
+        findFirst: vi.fn(),
+        findUnique: vi.fn(),
+        findUniqueOrThrow: vi.fn(),
+        create: vi.fn(),
+        update: vi.fn(),
+        updateMany: vi.fn(),
+      },
+      auditLog: { create: vi.fn() },
+    },
+  };
+});
+
+vi.mock("../../../src/config/db.js", () => ({ default: prisma }));
+vi.mock("../../../src/modules/volunteers/volunteerInvitation.service.js", () => ({
+  sendVolunteerAccountInvitation: vi.fn().mockResolvedValue({
+    invitationSent: true,
+  }),
+}));
+
+import {
+  createRegistrationPaymentRequest,
+  finalizeVerifiedPayment,
+  getRegistrationPaymentStatus,
+  processVerifiedProviderCallback,
+  reconcileRegistrationPayment,
+} from "../../../src/modules/volunteerPayments/volunteerPayments.service.js";
+import { sendVolunteerAccountInvitation } from "../../../src/modules/volunteers/volunteerInvitation.service.js";
+import { hashApplicationPaymentToken } from "../../../src/utils/applicationPaymentToken.js";
+import type { PaymentProvider } from "../../../src/modules/volunteerPayments/paymentProvider.js";
+
+const applicationId = "550e8400-e29b-41d4-a716-446655440000";
+const departmentId = "550e8400-e29b-41d4-a716-446655440001";
+const paymentId = "550e8400-e29b-41d4-a716-446655440002";
+const token = "applicant-secret-token";
+const payment = {
+  id: paymentId,
+  applicationId,
+  amount: "75.00",
+  currency: "ETB",
+  status: "PENDING",
+  paymentReference: "FGAE-payment-reference-012345678901",
+  merchantOrderId: "FGAE-payment-reference-012345678901",
+  providerOrderReference: "provider-order-reference",
+  checkoutUrl: "https://payments.example.test/checkout",
+  transactionReference: null,
+  createdAt: new Date("2026-01-01T00:00:00Z"),
+  expiresAt: new Date("2099-01-02T00:00:00Z"),
+  verifiedAt: null,
+  lastReconciledAt: null,
+  reconciliationAttemptCount: 0,
+};
+
+const eligibleApplication = {
+  id: applicationId,
+  personId: "person-id",
+  status: "AWAITING_PAYMENT",
+  departmentId: null,
+  submittedByUserId: null,
+  person: {
+    phone: "0912345678",
+    dateOfBirth: new Date("1995-05-15T00:00:00Z"),
+  },
+  applicationSkills: [],
+  applicationInterests: [],
+};
+
+const provider: PaymentProvider = {
+  isConfigured: true,
+  createPaymentRequest: vi.fn(),
+  queryPayment: vi.fn(),
+  verifyCallback: vi.fn(),
+};
+
+describe("volunteer registration payments", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    prisma.$transaction.mockImplementation(
+      async (callback: (tx: typeof transaction) => unknown) =>
+        callback(transaction),
+    );
+    transaction.$queryRaw.mockResolvedValue([{ id: applicationId }]);
+    transaction.volunteerApplicationPaymentToken.findFirst.mockResolvedValue({
+      application: eligibleApplication,
+    });
+    transaction.department.findFirst.mockResolvedValue({ id: departmentId });
+    transaction.payment.findFirst.mockResolvedValue(null);
+    transaction.payment.findUniqueOrThrow.mockResolvedValue(payment);
+    transaction.payment.create.mockResolvedValue(payment);
+    transaction.payment.update.mockResolvedValue({
+      ...payment,
+      providerOrderReference: "provider-order-reference",
+    });
+    transaction.systemSetting.findUnique.mockResolvedValue({
+      settingValue: "75.00",
+    });
+    transaction.volunteerApplication.update.mockResolvedValue({});
+    transaction.volunteerApplication.findUnique.mockResolvedValue({
+      id: applicationId,
+      personId: "person-id",
+      status: "AWAITING_PAYMENT",
+      departmentId,
+      submittedByUserId: null,
+      person: { email: "applicant@example.test" },
+      applicationSkills: [],
+      applicationInterests: [],
+      volunteer: null,
+      payments: [],
+    });
+    transaction.volunteerNumberCounter.upsert.mockResolvedValue({ lastNumber: 7 });
+    transaction.volunteer.create.mockResolvedValue({
+      id: "volunteer-id",
+      volunteerNumber: "VOL-2026-0007",
+    });
+    transaction.payment.update.mockResolvedValue({ id: paymentId });
+    transaction.notification.create.mockResolvedValue({});
+    transaction.auditLog.create.mockResolvedValue({});
+    prisma.payment.update.mockResolvedValue({
+      ...payment,
+      checkoutUrl: "https://payments.example.test/checkout",
+    });
+    prisma.payment.findFirst.mockResolvedValue(payment);
+    prisma.payment.findUnique.mockResolvedValue(payment);
+    prisma.payment.findUniqueOrThrow.mockResolvedValue(payment);
+    prisma.volunteerApplicationPaymentToken.findFirst.mockResolvedValue({
+      applicationId,
+    });
+    prisma.auditLog.create.mockResolvedValue({});
+  });
+
+  it("creates a pending payment request from the configured fee and chosen department", async () => {
+    vi.mocked(provider.createPaymentRequest).mockResolvedValue({
+      checkoutUrl: "https://payments.example.test/checkout",
+      providerOrderReference: "provider-order-reference",
+      expiresAt: new Date("2099-01-02T00:00:00Z"),
+    });
+
+    const result = await createRegistrationPaymentRequest(
+      applicationId,
+      token,
+      { departmentId },
+      provider,
+    );
+
+    expect(transaction.volunteerApplicationPaymentToken.findFirst)
+      .toHaveBeenCalledWith(expect.objectContaining({
+        where: expect.objectContaining({
+          applicationId,
+          tokenHash: hashApplicationPaymentToken(token),
+        }),
+      }));
+    expect(transaction.payment.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          applicationId,
+          amount: expect.anything(),
+          currency: "ETB",
+          merchantOrderId: expect.stringMatching(/^FGAE-/),
+        }),
+      }),
+    );
+    expect(provider.createPaymentRequest).toHaveBeenCalledWith(
+      expect.objectContaining({
+        amount: "75.00",
+        currency: "ETB",
+        applicantPhone: "0912345678",
+      }),
+    );
+    expect(result.checkoutUrl).toBe("https://payments.example.test/checkout");
+    expect(result.reused).toBe(false);
+  });
+
+  it("does not create a payment for an invalid applicant token", async () => {
+    transaction.volunteerApplicationPaymentToken.findFirst.mockResolvedValueOnce(null);
+
+    await expect(
+      createRegistrationPaymentRequest(
+        applicationId,
+        token,
+        { departmentId },
+        provider,
+      ),
+    ).rejects.toMatchObject({ statusCode: 404 });
+
+    expect(transaction.payment.create).not.toHaveBeenCalled();
+  });
+
+  it("rejects an underage applicant before creating a payment", async () => {
+    transaction.volunteerApplicationPaymentToken.findFirst.mockResolvedValueOnce({
+      application: {
+        ...eligibleApplication,
+        person: {
+          ...eligibleApplication.person,
+          dateOfBirth: new Date("2015-05-15T00:00:00Z"),
+        },
+      },
+    });
+
+    await expect(
+      createRegistrationPaymentRequest(
+        applicationId,
+        token,
+        { departmentId },
+        provider,
+      ),
+    ).rejects.toMatchObject({ statusCode: 409 });
+
+    expect(transaction.payment.create).not.toHaveBeenCalled();
+  });
+
+  it("rejects cancelled and registered applications", async () => {
+    for (const status of ["CANCELLED", "REGISTERED"]) {
+      transaction.volunteerApplicationPaymentToken.findFirst.mockResolvedValueOnce({
+        application: { ...eligibleApplication, status },
+      });
+
+      await expect(
+        createRegistrationPaymentRequest(
+          applicationId,
+          token,
+          { departmentId },
+          provider,
+        ),
+      ).rejects.toMatchObject({ statusCode: 409 });
+    }
+
+    expect(transaction.payment.create).not.toHaveBeenCalled();
+  });
+
+  it("rejects an inactive department", async () => {
+    transaction.department.findFirst.mockResolvedValueOnce(null);
+
+    await expect(
+      createRegistrationPaymentRequest(
+        applicationId,
+        token,
+        { departmentId },
+        provider,
+      ),
+    ).rejects.toMatchObject({ statusCode: 400 });
+
+    expect(transaction.payment.create).not.toHaveBeenCalled();
+  });
+
+  it("requires a configured, positive registration fee", async () => {
+    transaction.systemSetting.findUnique.mockResolvedValueOnce(null);
+    await expect(
+      createRegistrationPaymentRequest(
+        applicationId,
+        token,
+        { departmentId },
+        provider,
+      ),
+    ).rejects.toMatchObject({ statusCode: 503 });
+
+    transaction.systemSetting.findUnique.mockResolvedValueOnce({
+      settingValue: "-1",
+    });
+    await expect(
+      createRegistrationPaymentRequest(
+        applicationId,
+        token,
+        { departmentId },
+        provider,
+      ),
+    ).rejects.toMatchObject({ statusCode: 500 });
+
+    expect(transaction.payment.create).not.toHaveBeenCalled();
+  });
+
+  it("reuses a pending payment with a valid checkout URL", async () => {
+    transaction.payment.findFirst
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({
+      ...payment,
+      expiresAt: new Date(Date.now() + 60_000),
+    });
+
+    const result = await createRegistrationPaymentRequest(
+      applicationId,
+      token,
+      { departmentId },
+      provider,
+    );
+
+    expect(result.reused).toBe(true);
+    expect(provider.createPaymentRequest).not.toHaveBeenCalled();
+    expect(transaction.payment.create).not.toHaveBeenCalled();
+  });
+
+  it("does not create another attempt while an uncertain payment is pending", async () => {
+    transaction.payment.findFirst.mockResolvedValueOnce({
+      ...payment,
+      checkoutUrl: null,
+      expiresAt: null,
+    });
+
+    await expect(
+      createRegistrationPaymentRequest(
+        applicationId,
+        token,
+        { departmentId },
+        provider,
+      ),
+    ).rejects.toMatchObject({ statusCode: 409 });
+    expect(transaction.payment.create).not.toHaveBeenCalled();
+  });
+
+  it("fails closed when the provider is not configured", async () => {
+    await expect(
+      createRegistrationPaymentRequest(
+        applicationId,
+        token,
+        { departmentId },
+      ),
+    ).rejects.toMatchObject({ statusCode: 503 });
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it("returns payment status only for an applicant token and matching application", async () => {
+    const result = await getRegistrationPaymentStatus(
+      applicationId,
+      payment.paymentReference,
+      token,
+    );
+
+    expect(prisma.payment.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { applicationId, paymentReference: payment.paymentReference },
+      }),
+    );
+    expect(result.status).toBe("PENDING");
+  });
+
+  it("does not expose another application's payment to an applicant token", async () => {
+    prisma.volunteerApplicationPaymentToken.findFirst.mockResolvedValueOnce(null);
+
+    await expect(
+      getRegistrationPaymentStatus(
+        applicationId,
+        payment.paymentReference,
+        token,
+      ),
+    ).rejects.toMatchObject({ statusCode: 404 });
+    expect(prisma.payment.findFirst).not.toHaveBeenCalled();
+  });
+
+  it("keeps a pending payment pending when provider query is pending", async () => {
+    prisma.payment.updateMany.mockResolvedValueOnce({ count: 1 });
+    vi.mocked(provider.queryPayment).mockResolvedValue({
+      paymentReference: payment.paymentReference,
+      merchantOrderId: payment.merchantOrderId,
+      providerOrderReference: payment.providerOrderReference,
+      transactionReference: null,
+      amount: "75.00",
+      currency: "ETB",
+      status: "PENDING",
+    });
+
+    const result = await reconcileRegistrationPayment(paymentId, provider);
+    expect(provider.queryPayment).toHaveBeenCalled();
+    expect(result.status).toBe("PENDING");
+  });
+
+  it("rejects an invalid callback through the provider verification boundary", async () => {
+    vi.mocked(provider.verifyCallback).mockRejectedValue(new Error("bad signature"));
+
+    await expect(
+      processVerifiedProviderCallback(
+        { rawBody: Buffer.from("{}"), headers: {} },
+        provider,
+      ),
+    ).rejects.toMatchObject({ statusCode: 401 });
+    expect(prisma.payment.findUnique).not.toHaveBeenCalled();
+  });
+
+  it("finalizes a verified payment exactly once and triggers account invitation", async () => {
+    const verifiedStatus = {
+      paymentReference: payment.paymentReference,
+      merchantOrderId: payment.merchantOrderId,
+      providerOrderReference: payment.providerOrderReference,
+      transactionReference: "provider-transaction",
+      amount: "75.00",
+      currency: "ETB",
+      status: "VERIFIED" as const,
+    };
+    transaction.payment.findUniqueOrThrow
+      .mockResolvedValueOnce(payment)
+      .mockResolvedValueOnce({ ...payment, status: "VERIFIED" });
+    prisma.payment.findUniqueOrThrow.mockResolvedValue({
+      ...payment,
+      status: "VERIFIED",
+      verifiedAt: new Date(),
+    });
+
+    await finalizeVerifiedPayment(paymentId, verifiedStatus, "QUERY");
+    await finalizeVerifiedPayment(paymentId, verifiedStatus, "QUERY");
+
+    expect(transaction.volunteer.create).toHaveBeenCalledTimes(1);
+    expect(transaction.payment.update).toHaveBeenCalledTimes(1);
+    expect(transaction.volunteerApplication.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: applicationId },
+        data: { status: "REGISTERED" },
+      }),
+    );
+    expect(sendVolunteerAccountInvitation).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not invoke finalization when provider amount differs", async () => {
+    transaction.$queryRaw.mockResolvedValue([{ id: paymentId }]);
+    transaction.payment.findUniqueOrThrow.mockResolvedValue({
+      ...payment,
+      amount: "75.00",
+    });
+
+    await expect(
+      finalizeVerifiedPayment(
+        paymentId,
+        {
+          paymentReference: payment.paymentReference,
+          merchantOrderId: payment.merchantOrderId,
+          providerOrderReference: payment.providerOrderReference,
+          transactionReference: "provider-transaction",
+          amount: "10.00",
+          currency: "ETB",
+          status: "VERIFIED",
+        },
+        "QUERY",
+      ),
+    ).rejects.toMatchObject({ statusCode: 409 });
+    expect(transaction.volunteer.create).not.toHaveBeenCalled();
+  });
+});

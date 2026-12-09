@@ -7,7 +7,22 @@ type ActivationEmailInput = {
   email: string;
   token: string;
   expiresAt: Date;
+  volunteerName?: string;
+  volunteerNumber?: string;
 };
+
+const escapeHtml = (value: string): string =>
+  value.replace(/[&<>"']/g, (character) => {
+    const entities: Record<string, string> = {
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;",
+    };
+
+    return entities[character] ?? character;
+  });
 
 const getTransporter = () => {
   const host = process.env.SMTP_HOST;
@@ -42,6 +57,8 @@ export const sendAccountActivationEmail = async ({
   email,
   token,
   expiresAt,
+  volunteerName,
+  volunteerNumber,
 }: ActivationEmailInput) => {
   const appBaseUrl = process.env.APP_BASE_URL;
 
@@ -55,35 +72,70 @@ export const sendAccountActivationEmail = async ({
   const activationUrl =
     `${appBaseUrl.replace(/\/+$/, "")}` +
     `/activate-account?token=${encodeURIComponent(token)}`;
+  const safeActivationUrl = escapeHtml(activationUrl);
+  const safeVolunteerName =
+    volunteerName === undefined
+      ? undefined
+      : escapeHtml(volunteerName);
+  const safeVolunteerNumber =
+    volunteerNumber === undefined
+      ? undefined
+      : escapeHtml(volunteerNumber);
 
   const transporter = getTransporter();
+
+  const isVolunteerInvitation =
+    volunteerName !== undefined && volunteerNumber !== undefined;
 
   await transporter.sendMail({
     from: process.env.MAIL_FROM,
     to: email,
-    subject: "Activate your FGAE-IMS account",
-    text: [
-      "Welcome to FGAE-IMS.",
-      "",
-      "Your staff account has been created.",
-      "Use the link below to set your password and activate your account:",
-      activationUrl,
-      "",
-      `This invitation expires at ${expiresAt.toISOString()}.`,
-      "If you did not expect this invitation, you can ignore this email.",
-    ].join("\n"),
+    subject: isVolunteerInvitation
+      ? "Activate Your FGAE Volunteer Account"
+      : "Activate your FGAE-IMS account",
+    text: isVolunteerInvitation
+      ? [
+          `Dear ${volunteerName},`,
+          "",
+          "Congratulations! Your FGAE volunteer registration has been completed successfully.",
+          "",
+          `Your official volunteer number is: ${volunteerNumber}`,
+          "",
+          "Your FGAE-IMS account has been created. To activate your account and set your password, please use the secure activation link below:",
+          activationUrl,
+          "",
+          "This link expires after the configured expiration period and can only be used once.",
+          "If you did not expect this invitation, please contact FGAE.",
+          "",
+          "Best regards,",
+          "Family Guidance Association of Ethiopia (FGAE)",
+        ].join("\n")
+      : [
+          "Welcome to FGAE-IMS.",
+          "",
+          "Your staff account has been created.",
+          "Use the link below to set your password and activate your account:",
+          activationUrl,
+          "",
+          `This invitation expires at ${expiresAt.toISOString()}.`,
+          "If you did not expect this invitation, you can ignore this email.",
+        ].join("\n"),
     html: `
-      <h2>Welcome to FGAE-IMS</h2>
-      <p>Your staff account has been created.</p>
-      <p>Use the button below to set your password and activate your account.</p>
-      <p>
-        <a href="${activationUrl}"
-           style="display:inline-block;padding:12px 20px;background:#2563eb;color:#ffffff;text-decoration:none;border-radius:6px;">
-          Activate Account
-        </a>
-      </p>
-      <p>This invitation expires at ${expiresAt.toISOString()}.</p>
-      <p>If you did not expect this invitation, you can ignore this email.</p>
+      ${isVolunteerInvitation
+        ? `<p>Dear ${safeVolunteerName},</p>
+          <p>Congratulations! Your FGAE volunteer registration has been completed successfully.</p>
+          <p><strong>Your official volunteer number is: ${safeVolunteerNumber}</strong></p>
+          <p>Your FGAE-IMS account has been created. To activate your account and set your password, please use the secure link below:</p>
+          <p><a href="${safeActivationUrl}" style="display:inline-block;padding:12px 20px;background:#2563eb;color:#ffffff;text-decoration:none;border-radius:6px;">Activate My Account</a></p>
+          <p>This link expires after the configured expiration period and can only be used once.</p>
+          <p>If you did not expect this invitation, please contact FGAE.</p>
+          <p>Best regards,<br/>Family Guidance Association of Ethiopia (FGAE)</p>`
+        : `<h2>Welcome to FGAE-IMS</h2>
+          <p>Your staff account has been created.</p>
+          <p>Use the button below to set your password and activate your account.</p>
+          <p><a href="${safeActivationUrl}" style="display:inline-block;padding:12px 20px;background:#2563eb;color:#ffffff;text-decoration:none;border-radius:6px;">Activate Account</a></p>
+          <p>This invitation expires at ${expiresAt.toISOString()}.</p>
+          <p>If you did not expect this invitation, you can ignore this email.</p>`}
     `,
   });
 
