@@ -51,8 +51,7 @@ describe("update and end volunteer assignments", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.transaction.mockImplementation(
-      async (callback: (tx: typeof mocks.tx) => unknown) =>
-        callback(mocks.tx),
+      async (callback: (tx: typeof mocks.tx) => unknown) => callback(mocks.tx),
     );
     mocks.loadAccessContext.mockResolvedValue({
       role: "VOLUNTEER_MANAGER",
@@ -60,9 +59,7 @@ describe("update and end volunteer assignments", () => {
       areaIds: ["area-id"],
       branchIds: [],
     });
-    mocks.tx.volunteerAssignment.findFirst.mockResolvedValue(
-      activeAssignment,
-    );
+    mocks.tx.volunteerAssignment.findFirst.mockResolvedValue(activeAssignment);
     mocks.tx.volunteerAssignment.updateMany.mockResolvedValue({
       count: 1,
     });
@@ -225,11 +222,7 @@ describe("update and end volunteer assignments", () => {
     });
 
     await expect(
-      completeVolunteerAssignment(
-        "actor-id",
-        "assignment-id",
-        actorMetadata,
-      ),
+      completeVolunteerAssignment("actor-id", "assignment-id", actorMetadata),
     ).rejects.toMatchObject({ statusCode: 409 });
     expect(mocks.tx.volunteerAssignment.updateMany).not.toHaveBeenCalled();
   });
@@ -241,11 +234,7 @@ describe("update and end volunteer assignments", () => {
     });
 
     await expect(
-      completeVolunteerAssignment(
-        "actor-id",
-        "assignment-id",
-        actorMetadata,
-      ),
+      completeVolunteerAssignment("actor-id", "assignment-id", actorMetadata),
     ).rejects.toMatchObject({ statusCode: 409 });
     expect(mocks.tx.volunteerAssignment.updateMany).not.toHaveBeenCalled();
   });

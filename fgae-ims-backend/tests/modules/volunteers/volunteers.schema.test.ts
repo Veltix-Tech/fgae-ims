@@ -38,7 +38,7 @@ describe("volunteer application date of birth", () => {
     expect(result.success).toBe(false);
     if (!result.success) {
       expect(result.error.issues[0]?.message).toBe(
-        "Date of birth cannot be in the future"
+        "Date of birth cannot be in the future",
       );
     }
   });
@@ -47,9 +47,9 @@ describe("volunteer application date of birth", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2036-01-23T12:00:00.000Z"));
 
-    expect(
-      createApplicationSchema.safeParse(validApplication).success
-    ).toBe(true);
+    expect(createApplicationSchema.safeParse(validApplication).success).toBe(
+      true,
+    );
   });
 
   it("rejects applicants who have not yet turned 18", () => {
@@ -61,7 +61,7 @@ describe("volunteer application date of birth", () => {
     expect(result.success).toBe(false);
     if (!result.success) {
       expect(result.error.issues[0]?.message).toBe(
-        "Applicant must be at least 18 years old"
+        "Applicant must be at least 18 years old",
       );
     }
   });
@@ -75,7 +75,7 @@ describe("volunteer application date of birth", () => {
     expect(result.success).toBe(false);
     if (!result.success) {
       expect(result.error.issues[0]?.message).toBe(
-        "Enter a valid Ethiopian date in YYYY/MM/DD format"
+        "Enter a valid Ethiopian date in YYYY/MM/DD format",
       );
     }
   });

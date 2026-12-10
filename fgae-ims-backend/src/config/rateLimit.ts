@@ -1,10 +1,6 @@
 import { rateLimit } from "express-rate-limit";
 
-const createAuthLimiter = (
-  limit: number,
-  windowMs: number,
-  message: string,
-) =>
+const createAuthLimiter = (limit: number, windowMs: number, message: string) =>
   rateLimit({
     windowMs,
     limit,

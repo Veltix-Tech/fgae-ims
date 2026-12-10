@@ -18,9 +18,9 @@ describe("volunteer deployment write permission", () => {
   it("allows users with TASK_ASSIGN", async () => {
     mocks.permissionChecker.mockResolvedValueOnce(true);
 
-    await expect(
-      deploymentWritePermissionChecker("user-id"),
-    ).resolves.toBe(true);
+    await expect(deploymentWritePermissionChecker("user-id")).resolves.toBe(
+      true,
+    );
     expect(mocks.permissionChecker).toHaveBeenCalledOnce();
     expect(mocks.permissionChecker).toHaveBeenCalledWith(
       "user-id",
@@ -33,9 +33,9 @@ describe("volunteer deployment write permission", () => {
       .mockResolvedValueOnce(false)
       .mockResolvedValueOnce(true);
 
-    await expect(
-      deploymentWritePermissionChecker("user-id"),
-    ).resolves.toBe(true);
+    await expect(deploymentWritePermissionChecker("user-id")).resolves.toBe(
+      true,
+    );
     expect(mocks.permissionChecker).toHaveBeenCalledTimes(2);
     expect(mocks.permissionChecker).toHaveBeenLastCalledWith(
       "user-id",
@@ -46,9 +46,9 @@ describe("volunteer deployment write permission", () => {
   it("denies users without either existing permission", async () => {
     mocks.permissionChecker.mockResolvedValue(false);
 
-    await expect(
-      deploymentWritePermissionChecker("user-id"),
-    ).resolves.toBe(false);
+    await expect(deploymentWritePermissionChecker("user-id")).resolves.toBe(
+      false,
+    );
     expect(mocks.permissionChecker).toHaveBeenCalledTimes(2);
   });
 });

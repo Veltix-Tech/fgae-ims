@@ -85,7 +85,10 @@ export const listAttendance = async (req: Request, res: Response) => {
     success: true,
     message: "Volunteer attendance records retrieved successfully",
     data: result.attendance,
-    metadata: { pagination: result.pagination, timestamp: new Date().toISOString() },
+    metadata: {
+      pagination: result.pagination,
+      timestamp: new Date().toISOString(),
+    },
   });
 };
 
@@ -110,7 +113,10 @@ export const listVolunteerAttendance = async (req: Request, res: Response) => {
     success: true,
     message: "Volunteer attendance history retrieved successfully",
     data: result.attendance,
-    metadata: { pagination: result.pagination, timestamp: new Date().toISOString() },
+    metadata: {
+      pagination: result.pagination,
+      timestamp: new Date().toISOString(),
+    },
   });
 };
 
@@ -125,7 +131,10 @@ export const listProjectAttendance = async (req: Request, res: Response) => {
     success: true,
     message: "Project volunteer attendance retrieved successfully",
     data: result.attendance,
-    metadata: { pagination: result.pagination, timestamp: new Date().toISOString() },
+    metadata: {
+      pagination: result.pagination,
+      timestamp: new Date().toISOString(),
+    },
   });
 };
 
@@ -151,7 +160,10 @@ export const getPendingAttendance = async (req: Request, res: Response) => {
     success: true,
     message: "Pending volunteer attendance retrieved successfully",
     data: result.attendance,
-    metadata: { pagination: result.pagination, timestamp: new Date().toISOString() },
+    metadata: {
+      pagination: result.pagination,
+      timestamp: new Date().toISOString(),
+    },
   });
 };
 
@@ -164,7 +176,10 @@ export const getVerifiedAttendance = async (req: Request, res: Response) => {
     success: true,
     message: "Verified volunteer attendance retrieved successfully",
     data: result.attendance,
-    metadata: { pagination: result.pagination, timestamp: new Date().toISOString() },
+    metadata: {
+      pagination: result.pagination,
+      timestamp: new Date().toISOString(),
+    },
   });
 };
 
@@ -192,7 +207,10 @@ export const rejectAttendance = async (req: Request, res: Response) => {
   single(res, "Volunteer attendance rejected successfully", record);
 };
 
-export const getVolunteerAttendanceSummary = async (req: Request, res: Response) => {
+export const getVolunteerAttendanceSummary = async (
+  req: Request,
+  res: Response,
+) => {
   const params = parse(volunteerIdParamSchema, req.params);
   const result = await getVolunteerSummary(
     actorId(req),
@@ -202,7 +220,10 @@ export const getVolunteerAttendanceSummary = async (req: Request, res: Response)
   single(res, "Volunteer attendance summary retrieved successfully", result);
 };
 
-export const getProjectAttendanceReport = async (req: Request, res: Response) => {
+export const getProjectAttendanceReport = async (
+  req: Request,
+  res: Response,
+) => {
   const params = parse(projectIdParamSchema, req.params);
   const result = await getProjectReport(
     actorId(req),

@@ -1,4 +1,3 @@
-
 import "dotenv/config";
 import * as nodemailer from "nodemailer";
 import { AppError } from "../../utils/AppError.js";
@@ -30,10 +29,7 @@ const getTransporter = () => {
   const pass = process.env.SMTP_PASS;
 
   if (!host || !user || !pass || !process.env.MAIL_FROM) {
-    throw new AppError(
-      "Email service is not configured",
-      503,
-    );
+    throw new AppError("Email service is not configured", 503);
   }
 
   const port = Number(process.env.SMTP_PORT || 587);
@@ -63,10 +59,7 @@ export const sendAccountActivationEmail = async ({
   const appBaseUrl = process.env.APP_BASE_URL;
 
   if (!appBaseUrl) {
-    throw new AppError(
-      "Application URL is not configured",
-      503,
-    );
+    throw new AppError("Application URL is not configured", 503);
   }
 
   const activationUrl =
@@ -74,13 +67,9 @@ export const sendAccountActivationEmail = async ({
     `/activate-account?token=${encodeURIComponent(token)}`;
   const safeActivationUrl = escapeHtml(activationUrl);
   const safeVolunteerName =
-    volunteerName === undefined
-      ? undefined
-      : escapeHtml(volunteerName);
+    volunteerName === undefined ? undefined : escapeHtml(volunteerName);
   const safeVolunteerNumber =
-    volunteerNumber === undefined
-      ? undefined
-      : escapeHtml(volunteerNumber);
+    volunteerNumber === undefined ? undefined : escapeHtml(volunteerNumber);
 
   const transporter = getTransporter();
 
@@ -121,8 +110,9 @@ export const sendAccountActivationEmail = async ({
           "If you did not expect this invitation, you can ignore this email.",
         ].join("\n"),
     html: `
-      ${isVolunteerInvitation
-        ? `<p>Dear ${safeVolunteerName},</p>
+      ${
+        isVolunteerInvitation
+          ? `<p>Dear ${safeVolunteerName},</p>
           <p>Congratulations! Your FGAE volunteer registration has been completed successfully.</p>
           <p><strong>Your official volunteer number is: ${safeVolunteerNumber}</strong></p>
           <p>Your FGAE-IMS account has been created. To activate your account and set your password, please use the secure link below:</p>
@@ -130,18 +120,18 @@ export const sendAccountActivationEmail = async ({
           <p>This link expires after the configured expiration period and can only be used once.</p>
           <p>If you did not expect this invitation, please contact FGAE.</p>
           <p>Best regards,<br/>Family Guidance Association of Ethiopia (FGAE)</p>`
-        : `<h2>Welcome to FGAE-IMS</h2>
+          : `<h2>Welcome to FGAE-IMS</h2>
           <p>Your staff account has been created.</p>
           <p>Use the button below to set your password and activate your account.</p>
           <p><a href="${safeActivationUrl}" style="display:inline-block;padding:12px 20px;background:#2563eb;color:#ffffff;text-decoration:none;border-radius:6px;">Activate Account</a></p>
           <p>This invitation expires at ${expiresAt.toISOString()}.</p>
-          <p>If you did not expect this invitation, you can ignore this email.</p>`}
+          <p>If you did not expect this invitation, you can ignore this email.</p>`
+      }
     `,
   });
 
   return { sent: true };
 };
-
 
 type PasswordResetEmailInput = {
   email: string;
@@ -157,10 +147,7 @@ export const sendPasswordResetEmail = async ({
   const appBaseUrl = process.env.APP_BASE_URL;
 
   if (!appBaseUrl) {
-    throw new AppError(
-      "Application URL is not configured",
-      503,
-    );
+    throw new AppError("Application URL is not configured", 503);
   }
 
   const resetUrl =

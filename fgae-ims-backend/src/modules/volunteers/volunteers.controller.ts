@@ -1,4 +1,3 @@
-
 import type { Request, Response } from "express";
 import { Prisma } from "@prisma/client";
 
@@ -11,13 +10,11 @@ import {
   getActiveDepartments,
 } from "./volunteers.service.js";
 
-import type {
-  CreateApplicationInput,
-} from "./volunteers.schema.js";
+import type { CreateApplicationInput } from "./volunteers.schema.js";
 
 export const getDepartments = async (
   _req: Request,
-  res: Response
+  res: Response,
 ): Promise<void> => {
   try {
     const departments = await getActiveDepartments();
@@ -41,15 +38,12 @@ export const getDepartments = async (
 
 export const submitPublicApplication = async (
   req: Request,
-  res: Response
+  res: Response,
 ): Promise<void> => {
   try {
-    const result = await submitApplication(
-      req.body as CreateApplicationInput,
-      {
-        channel: "PUBLIC",
-      }
-    );
+    const result = await submitApplication(req.body as CreateApplicationInput, {
+      channel: "PUBLIC",
+    });
 
     res.setHeader("Cache-Control", "no-store");
     res.status(201).json({
@@ -75,7 +69,7 @@ export const submitPublicApplication = async (
 
 export const submitStaffApplication = async (
   req: Request,
-  res: Response
+  res: Response,
 ): Promise<void> => {
   try {
     const userId = req.auth?.userId;
@@ -94,7 +88,7 @@ export const submitStaffApplication = async (
     // within their organizational scope.
     const hasBranchAccess = await canAccessBranch(
       userId,
-      data.preferredBranchId
+      data.preferredBranchId,
     );
 
     if (!hasBranchAccess) {
@@ -134,7 +128,7 @@ export const submitStaffApplication = async (
 
 export const getApplications = async (
   req: Request,
-  res: Response
+  res: Response,
 ): Promise<void> => {
   try {
     const userId = req.auth?.userId;
@@ -174,12 +168,10 @@ export const getApplications = async (
 
     if (
       statusValue !== undefined &&
-      (
-        typeof statusValue !== "string" ||
+      (typeof statusValue !== "string" ||
         !allowedStatuses.includes(
-          statusValue as (typeof allowedStatuses)[number]
-        )
-      )
+          statusValue as (typeof allowedStatuses)[number],
+        ))
     ) {
       res.status(400).json({
         success: false,
@@ -199,9 +191,7 @@ export const getApplications = async (
       ...(typeof statusValue === "string"
         ? {
             status: statusValue as
-              | "AWAITING_PAYMENT"
-              | "REGISTERED"
-              | "CANCELLED",
+              "AWAITING_PAYMENT" | "REGISTERED" | "CANCELLED",
           }
         : {}),
       ...(search ? { search } : {}),
@@ -234,7 +224,7 @@ export const getApplications = async (
 
 export const getApplication = async (
   req: Request,
-  res: Response
+  res: Response,
 ): Promise<void> => {
   try {
     const userId = req.auth?.userId;
@@ -271,10 +261,7 @@ export const getApplication = async (
 // CENTRAL ERROR HANDLER
 // ==========================================
 
-const handleError = (
-  error: unknown,
-  res: Response
-): void => {
+const handleError = (error: unknown, res: Response): void => {
   if (error instanceof AppError) {
     res.status(error.statusCode).json({
       success: false,

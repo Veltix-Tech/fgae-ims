@@ -1,4 +1,3 @@
-
 import { z } from "zod";
 import {
   calculateAge,
@@ -10,7 +9,7 @@ const uniqueUuidArray = z
   .array(z.string().uuid())
   .refine(
     (items) => new Set(items).size === items.length,
-    "Duplicate IDs are not allowed"
+    "Duplicate IDs are not allowed",
   );
 
 export const createApplicationSchema = z
@@ -19,11 +18,7 @@ export const createApplicationSchema = z
 
     lastName: z.string().trim().min(2).max(100),
 
-    grandFatherName: z
-      .string()
-      .trim()
-      .max(50)
-      .optional(),
+    grandFatherName: z.string().trim().max(50).optional(),
 
     gender: z.enum(["MALE", "FEMALE"]),
 
@@ -32,10 +27,7 @@ export const createApplicationSchema = z
     phone: z
       .string()
       .trim()
-      .regex(
-        /^(?:\+?[1-9]\d{7,14}|0[79]\d{8})$/,
-        "Enter a valid phone number"
-      ),
+      .regex(/^(?:\+?[1-9]\d{7,14}|0[79]\d{8})$/, "Enter a valid phone number"),
 
     dateOfBirth: z
       .string()
@@ -45,8 +37,7 @@ export const createApplicationSchema = z
         if (!gregorianDate) {
           ctx.addIssue({
             code: "custom",
-            message:
-              "Enter a valid Ethiopian date in YYYY/MM/DD format",
+            message: "Enter a valid Ethiopian date in YYYY/MM/DD format",
           });
           return z.NEVER;
         }
@@ -71,9 +62,7 @@ export const createApplicationSchema = z
 
     preferredBranchId: z.string().uuid(),
 
-    availability: z
-      .record(z.string(), z.unknown())
-      .optional(),
+    availability: z.record(z.string(), z.unknown()).optional(),
 
     skillIds: uniqueUuidArray.default([]),
 
@@ -81,6 +70,4 @@ export const createApplicationSchema = z
   })
   .strict();
 
-export type CreateApplicationInput = z.infer<
-  typeof createApplicationSchema
->;
+export type CreateApplicationInput = z.infer<typeof createApplicationSchema>;

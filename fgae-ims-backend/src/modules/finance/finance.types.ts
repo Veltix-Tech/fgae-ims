@@ -1,13 +1,9 @@
-
 export const ALLOWANCE_STATUSES = {
   SUBMITTED: "SUBMITTED",
   SUPERVISOR_REJECTED: "SUPERVISOR_REJECTED",
   FORWARDED_TO_FINANCE: "FORWARDED_TO_FINANCE",
+  FINANCE_APPROVED: "FINANCE_APPROVED",
   FINANCE_REJECTED: "FINANCE_REJECTED",
-  TRANSFER_PROCESSING: "TRANSFER_PROCESSING",
-  PAID: "PAID",
-  TRANSFER_FAILED: "TRANSFER_FAILED",
-  TRANSFER_UNKNOWN: "TRANSFER_UNKNOWN",
 } as const;
 
 export type AllowanceStatus =
@@ -18,7 +14,6 @@ export interface CreateAllowanceInput {
   currency: string;
   reason: string;
 }
-
 
 export interface AllowanceRepository {
   create(
@@ -36,28 +31,21 @@ export interface AllowanceRepository {
    * Finance Officers: assigned area/branch only.
    * Super Admin: global access.
    */
-  canAccessAllowance(
-    actorId: string,
-    allowanceId: string,
-  ): Promise<boolean>;
+  canAccessAllowance(actorId: string, allowanceId: string): Promise<boolean>;
 
   /**
    * Return only forwarded requests within the Finance Officer's
    * authorized organizational scope.
    */
-  listForwardedForFinance(
-    actorId: string,
-  ): Promise<AllowanceRequest[]>;
+  listForwardedForFinance(actorId: string): Promise<AllowanceRequest[]>;
 
   /**
    * Apply organizational scope filtering BEFORE returning records.
    * Dashboard aggregation must never receive out-of-scope records.
    */
-  listForDashboard(
-    actorId: string,
-  ): Promise<AllowanceRequest[]>;
+  listForDashboard(actorId: string): Promise<AllowanceRequest[]>;
 
-   /**
+  /**
    * Must perform an atomic conditional status transition.
    * Revalidate actor authorization and organizational scope
    * as part of the operation, not only in a previous access check.
@@ -68,10 +56,8 @@ export interface AllowanceRepository {
     nextStatus: AllowanceStatus;
     actorId: string;
     rejectionReason?: string;
-    providerReference?: string;
   }): Promise<AllowanceRequest | null>;
 }
-
 
 export interface AllowanceRequest {
   id: string;
@@ -83,5 +69,4 @@ export interface AllowanceRequest {
   submittedAt: Date;
   reviewedById: string | null;
   rejectionReason: string | null;
-  providerReference?: string | null;
 }

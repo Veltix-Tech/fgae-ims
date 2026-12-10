@@ -24,26 +24,13 @@ const parseOrigin = (value: string): string => {
 export const parseAllowedOrigins = (value: string | undefined): string[] => {
   if (!value?.trim()) return [];
 
-  return [
-    ...new Set(
-      value
-        .split(",")
-        .map(parseOrigin),
-    ),
-  ];
+  return [...new Set(value.split(",").map(parseOrigin))];
 };
 
-export const allowedOrigins = parseAllowedOrigins(
-  process.env.CORS_ORIGINS,
-);
+export const allowedOrigins = parseAllowedOrigins(process.env.CORS_ORIGINS);
 
-if (
-  process.env.NODE_ENV === "production" &&
-  allowedOrigins.length === 0
-) {
-  throw new Error(
-    "CORS_ORIGINS must be configured in production",
-  );
+if (process.env.NODE_ENV === "production" && allowedOrigins.length === 0) {
+  throw new Error("CORS_ORIGINS must be configured in production");
 }
 
 export const isAllowedOrigin = (origin: string): boolean => {

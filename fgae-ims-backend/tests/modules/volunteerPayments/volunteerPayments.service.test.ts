@@ -40,11 +40,14 @@ const { prisma, transaction } = vi.hoisted(() => {
 });
 
 vi.mock("../../../src/config/db.js", () => ({ default: prisma }));
-vi.mock("../../../src/modules/volunteers/volunteerInvitation.service.js", () => ({
-  sendVolunteerAccountInvitation: vi.fn().mockResolvedValue({
-    invitationSent: true,
+vi.mock(
+  "../../../src/modules/volunteers/volunteerInvitation.service.js",
+  () => ({
+    sendVolunteerAccountInvitation: vi.fn().mockResolvedValue({
+      invitationSent: true,
+    }),
   }),
-}));
+);
 
 import {
   createRegistrationPaymentRequest,
@@ -135,7 +138,9 @@ describe("volunteer registration payments", () => {
       volunteer: null,
       payments: [],
     });
-    transaction.volunteerNumberCounter.upsert.mockResolvedValue({ lastNumber: 7 });
+    transaction.volunteerNumberCounter.upsert.mockResolvedValue({
+      lastNumber: 7,
+    });
     transaction.volunteer.create.mockResolvedValue({
       id: "volunteer-id",
       volunteerNumber: "VOL-2026-0007",
@@ -170,13 +175,16 @@ describe("volunteer registration payments", () => {
       provider,
     );
 
-    expect(transaction.volunteerApplicationPaymentToken.findFirst)
-      .toHaveBeenCalledWith(expect.objectContaining({
+    expect(
+      transaction.volunteerApplicationPaymentToken.findFirst,
+    ).toHaveBeenCalledWith(
+      expect.objectContaining({
         where: expect.objectContaining({
           applicationId,
           tokenHash: hashApplicationPaymentToken(token),
         }),
-      }));
+      }),
+    );
     expect(transaction.payment.create).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
@@ -199,7 +207,9 @@ describe("volunteer registration payments", () => {
   });
 
   it("does not create a payment for an invalid applicant token", async () => {
-    transaction.volunteerApplicationPaymentToken.findFirst.mockResolvedValueOnce(null);
+    transaction.volunteerApplicationPaymentToken.findFirst.mockResolvedValueOnce(
+      null,
+    );
 
     await expect(
       createRegistrationPaymentRequest(
@@ -214,15 +224,17 @@ describe("volunteer registration payments", () => {
   });
 
   it("rejects an underage applicant before creating a payment", async () => {
-    transaction.volunteerApplicationPaymentToken.findFirst.mockResolvedValueOnce({
-      application: {
-        ...eligibleApplication,
-        person: {
-          ...eligibleApplication.person,
-          dateOfBirth: new Date("2015-05-15T00:00:00Z"),
+    transaction.volunteerApplicationPaymentToken.findFirst.mockResolvedValueOnce(
+      {
+        application: {
+          ...eligibleApplication,
+          person: {
+            ...eligibleApplication.person,
+            dateOfBirth: new Date("2015-05-15T00:00:00Z"),
+          },
         },
       },
-    });
+    );
 
     await expect(
       createRegistrationPaymentRequest(
@@ -238,9 +250,11 @@ describe("volunteer registration payments", () => {
 
   it("rejects cancelled and registered applications", async () => {
     for (const status of ["CANCELLED", "REGISTERED"]) {
-      transaction.volunteerApplicationPaymentToken.findFirst.mockResolvedValueOnce({
-        application: { ...eligibleApplication, status },
-      });
+      transaction.volunteerApplicationPaymentToken.findFirst.mockResolvedValueOnce(
+        {
+          application: { ...eligibleApplication, status },
+        },
+      );
 
       await expect(
         createRegistrationPaymentRequest(
@@ -300,9 +314,9 @@ describe("volunteer registration payments", () => {
     transaction.payment.findFirst
       .mockResolvedValueOnce(null)
       .mockResolvedValueOnce({
-      ...payment,
-      expiresAt: new Date(Date.now() + 60_000),
-    });
+        ...payment,
+        expiresAt: new Date(Date.now() + 60_000),
+      });
 
     const result = await createRegistrationPaymentRequest(
       applicationId,
@@ -336,11 +350,7 @@ describe("volunteer registration payments", () => {
 
   it("fails closed when the provider is not configured", async () => {
     await expect(
-      createRegistrationPaymentRequest(
-        applicationId,
-        token,
-        { departmentId },
-      ),
+      createRegistrationPaymentRequest(applicationId, token, { departmentId }),
     ).rejects.toMatchObject({ statusCode: 503 });
     expect(prisma.$transaction).not.toHaveBeenCalled();
   });
@@ -361,7 +371,9 @@ describe("volunteer registration payments", () => {
   });
 
   it("does not expose another application's payment to an applicant token", async () => {
-    prisma.volunteerApplicationPaymentToken.findFirst.mockResolvedValueOnce(null);
+    prisma.volunteerApplicationPaymentToken.findFirst.mockResolvedValueOnce(
+      null,
+    );
 
     await expect(
       getRegistrationPaymentStatus(
@@ -391,7 +403,9 @@ describe("volunteer registration payments", () => {
   });
 
   it("rejects an invalid callback through the provider verification boundary", async () => {
-    vi.mocked(provider.verifyCallback).mockRejectedValue(new Error("bad signature"));
+    vi.mocked(provider.verifyCallback).mockRejectedValue(
+      new Error("bad signature"),
+    );
 
     await expect(
       processVerifiedProviderCallback(

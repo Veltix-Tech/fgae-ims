@@ -1,4 +1,3 @@
-
 type Environment = Record<string, string | undefined>;
 import { getTelebirrPaymentTimeoutMinutes } from "./telebirr.config.js";
 
@@ -16,9 +15,7 @@ const isValidUrl = (value: string): boolean => {
   }
 };
 
-export const validateEnvironment = (
-  env: Environment = process.env,
-): void => {
+export const validateEnvironment = (env: Environment = process.env): void => {
   const errors: string[] = [];
 
   const nodeEnv = env.NODE_ENV || "development";
@@ -77,11 +74,7 @@ export const validateEnvironment = (
     errors.push("COOKIE_SECURE must be true or false.");
   }
 
-  if (
-    sameSite === "none" &&
-    !isProduction &&
-    env.COOKIE_SECURE !== "true"
-  ) {
+  if (sameSite === "none" && !isProduction && env.COOKIE_SECURE !== "true") {
     errors.push("COOKIE_SECURE must be true when COOKIE_SAME_SITE is none.");
   }
 
@@ -95,8 +88,7 @@ export const validateEnvironment = (
   }
 
   // Email configuration
-  const activationExpiryHours =
-    env.ACCOUNT_ACTIVATION_EXPIRY_HOURS?.trim();
+  const activationExpiryHours = env.ACCOUNT_ACTIVATION_EXPIRY_HOURS?.trim();
 
   if (activationExpiryHours) {
     const hours = Number(activationExpiryHours);
@@ -156,8 +148,6 @@ export const validateEnvironment = (
   }
 
   if (errors.length > 0) {
-    throw new Error(
-      `Environment validation failed:\n- ${errors.join("\n- ")}`,
-    );
+    throw new Error(`Environment validation failed:\n- ${errors.join("\n- ")}`);
   }
 };

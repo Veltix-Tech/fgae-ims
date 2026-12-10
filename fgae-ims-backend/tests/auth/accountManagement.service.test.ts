@@ -1,4 +1,3 @@
-
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
@@ -101,8 +100,7 @@ describe("createStaffAccount", () => {
     vi.clearAllMocks();
 
     mocks.transaction.mockImplementation(
-      async (callback: (client: typeof tx) => unknown) =>
-        callback(tx),
+      async (callback: (client: typeof tx) => unknown) => callback(tx),
     );
 
     mocks.organizationFindUnique.mockResolvedValue({
@@ -191,9 +189,7 @@ describe("createStaffAccount", () => {
         actorId: "branch-manager-1",
         branchId: "branch-2",
       }),
-    ).rejects.toThrow(
-      "You can only create accounts within your branch",
-    );
+    ).rejects.toThrow("You can only create accounts within your branch");
 
     expect(mocks.userCreate).not.toHaveBeenCalled();
   });
@@ -225,9 +221,7 @@ describe("createStaffAccount", () => {
         ...staffInput,
         actorId: "admin-1",
       }),
-    ).rejects.toThrow(
-      "An account with this email or phone already exists",
-    );
+    ).rejects.toThrow("An account with this email or phone already exists");
 
     expect(mocks.userCreate).not.toHaveBeenCalled();
   });
@@ -291,9 +285,7 @@ describe("createStaffAccount", () => {
         organizationId: "org-1",
         areaId: "area-1",
       }),
-    ).rejects.toThrow(
-      "This area already has an active Project Manager",
-    );
+    ).rejects.toThrow("This area already has an active Project Manager");
 
     expect(mocks.userCreate).not.toHaveBeenCalled();
   });

@@ -27,16 +27,16 @@ import {
 
 const router = Router();
 
-const validateParams = (
-  schema: ZodType,
-): RequestHandler => (req, _res, next) => {
-  const result = schema.safeParse(req.params);
-  if (!result.success) {
-    next(new AppError("Invalid payment request parameters", 400));
-    return;
-  }
-  next();
-};
+const validateParams =
+  (schema: ZodType): RequestHandler =>
+  (req, _res, next) => {
+    const result = schema.safeParse(req.params);
+    if (!result.success) {
+      next(new AppError("Invalid payment request parameters", 400));
+      return;
+    }
+    next();
+  };
 
 router.post(
   "/volunteer-applications/:applicationId/payments",

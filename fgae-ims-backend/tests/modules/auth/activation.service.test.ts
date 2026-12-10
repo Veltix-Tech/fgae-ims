@@ -55,8 +55,7 @@ describe("volunteer account activation service", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     prisma.$transaction.mockImplementation(
-      async (callback: (transaction: typeof tx) => unknown) =>
-        callback(tx),
+      async (callback: (transaction: typeof tx) => unknown) => callback(tx),
     );
     hashPassword.mockResolvedValue("secure-password-hash");
 
@@ -108,34 +107,34 @@ describe("volunteer account activation service", () => {
       status: "REGISTERED",
       payments: [],
     },
-  ])("rejects invitations without a registered, verified payment", async (application) => {
-    tx.volunteer.findUnique.mockResolvedValueOnce({
-      ...registeredVolunteer(),
-      application,
-    });
+  ])(
+    "rejects invitations without a registered, verified payment",
+    async (application) => {
+      tx.volunteer.findUnique.mockResolvedValueOnce({
+        ...registeredVolunteer(),
+        application,
+      });
 
-    await expect(
-      createVolunteerAccountWithInvitation("volunteer-id", "staff-id"),
-    ).rejects.toThrow(
-      "Account invitation requires a registered volunteer with verified payment",
-    );
+      await expect(
+        createVolunteerAccountWithInvitation("volunteer-id", "staff-id"),
+      ).rejects.toThrow(
+        "Account invitation requires a registered volunteer with verified payment",
+      );
 
-    expect(tx.user.create).not.toHaveBeenCalled();
-    expect(tx.accountActivationToken.create).not.toHaveBeenCalled();
-  });
+      expect(tx.user.create).not.toHaveBeenCalled();
+      expect(tx.accountActivationToken.create).not.toHaveBeenCalled();
+    },
+  );
 
   it("creates a pending volunteer account and stores only a hashed token", async () => {
     const result = await createVolunteerAccountWithInvitation(
       "volunteer-id",
       "staff-id",
     );
-    const tokenData =
-      tx.accountActivationToken.create.mock.calls[0]?.[0].data;
+    const tokenData = tx.accountActivationToken.create.mock.calls[0]?.[0].data;
 
     expect(result.token).toMatch(/^[a-f0-9]{64}$/);
-    expect(tokenData.tokenHash).toBe(
-      hashActivationToken(result.token),
-    );
+    expect(tokenData.tokenHash).toBe(hashActivationToken(result.token));
     expect(tokenData).not.toHaveProperty("token");
     expect(tx.user.create).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -216,9 +215,7 @@ describe("volunteer account activation service", () => {
       "a-long-strong-password",
     );
 
-    expect(
-      tx.accountActivationToken.findFirst,
-    ).toHaveBeenCalledWith(
+    expect(tx.accountActivationToken.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({
           tokenHash: hashActivationToken("raw-activation-token"),
@@ -272,9 +269,7 @@ describe("volunteer account activation service", () => {
 
     await expect(
       activateAccount("activation-token", "a-long-strong-password"),
-    ).rejects.toThrow(
-      "This activation invitation has already been used",
-    );
+    ).rejects.toThrow("This activation invitation has already been used");
 
     expect(tx.userCredential.create).not.toHaveBeenCalled();
     expect(tx.user.update).not.toHaveBeenCalled();

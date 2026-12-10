@@ -56,22 +56,12 @@ const DELEGATION: Record<string, string[]> = {
     "HR_OFFICER",
     "FINANCE_OFFICER",
   ],
-  BRANCH_MANAGER: [
-    "VOLUNTEER_MANAGER",
-    "FIELD_SUPERVISOR",
-  ],
+  BRANCH_MANAGER: ["VOLUNTEER_MANAGER", "FIELD_SUPERVISOR"],
   VOLUNTEER_MANAGER: ["VOLUNTEER"],
 };
 
 export const assignUserRole = async (input: AssignRoleInput) => {
-  const {
-    actorId,
-    targetUserId,
-    roleCode,
-    scope,
-    reason,
-    metadata,
-  } = input;
+  const { actorId, targetUserId, roleCode, scope, reason, metadata } = input;
 
   return prisma.$transaction(
     async (tx) => {
@@ -105,11 +95,11 @@ export const assignUserRole = async (input: AssignRoleInput) => {
 
       const activeRoleAssignment = actor.roleAssignments[0];
 
-if (!activeRoleAssignment) {
-  throw new Error("Actor has no active role assignment");
-}
+      if (!activeRoleAssignment) {
+        throw new Error("Actor has no active role assignment");
+      }
 
-const actorRole = activeRoleAssignment.role.code;
+      const actorRole = activeRoleAssignment.role.code;
 
       if (!DELEGATION[actorRole]?.includes(roleCode)) {
         throw new AppError("You cannot assign this role", 403);
@@ -121,7 +111,10 @@ const actorRole = activeRoleAssignment.role.code;
 
       if (roleCode === "SUPER_ADMIN") {
         if (scope.areaId || scope.branchId) {
-          throw new AppError("Super Admin must have organization-wide scope", 400);
+          throw new AppError(
+            "Super Admin must have organization-wide scope",
+            400,
+          );
         }
       } else if (AREA_ROLES.has(roleCode)) {
         if (!scope.areaId || scope.branchId) {
@@ -156,7 +149,10 @@ const actorRole = activeRoleAssignment.role.code;
         }
 
         if (scope.areaId && scope.areaId !== branch.areaId) {
-          throw new AppError("The branch does not belong to the supplied area", 400);
+          throw new AppError(
+            "The branch does not belong to the supplied area",
+            400,
+          );
         }
 
         areaId = branch.areaId;
@@ -177,15 +173,17 @@ const actorRole = activeRoleAssignment.role.code;
         }
       }
 
-      if (actorRole === "BRANCH_MANAGER" ||
-          actorRole === "VOLUNTEER_MANAGER") {
+      if (actorRole === "BRANCH_MANAGER" || actorRole === "VOLUNTEER_MANAGER") {
         const actorBranchIds = actor.assignments
           .filter((item) => item.organizationId === scope.organizationId)
           .map((item) => item.branchId)
           .filter((id): id is string => id !== null);
 
         if (!branchId || !actorBranchIds.includes(branchId)) {
-          throw new AppError("You can only assign staff within your branch", 403);
+          throw new AppError(
+            "You can only assign staff within your branch",
+            403,
+          );
         }
       }
 
@@ -200,7 +198,10 @@ const actorRole = activeRoleAssignment.role.code;
       }
 
       if (target.status === "INACTIVE" || target.status === "SUSPENDED") {
-        throw new AppError("Cannot assign a role to an inactive or suspended user", 400);
+        throw new AppError(
+          "Cannot assign a role to an inactive or suspended user",
+          400,
+        );
       }
 
       const role = await tx.role.findUnique({
@@ -233,9 +234,7 @@ const actorRole = activeRoleAssignment.role.code;
         });
 
         const areaAlreadyHasManager = existingManagers.some((assignment) =>
-          assignment.user.assignments.some(
-            (item) => item.areaId === areaId,
-          ),
+          assignment.user.assignments.some((item) => item.areaId === areaId),
         );
 
         if (areaAlreadyHasManager) {

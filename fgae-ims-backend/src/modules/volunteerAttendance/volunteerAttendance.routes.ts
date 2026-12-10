@@ -45,9 +45,21 @@ router.post(
   validate(markVolunteerAttendanceSchema),
   markDailyAttendance,
 );
-router.get("/volunteer-attendance/my/today", authenticate, getMyTodayAttendance);
-router.get("/volunteer-attendance/pending-verification", ...requireReadAccess, getPendingAttendance);
-router.get("/volunteer-attendance/verified", ...requireReadAccess, getVerifiedAttendance);
+router.get(
+  "/volunteer-attendance/my/today",
+  authenticate,
+  getMyTodayAttendance,
+);
+router.get(
+  "/volunteer-attendance/pending-verification",
+  ...requireReadAccess,
+  getPendingAttendance,
+);
+router.get(
+  "/volunteer-attendance/verified",
+  ...requireReadAccess,
+  getVerifiedAttendance,
+);
 router.get(
   "/volunteer-attendance/reports/volunteers/:volunteerId/summary",
   ...requireReadAccess,

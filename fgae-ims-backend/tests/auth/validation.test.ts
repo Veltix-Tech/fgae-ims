@@ -69,50 +69,48 @@ describe("Validation middleware", () => {
     expect(next).not.toHaveBeenCalled();
   });
 
+  it("should accept valid staff creation information", () => {
+    const { req, res, next } = createMocks({
+      email: "staff@example.com",
+      firstName: "Test",
+      lastName: "Staff",
+      roleCode: "BRANCH_MANAGER",
+      organizationId: "550e8400-e29b-41d4-a716-446655440000",
+      branchId: "550e8400-e29b-41d4-a716-446655440001",
+    });
 
-it("should accept valid staff creation information", () => {
-  const { req, res, next } = createMocks({
-    email: "staff@example.com",
-    firstName: "Test",
-    lastName: "Staff",
-    roleCode: "BRANCH_MANAGER",
-    organizationId: "550e8400-e29b-41d4-a716-446655440000",
-    branchId: "550e8400-e29b-41d4-a716-446655440001",
+    validate(createStaffSchema)(req, res, next);
+
+    expect(next).toHaveBeenCalledOnce();
+    expect(res.status).not.toHaveBeenCalled();
   });
 
-  validate(createStaffSchema)(req, res, next);
+  it("should reject an unsupported staff role", () => {
+    const { req, res, next } = createMocks({
+      email: "staff@example.com",
+      firstName: "Test",
+      lastName: "Staff",
+      roleCode: "CUSTOM_ADMIN",
+      organizationId: "550e8400-e29b-41d4-a716-446655440000",
+    });
 
-  expect(next).toHaveBeenCalledOnce();
-  expect(res.status).not.toHaveBeenCalled();
-});
+    validate(createStaffSchema)(req, res, next);
 
-it("should reject an unsupported staff role", () => {
-  const { req, res, next } = createMocks({
-    email: "staff@example.com",
-    firstName: "Test",
-    lastName: "Staff",
-    roleCode: "CUSTOM_ADMIN",
-    organizationId: "550e8400-e29b-41d4-a716-446655440000",
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(next).not.toHaveBeenCalled();
   });
 
-  validate(createStaffSchema)(req, res, next);
+  it("should reject staff creation without an organization ID", () => {
+    const { req, res, next } = createMocks({
+      email: "staff@example.com",
+      firstName: "Test",
+      lastName: "Staff",
+      roleCode: "BRANCH_MANAGER",
+    });
 
-  expect(res.status).toHaveBeenCalledWith(400);
-  expect(next).not.toHaveBeenCalled();
-});
+    validate(createStaffSchema)(req, res, next);
 
-it("should reject staff creation without an organization ID", () => {
-  const { req, res, next } = createMocks({
-    email: "staff@example.com",
-    firstName: "Test",
-    lastName: "Staff",
-    roleCode: "BRANCH_MANAGER",
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(next).not.toHaveBeenCalled();
   });
-
-  validate(createStaffSchema)(req, res, next);
-
-  expect(res.status).toHaveBeenCalledWith(400);
-  expect(next).not.toHaveBeenCalled();
-});
-
 });

@@ -58,28 +58,26 @@ describe("HR dashboard service", () => {
     });
 
     expect(prismaMock.volunteer.count).toHaveBeenCalledWith({
-  where: {
-    application: {
-      is: {
-        preferredBranch: {
+      where: {
+        application: {
           is: {
-            areaId: {
-              in: ["area-1"],
+            preferredBranch: {
+              is: {
+                areaId: {
+                  in: ["area-1"],
+                },
+              },
             },
           },
         },
       },
-    },
-  },
-});
+    });
   });
 
   it("rejects users without an access context", async () => {
     loadAccessContextMock.mockResolvedValue(null);
 
-    await expect(
-      getHrDashboard("user-1"),
-    ).rejects.toBeInstanceOf(AppError);
+    await expect(getHrDashboard("user-1")).rejects.toBeInstanceOf(AppError);
   });
 
   it("rejects users who are not HR officers or Super Admins", async () => {
@@ -90,9 +88,7 @@ describe("HR dashboard service", () => {
       branchIds: [],
     });
 
-    await expect(
-      getHrDashboard("user-1"),
-    ).rejects.toBeInstanceOf(AppError);
+    await expect(getHrDashboard("user-1")).rejects.toBeInstanceOf(AppError);
   });
 
   it("rejects HR officers without an assigned area", async () => {
@@ -103,9 +99,7 @@ describe("HR dashboard service", () => {
       branchIds: [],
     });
 
-    await expect(
-      getHrDashboard("user-1"),
-    ).rejects.toBeInstanceOf(AppError);
+    await expect(getHrDashboard("user-1")).rejects.toBeInstanceOf(AppError);
 
     expect(prismaMock.project.count).not.toHaveBeenCalled();
   });

@@ -13,9 +13,11 @@ export const paymentIdParamsSchema = z.object({
   paymentId: z.string().uuid(),
 });
 
-export const createPaymentRequestSchema = z.object({
-  departmentId: z.string().uuid(),
-}).strict();
+export const createPaymentRequestSchema = z
+  .object({
+    departmentId: z.string().uuid(),
+  })
+  .strict();
 
 export type CreatePaymentRequestInput = z.infer<
   typeof createPaymentRequestSchema

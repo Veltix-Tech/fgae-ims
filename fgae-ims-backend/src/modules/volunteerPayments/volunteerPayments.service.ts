@@ -54,12 +54,18 @@ const getRegistrationFee = async (
   }
 
   if (!/^\d{1,10}(?:\.\d{1,2})?$/.test(setting.settingValue)) {
-    throw new AppError("Volunteer registration fee configuration is invalid", 500);
+    throw new AppError(
+      "Volunteer registration fee configuration is invalid",
+      500,
+    );
   }
 
   const amount = new Prisma.Decimal(setting.settingValue);
   if (!amount.isFinite() || amount.lte(0)) {
-    throw new AppError("Volunteer registration fee configuration is invalid", 500);
+    throw new AppError(
+      "Volunteer registration fee configuration is invalid",
+      500,
+    );
   }
 
   return amount;
@@ -85,7 +91,10 @@ const validateApplicationForPayment = (application: {
     (currentDate.slice(5, 10) < dateOfBirth.slice(5, 10) ? 1 : 0);
 
   if (age < 18) {
-    throw new AppError("Applicant does not meet the minimum age requirement", 409);
+    throw new AppError(
+      "Applicant does not meet the minimum age requirement",
+      409,
+    );
   }
 
   if (!/^(?:\+?[1-9]\d{7,14}|0[79]\d{8})$/.test(application.person.phone)) {
@@ -192,7 +201,10 @@ export const createRegistrationPaymentRequest = async (
         select: { id: true },
       });
       if (verifiedPayment) {
-        throw new AppError("Application registration payment is already verified", 409);
+        throw new AppError(
+          "Application registration payment is already verified",
+          409,
+        );
       }
 
       const department = await transaction.department.findFirst({
@@ -200,7 +212,10 @@ export const createRegistrationPaymentRequest = async (
         select: { id: true },
       });
       if (!department) {
-        throw new AppError("Selected department does not exist or is inactive", 400);
+        throw new AppError(
+          "Selected department does not exist or is inactive",
+          400,
+        );
       }
 
       const now = new Date();
@@ -216,8 +231,14 @@ export const createRegistrationPaymentRequest = async (
         },
       });
       if (pending) {
-        if (pending.checkoutUrl && (!pending.expiresAt || pending.expiresAt > now)) {
-          return { existing: pending, applicantPhone: application.person.phone };
+        if (
+          pending.checkoutUrl &&
+          (!pending.expiresAt || pending.expiresAt > now)
+        ) {
+          return {
+            existing: pending,
+            applicantPhone: application.person.phone,
+          };
         }
 
         throw new AppError(
@@ -294,14 +315,20 @@ export const createRegistrationPaymentRequest = async (
     try {
       checkoutUrl = new URL(request.checkoutUrl);
     } catch {
-      throw new AppError("Payment provider returned an invalid checkout URL", 502);
+      throw new AppError(
+        "Payment provider returned an invalid checkout URL",
+        502,
+      );
     }
 
     if (
       checkoutUrl.protocol !== "https:" ||
       !request.providerOrderReference.trim()
     ) {
-      throw new AppError("Payment provider returned an invalid order response", 502);
+      throw new AppError(
+        "Payment provider returned an invalid order response",
+        502,
+      );
     }
 
     const defaultExpiry = new Date(
@@ -390,7 +417,8 @@ export const getPaymentStatusById = async (
     throw new AppError("Payment not found", 404);
   }
 
-  const { canAccessBranch } = await import("../volunteers/volunteers.service.js");
+  const { canAccessBranch } =
+    await import("../volunteers/volunteers.service.js");
   if (!(await canAccessBranch(userId, payment.application.preferredBranchId))) {
     throw new AppError("Payment not found", 404);
   }
@@ -413,7 +441,8 @@ const validateProviderPayment = (
     providerStatus.paymentReference !== payment.paymentReference ||
     providerStatus.merchantOrderId !== payment.merchantOrderId ||
     (payment.providerOrderReference !== null &&
-      providerStatus.providerOrderReference !== payment.providerOrderReference) ||
+      providerStatus.providerOrderReference !==
+        payment.providerOrderReference) ||
     providerStatus.currency !== payment.currency
   ) {
     throw new AppError("Provider payment details do not match", 409);
@@ -436,7 +465,10 @@ export const finalizeVerifiedPayment = async (
   source: PaymentFinalizationSource,
 ) => {
   if (!providerStatus.transactionReference) {
-    throw new AppError("Verified payment is missing its transaction reference", 409);
+    throw new AppError(
+      "Verified payment is missing its transaction reference",
+      409,
+    );
   }
 
   const finalized = await prisma.$transaction(
@@ -507,7 +539,10 @@ export const finalizeVerifiedPayment = async (
           409,
         );
       }
-      if (application.status !== "AWAITING_PAYMENT" || !application.departmentId) {
+      if (
+        application.status !== "AWAITING_PAYMENT" ||
+        !application.departmentId
+      ) {
         throw new AppError("Application is not eligible for registration", 409);
       }
       if (application.payments.length > 0) {
@@ -522,8 +557,7 @@ export const finalizeVerifiedPayment = async (
         update: { lastNumber: { increment: 1 } },
         select: { lastNumber: true },
       });
-      const volunteerNumber =
-        `VOL-${year}-${String(counter.lastNumber).padStart(4, "0")}`;
+      const volunteerNumber = `VOL-${year}-${String(counter.lastNumber).padStart(4, "0")}`;
 
       const volunteer = await transaction.volunteer.create({
         data: {
@@ -534,10 +568,12 @@ export const finalizeVerifiedPayment = async (
           skills: {
             create: application.applicationSkills.flatMap((skill) =>
               skill.proficiencyLevel
-                ? [{
-                    skillId: skill.skillId,
-                    proficiencyLevel: skill.proficiencyLevel,
-                  }]
+                ? [
+                    {
+                      skillId: skill.skillId,
+                      proficiencyLevel: skill.proficiencyLevel,
+                    },
+                  ]
                 : [],
             ),
           },
@@ -557,8 +593,7 @@ export const finalizeVerifiedPayment = async (
           transactionReference: providerStatus.transactionReference,
           ...(providerStatus.providerOrderReference
             ? {
-                providerOrderReference:
-                  providerStatus.providerOrderReference,
+                providerOrderReference: providerStatus.providerOrderReference,
               }
             : {}),
           verifiedAt: now,
@@ -671,11 +706,12 @@ const applyProviderStatus = async (
             : {}),
           ...(providerStatus.providerOrderReference
             ? {
-                providerOrderReference:
-                  providerStatus.providerOrderReference,
+                providerOrderReference: providerStatus.providerOrderReference,
               }
             : {}),
-          ...(providerStatus.status === "EXPIRED" ? { expiresAt: new Date() } : {}),
+          ...(providerStatus.status === "EXPIRED"
+            ? { expiresAt: new Date() }
+            : {}),
         },
       });
       if (update.count === 1) {

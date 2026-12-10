@@ -27,10 +27,7 @@ const requireReadAccess = [
 ];
 const requireWriteAccess = [
   authenticate,
-  authorize(
-    PERMISSIONS.TASK_ASSIGN,
-    deploymentWritePermissionChecker,
-  ),
+  authorize(PERMISSIONS.TASK_ASSIGN, deploymentWritePermissionChecker),
 ];
 
 const router = Router();
@@ -41,16 +38,8 @@ router.post(
   validate(createVolunteerAssignmentSchema),
   createAssignment,
 );
-router.get(
-  "/volunteer-assignments",
-  ...requireReadAccess,
-  listAssignments,
-);
-router.get(
-  "/volunteer-assignments/:id",
-  ...requireReadAccess,
-  getAssignment,
-);
+router.get("/volunteer-assignments", ...requireReadAccess, listAssignments);
+router.get("/volunteer-assignments/:id", ...requireReadAccess, getAssignment);
 router.patch(
   "/volunteer-assignments/:id",
   ...requireWriteAccess,

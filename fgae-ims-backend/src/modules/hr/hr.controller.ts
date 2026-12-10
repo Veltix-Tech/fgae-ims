@@ -1,4 +1,3 @@
-
 import type { RequestHandler } from "express";
 
 import {
@@ -11,19 +10,11 @@ import {
   getHrAuditLogs,
 } from "./hr.service.js";
 
-import type {
-  Request,
-  Response,
-  NextFunction,
-} from "express";
+import type { Request, Response, NextFunction } from "express";
 
 import { AppError } from "../../utils/AppError.js";
 
-export const getDashboard: RequestHandler = async (
-  req,
-  res,
-  next,
-) => {
+export const getDashboard: RequestHandler = async (req, res, next) => {
   try {
     const userId = req.auth?.userId;
 
@@ -45,11 +36,7 @@ export const getDashboard: RequestHandler = async (
   }
 };
 
-export const getStaff: RequestHandler = async (
-  req,
-  res,
-  next,
-) => {
+export const getStaff: RequestHandler = async (req, res, next) => {
   try {
     const userId = req.auth?.userId;
 
@@ -76,11 +63,7 @@ export const getStaff: RequestHandler = async (
   }
 };
 
-export const getVolunteers: RequestHandler = async (
-  req,
-  res,
-  next,
-) => {
+export const getVolunteers: RequestHandler = async (req, res, next) => {
   try {
     const userId = req.auth?.userId;
 
@@ -107,11 +90,7 @@ export const getVolunteers: RequestHandler = async (
   }
 };
 
-export const getApplications: RequestHandler = async (
-  req,
-  res,
-  next,
-) => {
+export const getApplications: RequestHandler = async (req, res, next) => {
   try {
     const userId = req.auth?.userId;
 
@@ -138,11 +117,7 @@ export const getApplications: RequestHandler = async (
   }
 };
 
-export const getProjects: RequestHandler = async (
-  req,
-  res,
-  next,
-) => {
+export const getProjects: RequestHandler = async (req, res, next) => {
   try {
     const userId = req.auth?.userId;
 
@@ -168,7 +143,6 @@ export const getProjects: RequestHandler = async (
     next(error);
   }
 };
-
 
 export async function getFinanceOverview(
   req: Request,
@@ -205,25 +179,14 @@ export async function getAuditLogs(
       throw new AppError("Authentication required", 401);
     }
 
-    const page = req.query.page
-      ? Number(req.query.page)
-      : undefined;
+    const page = req.query.page ? Number(req.query.page) : undefined;
 
-    const limit = req.query.limit
-      ? Number(req.query.limit)
-      : undefined;
+    const limit = req.query.limit ? Number(req.query.limit) : undefined;
 
     const search =
-      typeof req.query.search === "string"
-        ? req.query.search
-        : undefined;
+      typeof req.query.search === "string" ? req.query.search : undefined;
 
-    const result = await getHrAuditLogs(
-      userId,
-      page,
-      limit,
-      search,
-    );
+    const result = await getHrAuditLogs(userId, page, limit, search);
 
     return res.status(200).json({
       status: "success",

@@ -1,4 +1,3 @@
-
 import { z } from "zod";
 
 export const createAllowanceSchema = z.object({
@@ -11,10 +10,6 @@ export const rejectAllowanceSchema = z.object({
   reason: z.string().trim().min(5).max(1000),
 });
 
-export type CreateAllowanceRequest = z.infer<
-  typeof createAllowanceSchema
->;
+export type CreateAllowanceRequest = z.infer<typeof createAllowanceSchema>;
 
-export type RejectAllowanceRequest = z.infer<
-  typeof rejectAllowanceSchema
->;
+export type RejectAllowanceRequest = z.infer<typeof rejectAllowanceSchema>;

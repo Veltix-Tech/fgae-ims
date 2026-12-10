@@ -44,8 +44,7 @@ describe("create volunteer assignment", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.transaction.mockImplementation(
-      async (callback: (tx: typeof mocks.tx) => unknown) =>
-        callback(mocks.tx),
+      async (callback: (tx: typeof mocks.tx) => unknown) => callback(mocks.tx),
     );
     mocks.loadAccessContext.mockResolvedValue({
       role: "VOLUNTEER_MANAGER",
@@ -66,9 +65,7 @@ describe("create volunteer assignment", () => {
     });
     mocks.tx.user.findUnique.mockResolvedValue({
       status: "ACTIVE",
-      roleAssignments: [
-        { role: { code: "FIELD_SUPERVISOR" } },
-      ],
+      roleAssignments: [{ role: { code: "FIELD_SUPERVISOR" } }],
       assignments: [{ areaId: "area-id", branchId: null }],
     });
     mocks.tx.volunteerAssignment.create.mockResolvedValue({
@@ -112,10 +109,7 @@ describe("create volunteer assignment", () => {
   it("allows deployments without a facility or planned end date", async () => {
     const { endDate: _endDate, ...inputWithoutEndDate } = input;
 
-    await createVolunteerAssignment(
-      inputWithoutEndDate,
-      actorMetadata,
-    );
+    await createVolunteerAssignment(inputWithoutEndDate, actorMetadata);
 
     expect(mocks.tx.volunteerAssignment.create).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -267,9 +261,7 @@ describe("create volunteer assignment", () => {
 
     mocks.tx.user.findUnique.mockResolvedValue({
       status: "INACTIVE",
-      roleAssignments: [
-        { role: { code: "FIELD_SUPERVISOR" } },
-      ],
+      roleAssignments: [{ role: { code: "FIELD_SUPERVISOR" } }],
       assignments: [{ areaId: "area-id", branchId: null }],
     });
     await expect(
@@ -281,9 +273,7 @@ describe("create volunteer assignment", () => {
   it("rejects a supervisor without access to the selected area", async () => {
     mocks.tx.user.findUnique.mockResolvedValue({
       status: "ACTIVE",
-      roleAssignments: [
-        { role: { code: "FIELD_SUPERVISOR" } },
-      ],
+      roleAssignments: [{ role: { code: "FIELD_SUPERVISOR" } }],
       assignments: [{ areaId: "another-area", branchId: null }],
     });
 

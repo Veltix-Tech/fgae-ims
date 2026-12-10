@@ -147,9 +147,7 @@ describe("read volunteer assignments", () => {
       firstName: true,
       lastName: true,
     });
-    expect(include.volunteer.select.person.select).not.toHaveProperty(
-      "email",
-    );
+    expect(include.volunteer.select.person.select).not.toHaveProperty("email");
     expect(include.supervisor.select).toEqual({
       id: true,
       firstName: true,
@@ -175,11 +173,7 @@ describe("read volunteer assignments", () => {
       status: "COMPLETED",
     });
 
-    await getProjectVolunteerAssignments(
-      "actor-id",
-      "project-id",
-      query,
-    );
+    await getProjectVolunteerAssignments("actor-id", "project-id", query);
 
     expect(mocks.volunteerAssignment.findMany).toHaveBeenCalledWith(
       expect.objectContaining({

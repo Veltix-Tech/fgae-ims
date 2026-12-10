@@ -1,4 +1,3 @@
-
 import { describe, expect, it } from "vitest";
 import {
   generateActivationToken,
@@ -22,9 +21,7 @@ describe("Activation token utilities", () => {
   it("produces a consistent SHA-256 hash", () => {
     const token = generateActivationToken();
 
-    expect(hashActivationToken(token)).toBe(
-      hashActivationToken(token),
-    );
+    expect(hashActivationToken(token)).toBe(hashActivationToken(token));
 
     expect(hashActivationToken(token)).not.toBe(token);
   });

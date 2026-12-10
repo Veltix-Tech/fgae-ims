@@ -1,4 +1,3 @@
-
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import express, { type Request } from "express";
 import request from "supertest";
@@ -87,16 +86,14 @@ describe("HR HTTP routes", () => {
     "/hr/finance",
     "/hr/audit-logs",
   ])("allows an authorized user to access GET %s", async (path) => {
-    const response = await request(app)
-      .get(path)
-      .set("x-test-user", "hr-user");
+    const response = await request(app).get(path).set("x-test-user", "hr-user");
 
     expect(response.status).toBe(200);
     expect(response.body.status).toBe("success");
     expect(mocks.permissionChecker).toHaveBeenCalledWith(
-  "hr-user",
-  PERMISSIONS.HR_READ,
-);
+      "hr-user",
+      PERMISSIONS.HR_READ,
+    );
   });
 
   it("rejects requests without authentication", async () => {
