@@ -1,4 +1,3 @@
-
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { mockPrisma, mockLoadAccessContext } = vi.hoisted(() => ({
@@ -47,9 +46,7 @@ describe("Payment repository organizational scope", () => {
   beforeEach(() => {
     vi.clearAllMocks();
 
-    mockLoadAccessContext.mockResolvedValue(
-      makeContext("SUPER_ADMIN"),
-    );
+    mockLoadAccessContext.mockResolvedValue(makeContext("SUPER_ADMIN"));
 
     mockPrisma.payment.findMany.mockResolvedValue([]);
     mockPrisma.payment.count.mockResolvedValue(0);
@@ -155,13 +152,9 @@ describe("Payment repository organizational scope", () => {
   });
 
   it("rejects users without organizational scope", async () => {
-    mockLoadAccessContext.mockResolvedValue(
-      makeContext("AREA_MANAGER"),
-    );
+    mockLoadAccessContext.mockResolvedValue(makeContext("AREA_MANAGER"));
 
-    await expect(
-      listRegistrationPayments("manager-4", query),
-    ).rejects.toThrow(
+    await expect(listRegistrationPayments("manager-4", query)).rejects.toThrow(
       "No organizational area or branch is assigned to this account",
     );
 

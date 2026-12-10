@@ -21,10 +21,7 @@ export const resendVolunteerAccountInvitation: RequestHandler = async (
     throw new AppError("Invalid volunteer ID", 400);
   }
 
-  const result = await sendVolunteerAccountInvitation(
-    volunteerId,
-    actorId,
-  );
+  const result = await sendVolunteerAccountInvitation(volunteerId, actorId);
 
   if (!result.invitationSent) {
     res.status(503).json({

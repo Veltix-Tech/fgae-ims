@@ -21,10 +21,7 @@ import {
   updateVolunteerAssignment,
 } from "./volunteerAssignments.service.js";
 
-const parseRequestValue = <T>(
-  schema: ZodType<T>,
-  value: unknown,
-): T => {
+const parseRequestValue = <T>(schema: ZodType<T>, value: unknown): T => {
   const result = schema.safeParse(value);
   if (!result.success) {
     throw new AppError(
@@ -71,20 +68,12 @@ export const createAssignment = async (
   res: Response,
 ): Promise<void> => {
   const actorId = getActorId(req);
-  const input = parseRequestValue(
-    createVolunteerAssignmentSchema,
-    req.body,
-  );
+  const input = parseRequestValue(createVolunteerAssignmentSchema, req.body);
   const assignment = await createVolunteerAssignment(
     input,
     getAuditMetadata(req, actorId),
   );
-  sendSingle(
-    res,
-    "Volunteer deployment created successfully",
-    assignment,
-    201,
-  );
+  sendSingle(res, "Volunteer deployment created successfully", assignment, 201);
 };
 
 export const listAssignments = async (
@@ -93,10 +82,7 @@ export const listAssignments = async (
 ): Promise<void> => {
   const result = await getVolunteerAssignments(
     getActorId(req),
-    parseRequestValue(
-      listVolunteerAssignmentsQuerySchema,
-      req.query,
-    ),
+    parseRequestValue(listVolunteerAssignmentsQuerySchema, req.query),
   );
   res.status(200).json({
     success: true,
@@ -113,10 +99,7 @@ export const getAssignment = async (
   req: Request,
   res: Response,
 ): Promise<void> => {
-  const params = parseRequestValue(
-    assignmentIdParamSchema,
-    req.params,
-  );
+  const params = parseRequestValue(assignmentIdParamSchema, req.params);
   const assignment = await getVolunteerAssignmentById(
     getActorId(req),
     params.id,
@@ -129,14 +112,8 @@ export const patchAssignment = async (
   res: Response,
 ): Promise<void> => {
   const actorId = getActorId(req);
-  const params = parseRequestValue(
-    assignmentIdParamSchema,
-    req.params,
-  );
-  const input = parseRequestValue(
-    updateVolunteerAssignmentSchema,
-    req.body,
-  );
+  const params = parseRequestValue(assignmentIdParamSchema, req.params);
+  const input = parseRequestValue(updateVolunteerAssignmentSchema, req.body);
   const assignment = await updateVolunteerAssignment(
     actorId,
     params.id,
@@ -151,10 +128,7 @@ export const completeAssignment = async (
   res: Response,
 ): Promise<void> => {
   const actorId = getActorId(req);
-  const params = parseRequestValue(
-    assignmentIdParamSchema,
-    req.params,
-  );
+  const params = parseRequestValue(assignmentIdParamSchema, req.params);
   const assignment = await completeVolunteerAssignment(
     actorId,
     params.id,
@@ -168,10 +142,7 @@ export const terminateAssignment = async (
   res: Response,
 ): Promise<void> => {
   const actorId = getActorId(req);
-  const params = parseRequestValue(
-    assignmentIdParamSchema,
-    req.params,
-  );
+  const params = parseRequestValue(assignmentIdParamSchema, req.params);
   const assignment = await terminateVolunteerAssignment(
     actorId,
     params.id,
@@ -184,10 +155,7 @@ export const listProjectAssignments = async (
   req: Request,
   res: Response,
 ): Promise<void> => {
-  const params = parseRequestValue(
-    projectIdParamSchema,
-    req.params,
-  );
+  const params = parseRequestValue(projectIdParamSchema, req.params);
   const result = await getProjectVolunteerAssignments(
     getActorId(req),
     params.projectId,
@@ -208,10 +176,7 @@ export const listSupervisorAssignments = async (
   req: Request,
   res: Response,
 ): Promise<void> => {
-  const params = parseRequestValue(
-    supervisorIdParamSchema,
-    req.params,
-  );
+  const params = parseRequestValue(supervisorIdParamSchema, req.params);
   const result = await getSupervisorVolunteerAssignments(
     getActorId(req),
     params.supervisorId,

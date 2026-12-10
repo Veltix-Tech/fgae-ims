@@ -1,4 +1,3 @@
-
 import { describe, it, expect, vi, afterEach } from "vitest";
 import type { Request, Response, NextFunction } from "express";
 import errorHandler from "../../src/middleware/errorHandler.js";
@@ -26,12 +25,7 @@ describe("Error Handler Middleware", () => {
   it("should return the correct response for AppError", () => {
     const { req, res, next } = createMocks();
 
-    errorHandler(
-      new AppError("Invalid credentials", 401),
-      req,
-      res,
-      next
-    );
+    errorHandler(new AppError("Invalid credentials", 401), req, res, next);
 
     expect(res.status).toHaveBeenCalledWith(401);
     expect(res.json).toHaveBeenCalledWith({
@@ -45,12 +39,7 @@ describe("Error Handler Middleware", () => {
 
     vi.spyOn(console, "error").mockImplementation(() => {});
 
-    errorHandler(
-      new Error("Database connection details"),
-      req,
-      res,
-      next
-    );
+    errorHandler(new Error("Database connection details"), req, res, next);
 
     expect(res.status).toHaveBeenCalledWith(500);
     expect(res.json).toHaveBeenCalledWith({

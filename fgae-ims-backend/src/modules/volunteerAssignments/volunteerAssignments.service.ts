@@ -69,9 +69,7 @@ export type AssignmentAuditMetadata = {
   userAgent?: string;
 };
 
-const getActorAccess = async (
-  actorId: string,
-): Promise<UserAccessContext> => {
+const getActorAccess = async (actorId: string): Promise<UserAccessContext> => {
   const context = await loadAccessContext(actorId);
   if (!context) {
     throw new AppError("User access is unavailable", 403);
@@ -223,19 +221,9 @@ export const createVolunteerAssignment = async (
       throw new AppError("Branch must be active", 409);
     }
     if (branch.areaId !== project.areaId) {
-      throw new AppError(
-        "Branch must belong to the project's area",
-        400,
-      );
+      throw new AppError("Branch must belong to the project's area", 400);
     }
-    if (
-      !hasScopeAccess(
-        actorAccess,
-        "BRANCH",
-        branch.id,
-        branch.areaId,
-      )
-    ) {
+    if (!hasScopeAccess(actorAccess, "BRANCH", branch.id, branch.areaId)) {
       throw new AppError("You cannot access this branch", 403);
     }
 
@@ -258,12 +246,7 @@ export const createVolunteerAssignment = async (
       }
     }
 
-    await validateSupervisor(
-      tx,
-      input.supervisorId,
-      branch.id,
-      branch.areaId,
-    );
+    await validateSupervisor(tx, input.supervisorId, branch.id, branch.areaId);
 
     const assignment = await tx.volunteerAssignment.create({
       data: {
@@ -273,9 +256,7 @@ export const createVolunteerAssignment = async (
         healthFacilityId: input.healthFacilityId ?? null,
         supervisorId: input.supervisorId,
         startDate: toDatabaseDate(input.startDate),
-        endDate: input.endDate
-          ? toDatabaseDate(input.endDate)
-          : null,
+        endDate: input.endDate ? toDatabaseDate(input.endDate) : null,
         status: "ACTIVE",
       },
       include: assignmentInclude,
@@ -312,12 +293,8 @@ export const getVolunteerAssignments = async (
       : {}),
     ...(query.supervisorId ? { supervisorId: query.supervisorId } : {}),
     ...(query.status ? { status: query.status } : {}),
-    ...(query.startDate
-      ? { startDate: toDatabaseDate(query.startDate) }
-      : {}),
-    ...(query.endDate
-      ? { endDate: toDatabaseDate(query.endDate) }
-      : {}),
+    ...(query.startDate ? { startDate: toDatabaseDate(query.startDate) } : {}),
+    ...(query.endDate ? { endDate: toDatabaseDate(query.endDate) } : {}),
   };
   const skip = (query.page - 1) * query.limit;
 
@@ -325,11 +302,7 @@ export const getVolunteerAssignments = async (
     prisma.volunteerAssignment.findMany({
       where,
       include: assignmentInclude,
-      orderBy: [
-        { startDate: "desc" },
-        { createdAt: "desc" },
-        { id: "asc" },
-      ],
+      orderBy: [{ startDate: "desc" }, { createdAt: "desc" }, { id: "asc" }],
       skip,
       take: query.limit,
     }),
@@ -376,8 +349,7 @@ export const getProjectVolunteerAssignments = async (
   }
 
   const hasAreaAccess =
-    context.role === "SUPER_ADMIN" ||
-    context.areaIds.includes(project.areaId);
+    context.role === "SUPER_ADMIN" || context.areaIds.includes(project.areaId);
   const hasBranchAccess =
     !hasAreaAccess &&
     context.branchIds.length > 0 &&
@@ -402,11 +374,7 @@ export const getProjectVolunteerAssignments = async (
     prisma.volunteerAssignment.findMany({
       where,
       include: assignmentInclude,
-      orderBy: [
-        { startDate: "desc" },
-        { createdAt: "desc" },
-        { id: "asc" },
-      ],
+      orderBy: [{ startDate: "desc" }, { createdAt: "desc" }, { id: "asc" }],
       skip,
       take: query.limit,
     }),
@@ -462,11 +430,7 @@ export const getSupervisorVolunteerAssignments = async (
     prisma.volunteerAssignment.findMany({
       where,
       include: assignmentInclude,
-      orderBy: [
-        { startDate: "desc" },
-        { createdAt: "desc" },
-        { id: "asc" },
-      ],
+      orderBy: [{ startDate: "desc" }, { createdAt: "desc" }, { id: "asc" }],
       skip,
       take: query.limit,
     }),
@@ -506,10 +470,7 @@ export const updateVolunteerAssignment = async (
       throw new AppError("Volunteer deployment not found", 404);
     }
     if (existing.status !== "ACTIVE") {
-      throw new AppError(
-        "Only active deployments can be updated",
-        409,
-      );
+      throw new AppError("Only active deployments can be updated", 409);
     }
 
     const project = await tx.project.findUnique({
@@ -532,19 +493,9 @@ export const updateVolunteerAssignment = async (
       throw new AppError("Branch must be active", 409);
     }
     if (branch.areaId !== project.areaId) {
-      throw new AppError(
-        "Branch must belong to the project's area",
-        400,
-      );
+      throw new AppError("Branch must belong to the project's area", 400);
     }
-    if (
-      !hasScopeAccess(
-        context,
-        "BRANCH",
-        branch.id,
-        branch.areaId,
-      )
-    ) {
+    if (!hasScopeAccess(context, "BRANCH", branch.id, branch.areaId)) {
       throw new AppError("You cannot access this branch", 403);
     }
 
@@ -572,12 +523,7 @@ export const updateVolunteerAssignment = async (
     }
 
     const supervisorId = input.supervisorId ?? existing.supervisorId;
-    await validateSupervisor(
-      tx,
-      supervisorId,
-      branch.id,
-      branch.areaId,
-    );
+    await validateSupervisor(tx, supervisorId, branch.id, branch.areaId);
 
     const startDate = input.startDate
       ? toDatabaseDate(input.startDate)
@@ -589,17 +535,12 @@ export const updateVolunteerAssignment = async (
           ? null
           : toDatabaseDate(input.endDate);
     if (endDate && endDate < startDate) {
-      throw new AppError(
-        "End date cannot be earlier than start date",
-        400,
-      );
+      throw new AppError("End date cannot be earlier than start date", 400);
     }
 
     const data: Prisma.VolunteerAssignmentUpdateManyMutationInput = {
       ...(input.branchId !== undefined ? { branchId } : {}),
-      ...(input.healthFacilityId !== undefined
-        ? { healthFacilityId }
-        : {}),
+      ...(input.healthFacilityId !== undefined ? { healthFacilityId } : {}),
       ...(input.supervisorId !== undefined ? { supervisorId } : {}),
       ...(input.startDate !== undefined ? { startDate } : {}),
       ...(input.endDate !== undefined ? { endDate } : {}),
@@ -660,19 +601,13 @@ const endVolunteerAssignment = async (
       throw new AppError("Volunteer deployment not found", 404);
     }
     if (existing.status !== "ACTIVE") {
-      throw new AppError(
-        "Only active deployments can be ended",
-        409,
-      );
+      throw new AppError("Only active deployments can be ended", 409);
     }
 
     const endDateValue = getEthiopiaCurrentDate();
     const endDate = toDatabaseDate(endDateValue);
     if (endDate < existing.startDate) {
-      throw new AppError(
-        "Deployment cannot end before its start date",
-        409,
-      );
+      throw new AppError("Deployment cannot end before its start date", 409);
     }
 
     const updated = await tx.volunteerAssignment.updateMany({
@@ -684,10 +619,7 @@ const endVolunteerAssignment = async (
       data: { status, endDate },
     });
     if (updated.count !== 1) {
-      throw new AppError(
-        "Deployment is no longer active",
-        409,
-      );
+      throw new AppError("Deployment is no longer active", 409);
     }
 
     await writeAuditLog(
@@ -715,22 +647,10 @@ export const completeVolunteerAssignment = (
   actorId: string,
   assignmentId: string,
   metadata: AssignmentAuditMetadata,
-) =>
-  endVolunteerAssignment(
-    actorId,
-    assignmentId,
-    "COMPLETED",
-    metadata,
-  );
+) => endVolunteerAssignment(actorId, assignmentId, "COMPLETED", metadata);
 
 export const terminateVolunteerAssignment = (
   actorId: string,
   assignmentId: string,
   metadata: AssignmentAuditMetadata,
-) =>
-  endVolunteerAssignment(
-    actorId,
-    assignmentId,
-    "TERMINATED",
-    metadata,
-  );
+) => endVolunteerAssignment(actorId, assignmentId, "TERMINATED", metadata);

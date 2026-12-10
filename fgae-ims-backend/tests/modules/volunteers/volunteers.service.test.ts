@@ -63,17 +63,20 @@ describe("volunteer application submission", () => {
       );
       expect(transaction.volunteerApplication.create).toHaveBeenCalledWith(
         expect.objectContaining({
-          data: expect.not.objectContaining({ departmentId: expect.anything() }),
+          data: expect.not.objectContaining({
+            departmentId: expect.anything(),
+          }),
         }),
       );
-      expect(transaction.volunteerApplicationPaymentToken.create)
-        .toHaveBeenCalledWith({
-          data: {
-            applicationId: "application-id",
-            tokenHash: hashApplicationPaymentToken(result.paymentAccessToken),
-            expiresAt: result.paymentAccessTokenExpiresAt,
-          },
-        });
+      expect(
+        transaction.volunteerApplicationPaymentToken.create,
+      ).toHaveBeenCalledWith({
+        data: {
+          applicationId: "application-id",
+          tokenHash: hashApplicationPaymentToken(result.paymentAccessToken),
+          expiresAt: result.paymentAccessTokenExpiresAt,
+        },
+      });
     } finally {
       vi.useRealTimers();
     }

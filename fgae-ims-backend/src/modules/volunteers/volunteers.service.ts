@@ -1,4 +1,3 @@
-
 import { Prisma } from "@prisma/client";
 import prisma from "../../config/db.js";
 import { createApplicationPaymentToken } from "../../utils/applicationPaymentToken.js";
@@ -7,7 +6,7 @@ import type { CreateApplicationInput } from "./volunteers.schema.js";
 export class AppError extends Error {
   constructor(
     public statusCode: number,
-    message: string
+    message: string,
   ) {
     super(message);
     this.name = "AppError";
@@ -67,7 +66,7 @@ const applicationInclude = {
 
 export const submitApplication = async (
   data: CreateApplicationInput,
-  options: SubmitApplicationOptions
+  options: SubmitApplicationOptions,
 ) => {
   return prisma.$transaction(
     async (tx) => {
@@ -85,7 +84,7 @@ export const submitApplication = async (
       if (!branch) {
         throw new AppError(
           400,
-          "Selected branch does not exist or is inactive"
+          "Selected branch does not exist or is inactive",
         );
       }
 
@@ -103,7 +102,7 @@ export const submitApplication = async (
         if (skillCount !== data.skillIds.length) {
           throw new AppError(
             400,
-            "One or more selected skills are invalid or inactive"
+            "One or more selected skills are invalid or inactive",
           );
         }
       }
@@ -122,7 +121,7 @@ export const submitApplication = async (
         if (interestCount !== data.interestIds.length) {
           throw new AppError(
             400,
-            "One or more selected interests are invalid or inactive"
+            "One or more selected interests are invalid or inactive",
           );
         }
       }
@@ -145,7 +144,7 @@ export const submitApplication = async (
       if (existingPerson) {
         throw new AppError(
           409,
-          "A person with this phone number or email already exists"
+          "A person with this phone number or email already exists",
         );
       }
 
@@ -158,9 +157,7 @@ export const submitApplication = async (
           gender: data.gender,
           email: data.email,
           phone: data.phone,
-          dateOfBirth: new Date(
-            `${data.dateOfBirth}T00:00:00.000Z`
-          ),
+          dateOfBirth: new Date(`${data.dateOfBirth}T00:00:00.000Z`),
         },
       });
 
@@ -173,7 +170,7 @@ export const submitApplication = async (
 
           submittedByUserId:
             options.channel === "STAFF_ASSISTED"
-              ? options.submittedByUserId ?? null
+              ? (options.submittedByUserId ?? null)
               : null,
 
           preferredBranchId: data.preferredBranchId,
@@ -182,8 +179,7 @@ export const submitApplication = async (
 
           ...(data.availability !== undefined
             ? {
-                availability:
-                    data.availability as Prisma.InputJsonValue,
+                availability: data.availability as Prisma.InputJsonValue,
               }
             : {}),
 
@@ -221,7 +217,7 @@ export const submitApplication = async (
     },
     {
       isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
-    }
+    },
   );
 };
 
@@ -247,7 +243,7 @@ export const getActiveDepartments = async () => {
 // ==========================================
 
 const getAccessibleBranchIds = async (
-  userId: string
+  userId: string,
 ): Promise<string[] | null> => {
   const user = await prisma.user.findFirst({
     where: {
@@ -270,11 +266,7 @@ const getAccessibleBranchIds = async (
     throw new AppError(403, "You do not have an active user account");
   }
 
-  if (
-    user.roleAssignments.some(
-      ({ role }) => role.code === "SUPER_ADMIN"
-    )
-  ) {
+  if (user.roleAssignments.some(({ role }) => role.code === "SUPER_ADMIN")) {
     return null;
   }
 
@@ -291,23 +283,20 @@ const getAccessibleBranchIds = async (
   });
 
   if (assignments.length === 0) {
-    throw new AppError(
-      403,
-      "You do not have an organizational assignment"
-    );
+    throw new AppError(403, "You do not have an organizational assignment");
   }
 
   const branchIds = assignments.flatMap(({ branchId }) =>
-    branchId ? [branchId] : []
+    branchId ? [branchId] : [],
   );
   const areaIds = assignments.flatMap(({ branchId, areaId }) =>
-    !branchId && areaId ? [areaId] : []
+    !branchId && areaId ? [areaId] : [],
   );
   const organizationIds = [
     ...new Set(
       assignments.flatMap(({ branchId, areaId, organizationId }) =>
-        !branchId && !areaId ? [organizationId] : []
-      )
+        !branchId && !areaId ? [organizationId] : [],
+      ),
     ),
   ];
 
@@ -340,7 +329,7 @@ export type GetApplicationsOptions = {
 
 export const getAllApplications = async (
   userId: string,
-  options: GetApplicationsOptions
+  options: GetApplicationsOptions,
 ) => {
   const branchIds = await getAccessibleBranchIds(userId);
 
@@ -437,7 +426,7 @@ export const getAllApplications = async (
 
 export const getApplicationById = async (
   userId: string,
-  applicationId: string
+  applicationId: string,
 ) => {
   const branchIds = await getAccessibleBranchIds(userId);
 
@@ -475,10 +464,7 @@ export const getApplicationById = async (
 
   if (!application) {
     // Do not disclose whether an application exists outside the user's scope.
-    throw new AppError(
-      404,
-      "Application not found"
-    );
+    throw new AppError(404, "Application not found");
   }
 
   return application;
@@ -490,7 +476,7 @@ export const getApplicationById = async (
 
 export const canAccessBranch = async (
   userId: string,
-  branchId: string
+  branchId: string,
 ): Promise<boolean> => {
   const branchIds = await getAccessibleBranchIds(userId);
 

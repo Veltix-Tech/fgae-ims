@@ -3,7 +3,10 @@ import prisma from "../../config/db.js";
 import { AppError } from "../../utils/AppError.js";
 import { getEthiopiaCurrentDate } from "../volunteers/ethiopianDate.js";
 import { loadAccessContext } from "../auth/accessService.js";
-import { hasScopeAccess, type UserAccessContext } from "../auth/accessPolicy.js";
+import {
+  hasScopeAccess,
+  type UserAccessContext,
+} from "../auth/accessPolicy.js";
 import type {
   ListVolunteerAttendanceQuery,
   MarkVolunteerAttendanceInput,
@@ -26,16 +29,34 @@ const attendanceInclude = {
           id: true,
           volunteerNumber: true,
           person: {
-            select: { id: true, firstName: true, lastName: true, grandFatherName: true },
+            select: {
+              id: true,
+              firstName: true,
+              lastName: true,
+              grandFatherName: true,
+            },
           },
         },
       },
       project: {
-        select: { id: true, name: true, status: true, startDate: true, endDate: true, areaId: true },
+        select: {
+          id: true,
+          name: true,
+          status: true,
+          startDate: true,
+          endDate: true,
+          areaId: true,
+        },
       },
       branch: { select: { id: true, code: true, name: true, areaId: true } },
       healthFacility: {
-        select: { id: true, code: true, name: true, status: true, branchId: true },
+        select: {
+          id: true,
+          code: true,
+          name: true,
+          status: true,
+          branchId: true,
+        },
       },
       supervisor: {
         select: { id: true, firstName: true, middleName: true, lastName: true },
@@ -74,9 +95,7 @@ const scopeWhere = (
   if (context.areaIds.length > 0) {
     conditions.push({ branch: { areaId: { in: [...context.areaIds] } } });
   }
-  return conditions.length > 0
-    ? { OR: conditions }
-    : { branchId: { in: [] } };
+  return conditions.length > 0 ? { OR: conditions } : { branchId: { in: [] } };
 };
 
 const writeAuditLog = async (
@@ -115,7 +134,12 @@ const getVolunteerForUser = async (
       },
     },
   });
-  if (!user || user.status !== "ACTIVE" || !user.personId || !user.person?.volunteer) {
+  if (
+    !user ||
+    user.status !== "ACTIVE" ||
+    !user.personId ||
+    !user.person?.volunteer
+  ) {
     throw new AppError("Volunteer account not found", 404);
   }
   return user.person.volunteer;
@@ -143,7 +167,10 @@ export const markAttendance = async (
       throw new AppError("Volunteer does not belong to this deployment", 403);
     }
     if (assignment.status !== "ACTIVE") {
-      throw new AppError("Attendance can only be marked for an active deployment", 409);
+      throw new AppError(
+        "Attendance can only be marked for an active deployment",
+        409,
+      );
     }
     if (
       assignment.startDate > activityDate ||
@@ -177,7 +204,10 @@ export const markAttendance = async (
         include: attendanceInclude,
       });
     } catch (error) {
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === "P2002"
+      ) {
         throw new AppError("Attendance already submitted for today", 409);
       }
       throw error;
@@ -188,7 +218,11 @@ export const markAttendance = async (
       metadata,
       "VOLUNTEER_ATTENDANCE_MARKED",
       record.id,
-      { assignmentId: assignment.id, activityDate: activityDateValue, status: "PRESENT" },
+      {
+        assignmentId: assignment.id,
+        activityDate: activityDateValue,
+        status: "PRESENT",
+      },
     );
     return record;
   });
@@ -252,9 +286,7 @@ export const getVolunteerAttendanceToday = async (
         branch: assignment.branch,
         healthFacility: assignment.healthFacility,
         attendanceStatus:
-          verificationStatus === null
-            ? "NOT_SUBMITTED"
-            : verificationStatus,
+          verificationStatus === null ? "NOT_SUBMITTED" : verificationStatus,
         verificationStatus,
         canMarkAttendance: verificationStatus === null,
       };
@@ -275,14 +307,20 @@ export const listAttendanceRecords = async (
       ...(query.volunteerId ? { volunteerId: query.volunteerId } : {}),
       ...(query.projectId ? { projectId: query.projectId } : {}),
       ...(query.branchId ? { branchId: query.branchId } : {}),
-      ...(query.healthFacilityId ? { healthFacilityId: query.healthFacilityId } : {}),
+      ...(query.healthFacilityId
+        ? { healthFacilityId: query.healthFacilityId }
+        : {}),
       ...(query.supervisorId ? { supervisorId: query.supervisorId } : {}),
     },
-    ...(query.activityDate ? { activityDate: toDatabaseDate(query.activityDate) } : {}),
+    ...(query.activityDate
+      ? { activityDate: toDatabaseDate(query.activityDate) }
+      : {}),
     ...(query.startDate || query.endDate
       ? {
           activityDate: {
-            ...(query.startDate ? { gte: toDatabaseDate(query.startDate) } : {}),
+            ...(query.startDate
+              ? { gte: toDatabaseDate(query.startDate) }
+              : {}),
             ...(query.endDate ? { lte: toDatabaseDate(query.endDate) } : {}),
           },
         }
@@ -303,7 +341,10 @@ export const listAttendanceRecords = async (
     }),
     prisma.volunteerAttendance.count({ where }),
   ]);
-  return { attendance, pagination: paginationResult(query.page, query.limit, total) };
+  return {
+    attendance,
+    pagination: paginationResult(query.page, query.limit, total),
+  };
 };
 
 export const getAttendanceByCompositeKey = async (
@@ -363,7 +404,9 @@ export const getVolunteerAttendance = async (
     ...(query.startDate || query.endDate
       ? {
           activityDate: {
-            ...(query.startDate ? { gte: toDatabaseDate(query.startDate) } : {}),
+            ...(query.startDate
+              ? { gte: toDatabaseDate(query.startDate) }
+              : {}),
             ...(query.endDate ? { lte: toDatabaseDate(query.endDate) } : {}),
           },
         }
@@ -384,7 +427,10 @@ export const getVolunteerAttendance = async (
     }),
     prisma.volunteerAttendance.count({ where }),
   ]);
-  return { attendance, pagination: paginationResult(query.page, query.limit, total) };
+  return {
+    attendance,
+    pagination: paginationResult(query.page, query.limit, total),
+  };
 };
 
 export const getProjectAttendance = async (
@@ -420,7 +466,9 @@ export const getProjectAttendance = async (
     ...(query.startDate || query.endDate
       ? {
           activityDate: {
-            ...(query.startDate ? { gte: toDatabaseDate(query.startDate) } : {}),
+            ...(query.startDate
+              ? { gte: toDatabaseDate(query.startDate) }
+              : {}),
             ...(query.endDate ? { lte: toDatabaseDate(query.endDate) } : {}),
           },
         }
@@ -441,7 +489,10 @@ export const getProjectAttendance = async (
     }),
     prisma.volunteerAttendance.count({ where }),
   ]);
-  return { attendance, pagination: paginationResult(query.page, query.limit, total) };
+  return {
+    attendance,
+    pagination: paginationResult(query.page, query.limit, total),
+  };
 };
 
 export const updateAttendanceRecord = async (
@@ -521,7 +572,10 @@ export const getPendingAttendance = async (
 ) => {
   const context = await getActorAccess(actorId);
   if (context.role !== "FIELD_SUPERVISOR") {
-    throw new AppError("Only a field supervisor may review pending attendance", 403);
+    throw new AppError(
+      "Only a field supervisor may review pending attendance",
+      403,
+    );
   }
   const where: Prisma.VolunteerAttendanceWhereInput = {
     verificationStatus: "PENDING",
@@ -565,16 +619,16 @@ const paginatedAttendance = async (
 ) => {
   const where: Prisma.VolunteerAttendanceWhereInput = {
     ...baseWhere,
-    ...(query.assignmentId
-      ? { assignmentId: query.assignmentId }
-      : {}),
+    ...(query.assignmentId ? { assignmentId: query.assignmentId } : {}),
     ...(query.activityDate
       ? { activityDate: toDatabaseDate(query.activityDate) }
       : {}),
     ...(query.startDate || query.endDate
       ? {
           activityDate: {
-            ...(query.startDate ? { gte: toDatabaseDate(query.startDate) } : {}),
+            ...(query.startDate
+              ? { gte: toDatabaseDate(query.startDate) }
+              : {}),
             ...(query.endDate ? { lte: toDatabaseDate(query.endDate) } : {}),
           },
         }
@@ -591,7 +645,10 @@ const paginatedAttendance = async (
     }),
     prisma.volunteerAttendance.count({ where }),
   ]);
-  return { attendance, pagination: paginationResult(query.page, query.limit, total) };
+  return {
+    attendance,
+    pagination: paginationResult(query.page, query.limit, total),
+  };
 };
 
 const findReviewableRecord = async (
@@ -637,7 +694,11 @@ export const verifyAttendanceRecord = async (
   metadata: AttendanceAuditMetadata,
 ) =>
   prisma.$transaction(async (tx) => {
-    const record = await findReviewableRecord(actorId, attendanceId, activityDateValue);
+    const record = await findReviewableRecord(
+      actorId,
+      attendanceId,
+      activityDateValue,
+    );
     const updated = await tx.volunteerAttendance.update({
       where: {
         id_activityDate: {
@@ -673,7 +734,11 @@ export const rejectAttendanceRecord = async (
   metadata: AttendanceAuditMetadata,
 ) =>
   prisma.$transaction(async (tx) => {
-    const record = await findReviewableRecord(actorId, attendanceId, activityDateValue);
+    const record = await findReviewableRecord(
+      actorId,
+      attendanceId,
+      activityDateValue,
+    );
     const updated = await tx.volunteerAttendance.update({
       where: {
         id_activityDate: {
@@ -713,9 +778,10 @@ export const getVolunteerAttendanceSummary = async (
   query: unknown,
 ) => {
   const context = await getActorAccess(actorId);
-  const raw = typeof query === "object" && query !== null
-    ? query as Record<string, unknown>
-    : {};
+  const raw =
+    typeof query === "object" && query !== null
+      ? (query as Record<string, unknown>)
+      : {};
   const startDate = reportQueryDate(raw.startDate);
   const endDate = reportQueryDate(raw.endDate);
   if (
@@ -731,7 +797,14 @@ export const getVolunteerAttendanceSummary = async (
   const volunteer = await prisma.volunteer.findUnique({
     where: { id: volunteerId },
     include: {
-      person: { select: { id: true, firstName: true, lastName: true, grandFatherName: true } },
+      person: {
+        select: {
+          id: true,
+          firstName: true,
+          lastName: true,
+          grandFatherName: true,
+        },
+      },
     },
   });
   if (!volunteer) throw new AppError("Volunteer not found", 404);
@@ -745,7 +818,9 @@ export const getVolunteerAttendanceSummary = async (
     assignment: {
       volunteerId,
       ...scopeWhere(context),
-      ...(typeof raw.projectId === "string" ? { projectId: raw.projectId } : {}),
+      ...(typeof raw.projectId === "string"
+        ? { projectId: raw.projectId }
+        : {}),
       ...(typeof raw.branchId === "string" ? { branchId: raw.branchId } : {}),
     },
     ...(startDate || endDate
@@ -763,9 +838,8 @@ export const getVolunteerAttendanceSummary = async (
   });
   const statusCount = (status: "PRESENT" | "ABSENT" | "LATE" | "EXCUSED") =>
     records.filter((record) => record.status === status).length;
-  const verificationCount = (
-    status: "PENDING" | "VERIFIED" | "REJECTED",
-  ) => records.filter((record) => record.verificationStatus === status).length;
+  const verificationCount = (status: "PENDING" | "VERIFIED" | "REJECTED") =>
+    records.filter((record) => record.verificationStatus === status).length;
 
   return {
     volunteer: {
@@ -799,9 +873,10 @@ export const getProjectAttendanceReport = async (
   });
   if (!project) throw new AppError("Project not found", 404);
   const scope = scopeWhere(context);
-  const raw = typeof query === "object" && query !== null
-    ? query as Record<string, unknown>
-    : {};
+  const raw =
+    typeof query === "object" && query !== null
+      ? (query as Record<string, unknown>)
+      : {};
   const startDate = reportQueryDate(raw.startDate);
   const endDate = reportQueryDate(raw.endDate);
   if (
@@ -819,11 +894,18 @@ export const getProjectAttendanceReport = async (
       projectId,
       ...scope,
       ...(typeof raw.branchId === "string" ? { branchId: raw.branchId } : {}),
-      ...(typeof raw.volunteerId === "string" ? { volunteerId: raw.volunteerId } : {}),
-      ...(typeof raw.supervisorId === "string" ? { supervisorId: raw.supervisorId } : {}),
+      ...(typeof raw.volunteerId === "string"
+        ? { volunteerId: raw.volunteerId }
+        : {}),
+      ...(typeof raw.supervisorId === "string"
+        ? { supervisorId: raw.supervisorId }
+        : {}),
     },
     ...(typeof raw.verificationStatus === "string"
-      ? { verificationStatus: raw.verificationStatus as "PENDING" | "VERIFIED" | "REJECTED" }
+      ? {
+          verificationStatus: raw.verificationStatus as
+            "PENDING" | "VERIFIED" | "REJECTED",
+        }
       : {}),
     ...(startDate || endDate
       ? {
@@ -855,21 +937,21 @@ export const getProjectAttendanceReport = async (
       },
     }),
   ]);
-  const countStatus = (
-    status: "PRESENT" | "ABSENT" | "LATE" | "EXCUSED",
-  ) => aggregateRecords.filter((record) => record.status === status).length;
-  const countVerification = (
-    status: "PENDING" | "VERIFIED" | "REJECTED",
-  ) => aggregateRecords.filter((record) => record.verificationStatus === status).length;
+  const countStatus = (status: "PRESENT" | "ABSENT" | "LATE" | "EXCUSED") =>
+    aggregateRecords.filter((record) => record.status === status).length;
+  const countVerification = (status: "PENDING" | "VERIFIED" | "REJECTED") =>
+    aggregateRecords.filter((record) => record.verificationStatus === status)
+      .length;
 
   return {
     project,
     filters: {
       startDate: startDate ?? null,
       endDate: endDate ?? null,
-      verificationStatus: typeof raw.verificationStatus === "string"
-        ? raw.verificationStatus
-        : null,
+      verificationStatus:
+        typeof raw.verificationStatus === "string"
+          ? raw.verificationStatus
+          : null,
     },
     summary: {
       totalRecords: total,

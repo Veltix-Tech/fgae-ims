@@ -8,8 +8,7 @@ export const attendanceDateSchema = z
   .refine((value) => {
     const date = new Date(`${value}T00:00:00.000Z`);
     return (
-      !Number.isNaN(date.getTime()) &&
-      date.toISOString().slice(0, 10) === value
+      !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value
     );
   }, "Enter a valid calendar date");
 
@@ -26,9 +25,11 @@ export const verificationStatusSchema = z.enum([
   "REJECTED",
 ]);
 
-export const markVolunteerAttendanceSchema = z.object({
-  assignmentId: uuid,
-}).strict();
+export const markVolunteerAttendanceSchema = z
+  .object({
+    assignmentId: uuid,
+  })
+  .strict();
 
 export type MarkVolunteerAttendanceInput = z.infer<
   typeof markVolunteerAttendanceSchema

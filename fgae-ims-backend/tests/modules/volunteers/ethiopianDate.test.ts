@@ -8,15 +8,11 @@ import {
 
 describe("Ethiopian date conversion", () => {
   it("converts an Ethiopian date to its Gregorian equivalent", () => {
-    expect(ethiopianDateToGregorian("2010/05/15")).toBe(
-      "2018-01-23"
-    );
+    expect(ethiopianDateToGregorian("2010/05/15")).toBe("2018-01-23");
   });
 
   it("accepts six Pagume days only in leap years", () => {
-    expect(ethiopianDateToGregorian("2012/13/06")).toBe(
-      "2020-09-10"
-    );
+    expect(ethiopianDateToGregorian("2012/13/06")).toBe("2020-09-10");
     expect(ethiopianDateToGregorian("2011/13/06")).toBeNull();
   });
 

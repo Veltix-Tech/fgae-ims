@@ -17,13 +17,13 @@ export const createPaymentService = () => {
     const groups = await getRegistrationPaymentDashboard(userId);
 
     const statuses = [
-  "PENDING",
-  "PROCESSING",
-  "VERIFIED",
-  "FAILED",
-  "EXPIRED",
-  "UNKNOWN",
-] as const;
+      "PENDING",
+      "PROCESSING",
+      "VERIFIED",
+      "FAILED",
+      "EXPIRED",
+      "UNKNOWN",
+    ] as const;
 
     const currencies = new Map<
       string,

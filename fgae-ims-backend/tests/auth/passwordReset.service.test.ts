@@ -1,4 +1,3 @@
-
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
@@ -51,8 +50,7 @@ describe("createPasswordResetRequest", () => {
     vi.clearAllMocks();
 
     mocks.transaction.mockImplementation(
-      async (callback: (client: typeof tx) => unknown) =>
-        callback(tx),
+      async (callback: (client: typeof tx) => unknown) => callback(tx),
     );
 
     mocks.userFindUnique.mockResolvedValue({
@@ -67,9 +65,7 @@ describe("createPasswordResetRequest", () => {
   });
 
   it("creates a reset token for an eligible account", async () => {
-    const result = await createPasswordResetRequest(
-      " STAFF@EXAMPLE.COM ",
-    );
+    const result = await createPasswordResetRequest(" STAFF@EXAMPLE.COM ");
 
     expect(result).not.toBeNull();
     expect(result?.email).toBe("staff@example.com");
@@ -108,9 +104,7 @@ describe("createPasswordResetRequest", () => {
   it("returns null when the account does not exist", async () => {
     mocks.userFindUnique.mockResolvedValue(null);
 
-    const result = await createPasswordResetRequest(
-      "missing@example.com",
-    );
+    const result = await createPasswordResetRequest("missing@example.com");
 
     expect(result).toBeNull();
     expect(mocks.transaction).not.toHaveBeenCalled();
@@ -124,9 +118,7 @@ describe("createPasswordResetRequest", () => {
       credential: { id: "credential-1" },
     });
 
-    const result = await createPasswordResetRequest(
-      "staff@example.com",
-    );
+    const result = await createPasswordResetRequest("staff@example.com");
 
     expect(result).toBeNull();
     expect(mocks.transaction).not.toHaveBeenCalled();
@@ -140,9 +132,7 @@ describe("createPasswordResetRequest", () => {
       credential: null,
     });
 
-    const result = await createPasswordResetRequest(
-      "staff@example.com",
-    );
+    const result = await createPasswordResetRequest("staff@example.com");
 
     expect(result).toBeNull();
     expect(mocks.transaction).not.toHaveBeenCalled();
@@ -154,8 +144,7 @@ describe("resetPassword", () => {
     vi.clearAllMocks();
 
     mocks.transaction.mockImplementation(
-      async (callback: (client: typeof tx) => unknown) =>
-        callback(tx),
+      async (callback: (client: typeof tx) => unknown) => callback(tx),
     );
 
     mocks.hashPassword.mockResolvedValue("new-argon2-hash");
@@ -273,13 +262,13 @@ describe("resetPassword", () => {
   });
 
   it("requires a token and password", async () => {
-    await expect(
-      resetPassword("", "NewSecurePassword123!"),
-    ).rejects.toThrow("Token and password are required");
+    await expect(resetPassword("", "NewSecurePassword123!")).rejects.toThrow(
+      "Token and password are required",
+    );
 
-    await expect(
-      resetPassword("valid-token", ""),
-    ).rejects.toThrow("Token and password are required");
+    await expect(resetPassword("valid-token", "")).rejects.toThrow(
+      "Token and password are required",
+    );
 
     expect(mocks.transaction).not.toHaveBeenCalled();
   });

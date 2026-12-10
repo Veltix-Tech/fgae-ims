@@ -1,4 +1,3 @@
-
 import prisma from "../../config/db.js";
 import { verifyPassword } from "../../utils/password.js";
 import { generateAccessToken } from "../../utils/token.js";
@@ -64,7 +63,6 @@ export const authenticateUser = async (
   };
 };
 
-
 // Authenticate against the actual database and persist the session.
 
 export const loginWithDatabase = async (
@@ -96,9 +94,7 @@ export const loginWithDatabase = async (
   );
 
   const refreshTokenHash = hashRefreshToken(result.refreshToken);
-  const expiresAt = new Date(
-    Date.now() + REFRESH_TOKEN_TTL_MS,
-  );
+  const expiresAt = new Date(Date.now() + REFRESH_TOKEN_TTL_MS);
 
   await prisma.$transaction([
     prisma.userSession.create({
@@ -119,8 +115,6 @@ export const loginWithDatabase = async (
 
   return result;
 };
-
-
 
 export const refreshLoginSession = async (
   currentRefreshToken: string,
@@ -184,16 +178,16 @@ export const refreshLoginSession = async (
     }
 
     const replacementSession = await tx.userSession.create({
-  data: {
-    userId: session.userId,
-    refreshTokenHash: newRefreshTokenHash,
-    expiresAt: newExpiresAt,
-    ipAddress: metadata.ipAddress ?? null,
-    userAgent: metadata.userAgent ?? null,
-  },
-});
+      data: {
+        userId: session.userId,
+        refreshTokenHash: newRefreshTokenHash,
+        expiresAt: newExpiresAt,
+        ipAddress: metadata.ipAddress ?? null,
+        userAgent: metadata.userAgent ?? null,
+      },
+    });
 
-return replacementSession;
+    return replacementSession;
   });
 
   // Another request may have rotated this same token first.
@@ -219,10 +213,7 @@ return replacementSession;
   }
 
   return {
-    accessToken: generateAccessToken(
-      session.userId,
-      rotated.id,
-  ),
+    accessToken: generateAccessToken(session.userId, rotated.id),
     refreshToken: newRefreshToken,
     user: {
       id: session.user.id,
@@ -231,10 +222,7 @@ return replacementSession;
   };
 };
 
-
-export const logoutUser = async (
-  refreshToken: string
-): Promise<void> => {
+export const logoutUser = async (refreshToken: string): Promise<void> => {
   await prisma.userSession.updateMany({
     where: {
       refreshTokenHash: hashRefreshToken(refreshToken),

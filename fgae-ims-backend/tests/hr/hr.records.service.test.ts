@@ -1,4 +1,3 @@
-
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 const mocks = vi.hoisted(() => ({
@@ -51,12 +50,7 @@ describe("HR staff and volunteer oversight", () => {
     mocks.userCount.mockResolvedValue(1);
     mocks.userFindMany.mockResolvedValue([]);
 
-    const result = await getHrStaff(
-      "user-1",
-      "1",
-      "20",
-      undefined,
-    );
+    const result = await getHrStaff("user-1", "1", "20", undefined);
 
     expect(result.pagination.total).toBe(1);
     expect(result.pagination.page).toBe(1);
@@ -67,12 +61,7 @@ describe("HR staff and volunteer oversight", () => {
     mocks.volunteerCount.mockResolvedValue(2);
     mocks.volunteerFindMany.mockResolvedValue([]);
 
-    const result = await getHrVolunteers(
-      "user-1",
-      "1",
-      "20",
-      undefined,
-    );
+    const result = await getHrVolunteers("user-1", "1", "20", undefined);
 
     expect(result.pagination.total).toBe(2);
     expect(mocks.volunteerFindMany).toHaveBeenCalled();
@@ -81,9 +70,9 @@ describe("HR staff and volunteer oversight", () => {
   it("rejects users without access context", async () => {
     mockedAccess.mockResolvedValue(null);
 
-    await expect(
-      getHrStaff("user-1", 1, 20, undefined),
-    ).rejects.toMatchObject({ statusCode: 403 });
+    await expect(getHrStaff("user-1", 1, 20, undefined)).rejects.toMatchObject({
+      statusCode: 403,
+    });
   });
 
   it("rejects non-HR users", async () => {
@@ -98,9 +87,9 @@ describe("HR staff and volunteer oversight", () => {
   });
 
   it("rejects invalid pagination", async () => {
-    await expect(
-      getHrStaff("user-1", 0, 20, undefined),
-    ).rejects.toMatchObject({ statusCode: 400 });
+    await expect(getHrStaff("user-1", 0, 20, undefined)).rejects.toMatchObject({
+      statusCode: 400,
+    });
 
     await expect(
       getHrVolunteers("user-1", 1, 101, undefined),

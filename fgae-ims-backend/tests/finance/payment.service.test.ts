@@ -1,4 +1,3 @@
-
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
@@ -42,10 +41,10 @@ describe("Payment service", () => {
       }),
     ).resolves.toEqual(result);
 
-    expect(mocks.listRegistrationPayments).toHaveBeenCalledWith(
-      "user-1",
-      { page: 1, limit: 20 },
-    );
+    expect(mocks.listRegistrationPayments).toHaveBeenCalledWith("user-1", {
+      page: 1,
+      limit: 20,
+    });
   });
 
   it("delegates payment detail lookup to the repository", async () => {
@@ -53,9 +52,9 @@ describe("Payment service", () => {
 
     mocks.getRegistrationPaymentById.mockResolvedValue(payment);
 
-    await expect(
-      service.getPayment("user-1", "payment-1"),
-    ).resolves.toEqual(payment);
+    await expect(service.getPayment("user-1", "payment-1")).resolves.toEqual(
+      payment,
+    );
 
     expect(mocks.getRegistrationPaymentById).toHaveBeenCalledWith(
       "user-1",
@@ -115,9 +114,7 @@ describe("Payment service", () => {
   it("returns an empty dashboard when no payments exist", async () => {
     mocks.getRegistrationPaymentDashboard.mockResolvedValue([]);
 
-    await expect(
-      service.getPaymentDashboard("user-1"),
-    ).resolves.toEqual({
+    await expect(service.getPaymentDashboard("user-1")).resolves.toEqual({
       totalPayments: 0,
       currencies: [],
     });

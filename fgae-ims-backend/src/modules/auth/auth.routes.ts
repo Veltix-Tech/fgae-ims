@@ -1,4 +1,3 @@
-
 import { Router } from "express";
 
 import { validate } from "../../middleware/validate.js";
@@ -38,13 +37,9 @@ import {
   confirmPasswordResetSchema,
 } from "./passwordReset.validation.js";
 
-import {
-  changePassword,
-} from "./changePassword.controller.js";
+import { changePassword } from "./changePassword.controller.js";
 
-import {
-  changePasswordSchema,
-} from "./changePassword.validation.js";
+import { changePasswordSchema } from "./changePassword.validation.js";
 
 import {
   loginLimiter,
@@ -68,49 +63,29 @@ router.post(
   login,
 );
 
-router.post(
-  "/refresh",
-  refreshLimiter,
-  requireTrustedOrigin,
-  refresh,
-);
+router.post("/refresh", refreshLimiter, requireTrustedOrigin, refresh);
 
-router.post(
-  "/logout",
-  logoutLimiter,
-  requireTrustedOrigin,
-  logout,
-);
+router.post("/logout", logoutLimiter, requireTrustedOrigin, logout);
 
 // Protected current-user endpoint.
 router.get("/me", authenticate, getMe);
 
-router.post(
-  "/logout-all",
-  logoutAllLimiter,
-  authenticate,
-  logoutAll,
-);
+router.post("/logout-all", logoutAllLimiter, authenticate, logoutAll);
 
-router.post(
-  "/activate",
-  activationLimiter,
-  validate(activateSchema),
-  activate
-);
+router.post("/activate", activationLimiter, validate(activateSchema), activate);
 
 router.post(
   "/activate-account",
   activationLimiter,
   validate(activateSchema),
-  activate
+  activate,
 );
 
 router.post(
   "/resend-activation",
   resendActivationLimiter,
   validate(resendActivationSchema),
-  resendActivation
+  resendActivation,
 );
 
 router.post(

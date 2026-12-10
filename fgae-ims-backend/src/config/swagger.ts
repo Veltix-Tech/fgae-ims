@@ -1,4 +1,3 @@
-
 const openApiSpec = {
   openapi: "3.0.3",
   info: {
@@ -16,7 +15,8 @@ const openApiSpec = {
   tags: [
     {
       name: "Authentication",
-      description: "Staff authentication, account activation, and password management",
+      description:
+        "Staff authentication, account activation, and password management",
     },
     {
       name: "Volunteers",
@@ -28,7 +28,8 @@ const openApiSpec = {
     },
     {
       name: "Volunteer payments",
-      description: "Volunteer application registration-fee payment access and verification",
+      description:
+        "Volunteer application registration-fee payment access and verification",
     },
   ],
   paths: {
@@ -42,15 +43,28 @@ const openApiSpec = {
           required: true,
           content: {
             "application/json": {
-              schema: { $ref: "#/components/schemas/CreateVolunteerApplicationRequest" },
+              schema: {
+                $ref: "#/components/schemas/CreateVolunteerApplicationRequest",
+              },
             },
           },
         },
         responses: {
-          "201": { description: "Application created with a one-time payment access token." },
-          "400": { description: "Invalid application information or applicant is under 18." },
-          "409": { description: "A person with the submitted email or phone already exists." },
-          "429": { description: "Too many application submissions from this client." },
+          "201": {
+            description:
+              "Application created with a one-time payment access token.",
+          },
+          "400": {
+            description:
+              "Invalid application information or applicant is under 18.",
+          },
+          "409": {
+            description:
+              "A person with the submitted email or phone already exists.",
+          },
+          "429": {
+            description: "Too many application submissions from this client.",
+          },
         },
       },
     },
@@ -62,23 +76,39 @@ const openApiSpec = {
           "Requires the one-time token returned by application submission in X-Application-Payment-Token. Uses the VOLUNTEER_REGISTRATION_FEE SystemSetting. The integration fails closed until the official Telebirr merchant contract and credentials are configured.",
         security: [{ ApplicationPaymentToken: [] }],
         parameters: [
-          { name: "applicationId", in: "path", required: true, schema: { type: "string", format: "uuid" } },
+          {
+            name: "applicationId",
+            in: "path",
+            required: true,
+            schema: { type: "string", format: "uuid" },
+          },
         ],
         requestBody: {
           required: true,
           content: {
             "application/json": {
-              schema: { $ref: "#/components/schemas/CreateVolunteerRegistrationPaymentRequest" },
+              schema: {
+                $ref: "#/components/schemas/CreateVolunteerRegistrationPaymentRequest",
+              },
             },
           },
         },
         responses: {
-          "201": { description: "Payment request created and pending by the configured provider." },
+          "201": {
+            description:
+              "Payment request created and pending by the configured provider.",
+          },
           "400": { description: "Invalid or inactive department." },
           "401": { description: "Application payment token is missing." },
           "404": { description: "Application or token is not found." },
-          "409": { description: "Application is not awaiting payment or has a pending payment." },
-          "503": { description: "Registration fee or Telebirr integration is not configured." },
+          "409": {
+            description:
+              "Application is not awaiting payment or has a pending payment.",
+          },
+          "503": {
+            description:
+              "Registration fee or Telebirr integration is not configured.",
+          },
         },
       },
     },
@@ -88,36 +118,71 @@ const openApiSpec = {
         summary: "Retrieve registration payment status",
         security: [{ ApplicationPaymentToken: [] }],
         parameters: [
-          { name: "applicationId", in: "path", required: true, schema: { type: "string", format: "uuid" } },
-          { name: "paymentReference", in: "path", required: true, schema: { type: "string" } },
+          {
+            name: "applicationId",
+            in: "path",
+            required: true,
+            schema: { type: "string", format: "uuid" },
+          },
+          {
+            name: "paymentReference",
+            in: "path",
+            required: true,
+            schema: { type: "string" },
+          },
         ],
         responses: {
-          "200": { description: "Payment status and non-sensitive payment details." },
+          "200": {
+            description: "Payment status and non-sensitive payment details.",
+          },
           "401": { description: "Application payment token is missing." },
-          "404": { description: "Application, token, or payment is not found." },
+          "404": {
+            description: "Application, token, or payment is not found.",
+          },
         },
       },
     },
-    "/api/volunteer-applications/{applicationId}/payments/{paymentReference}/verify": {
-      post: {
-        tags: ["Volunteer payments"],
-        summary: "Verify registration payment with Telebirr",
-        description:
-          "The server queries the configured provider and checks the payment reference, amount, currency, and provider order references. Client-submitted confirmation is never trusted. A successful provider confirmation marks the application REGISTERED. Reconciliation is unavailable until the official Telebirr merchant contract is implemented and configured.",
-        security: [{ ApplicationPaymentToken: [] }],
-        parameters: [
-          { name: "applicationId", in: "path", required: true, schema: { type: "string", format: "uuid" } },
-          { name: "paymentReference", in: "path", required: true, schema: { type: "string" } },
-        ],
-        responses: {
-          "200": { description: "Provider status retrieved and locally reconciled." },
-          "401": { description: "Application payment token is missing." },
-          "404": { description: "Application, token, or payment is not found." },
-          "409": { description: "Provider confirmation does not match the recorded payment." },
-          "503": { description: "Telebirr verification is unavailable until the official provider contract is configured." },
+    "/api/volunteer-applications/{applicationId}/payments/{paymentReference}/verify":
+      {
+        post: {
+          tags: ["Volunteer payments"],
+          summary: "Verify registration payment with Telebirr",
+          description:
+            "The server queries the configured provider and checks the payment reference, amount, currency, and provider order references. Client-submitted confirmation is never trusted. A successful provider confirmation marks the application REGISTERED. Reconciliation is unavailable until the official Telebirr merchant contract is implemented and configured.",
+          security: [{ ApplicationPaymentToken: [] }],
+          parameters: [
+            {
+              name: "applicationId",
+              in: "path",
+              required: true,
+              schema: { type: "string", format: "uuid" },
+            },
+            {
+              name: "paymentReference",
+              in: "path",
+              required: true,
+              schema: { type: "string" },
+            },
+          ],
+          responses: {
+            "200": {
+              description: "Provider status retrieved and locally reconciled.",
+            },
+            "401": { description: "Application payment token is missing." },
+            "404": {
+              description: "Application, token, or payment is not found.",
+            },
+            "409": {
+              description:
+                "Provider confirmation does not match the recorded payment.",
+            },
+            "503": {
+              description:
+                "Telebirr verification is unavailable until the official provider contract is configured.",
+            },
+          },
         },
       },
-    },
     "/api/volunteers/applications/{applicationId}/payment-request": {
       post: {
         tags: ["Volunteer payments"],
@@ -126,19 +191,31 @@ const openApiSpec = {
           "Requires VOLUNTEER_CREATE permission and the applicant's one-time payment token. The token must be supplied in addition to the authenticated staff access token.",
         security: [{ BearerAuth: [], ApplicationPaymentToken: [] }],
         parameters: [
-          { name: "applicationId", in: "path", required: true, schema: { type: "string", format: "uuid" } },
+          {
+            name: "applicationId",
+            in: "path",
+            required: true,
+            schema: { type: "string", format: "uuid" },
+          },
         ],
         requestBody: {
           required: true,
           content: {
             "application/json": {
-              schema: { $ref: "#/components/schemas/CreateVolunteerRegistrationPaymentRequest" },
+              schema: {
+                $ref: "#/components/schemas/CreateVolunteerRegistrationPaymentRequest",
+              },
             },
           },
         },
         responses: {
-          "201": { description: "Payment request created by the configured provider." },
-          "401": { description: "Authentication or application payment token is missing." },
+          "201": {
+            description: "Payment request created by the configured provider.",
+          },
+          "401": {
+            description:
+              "Authentication or application payment token is missing.",
+          },
           "403": { description: "VOLUNTEER_CREATE permission is required." },
           "404": { description: "Application or token is not found." },
           "503": { description: "Telebirr integration is not configured." },
@@ -153,13 +230,23 @@ const openApiSpec = {
           "Requires VOLUNTEER_READ permission and access to the application's preferred branch. Out-of-scope payments return 404.",
         security: [{ BearerAuth: [] }],
         parameters: [
-          { name: "paymentId", in: "path", required: true, schema: { type: "string", format: "uuid" } },
+          {
+            name: "paymentId",
+            in: "path",
+            required: true,
+            schema: { type: "string", format: "uuid" },
+          },
         ],
         responses: {
-          "200": { description: "Payment status and non-sensitive payment details." },
+          "200": {
+            description: "Payment status and non-sensitive payment details.",
+          },
           "401": { description: "Authentication is required." },
           "403": { description: "VOLUNTEER_READ permission is required." },
-          "404": { description: "Payment does not exist or is outside the user's scope." },
+          "404": {
+            description:
+              "Payment does not exist or is outside the user's scope.",
+          },
         },
       },
     },
@@ -181,7 +268,9 @@ const openApiSpec = {
           "200": { description: "Verified provider callback processed." },
           "400": { description: "Callback body is invalid or unavailable." },
           "401": { description: "Provider callback authentication failed." },
-          "503": { description: "Telebirr callback verification is not configured." },
+          "503": {
+            description: "Telebirr callback verification is not configured.",
+          },
         },
       },
     },
@@ -189,7 +278,8 @@ const openApiSpec = {
       post: {
         tags: ["Authentication"],
         summary: "Log in",
-        description: "Authenticates a staff member and sets the refresh-token cookie.",
+        description:
+          "Authenticates a staff member and sets the refresh-token cookie.",
         requestBody: {
           required: true,
           content: {
@@ -199,8 +289,13 @@ const openApiSpec = {
           },
         },
         responses: {
-          "200": { description: "Login successful. Returns an access token and user information." },
-          "401": { description: "Invalid credentials or account cannot log in." },
+          "200": {
+            description:
+              "Login successful. Returns an access token and user information.",
+          },
+          "401": {
+            description: "Invalid credentials or account cannot log in.",
+          },
           "429": { description: "Too many login attempts." },
         },
       },
@@ -209,11 +304,17 @@ const openApiSpec = {
       post: {
         tags: ["Authentication"],
         summary: "Refresh access token",
-        description: "Uses the HttpOnly refresh-token cookie to rotate the session and issue a new access token.",
+        description:
+          "Uses the HttpOnly refresh-token cookie to rotate the session and issue a new access token.",
         security: [{ RefreshCookie: [] }],
         responses: {
-          "200": { description: "Access token refreshed and refresh cookie rotated." },
-          "401": { description: "Refresh token is missing, invalid, expired, or revoked." },
+          "200": {
+            description: "Access token refreshed and refresh cookie rotated.",
+          },
+          "401": {
+            description:
+              "Refresh token is missing, invalid, expired, or revoked.",
+          },
         },
       },
     },
@@ -221,7 +322,8 @@ const openApiSpec = {
       post: {
         tags: ["Authentication"],
         summary: "Log out",
-        description: "Logs out the current refresh-token session and clears the refresh cookie.",
+        description:
+          "Logs out the current refresh-token session and clears the refresh cookie.",
         security: [{ RefreshCookie: [] }],
         responses: {
           "200": { description: "Logout completed." },
@@ -235,8 +337,12 @@ const openApiSpec = {
         summary: "Get current user",
         security: [{ BearerAuth: [] }],
         responses: {
-          "200": { description: "Returns the authenticated user's information." },
-          "401": { description: "Authentication required or access token invalid." },
+          "200": {
+            description: "Returns the authenticated user's information.",
+          },
+          "401": {
+            description: "Authentication required or access token invalid.",
+          },
         },
       },
     },
@@ -244,7 +350,8 @@ const openApiSpec = {
       post: {
         tags: ["Authentication"],
         summary: "Log out from all devices",
-        description: "Revokes all active sessions belonging to the authenticated user.",
+        description:
+          "Revokes all active sessions belonging to the authenticated user.",
         security: [{ BearerAuth: [] }],
         responses: {
           "200": { description: "All active sessions revoked." },
@@ -256,7 +363,8 @@ const openApiSpec = {
       post: {
         tags: ["Authentication"],
         summary: "Activate staff account",
-        description: "Uses an invitation token to activate an account and set its password.",
+        description:
+          "Uses an invitation token to activate an account and set its password.",
         requestBody: {
           required: true,
           content: {
@@ -267,7 +375,9 @@ const openApiSpec = {
         },
         responses: {
           "200": { description: "Account activated successfully." },
-          "400": { description: "Invalid, expired, or already-used activation token." },
+          "400": {
+            description: "Invalid, expired, or already-used activation token.",
+          },
         },
       },
     },
@@ -284,7 +394,9 @@ const openApiSpec = {
           },
         },
         responses: {
-          "200": { description: "Generic response to prevent account enumeration." },
+          "200": {
+            description: "Generic response to prevent account enumeration.",
+          },
           "429": { description: "Too many requests." },
         },
       },
@@ -306,7 +418,9 @@ const openApiSpec = {
         ],
         responses: {
           "200": { description: "Invitation email sent successfully." },
-          "400": { description: "Volunteer is not eligible for an invitation." },
+          "400": {
+            description: "Volunteer is not eligible for an invitation.",
+          },
           "401": { description: "Authentication required." },
           "403": { description: "Volunteer creation permission required." },
           "503": { description: "Invitation could not be completed." },
@@ -326,7 +440,9 @@ const openApiSpec = {
           },
         },
         responses: {
-          "200": { description: "Generic response whether or not the account exists." },
+          "200": {
+            description: "Generic response whether or not the account exists.",
+          },
           "429": { description: "Too many requests." },
         },
       },
@@ -345,7 +461,9 @@ const openApiSpec = {
         },
         responses: {
           "200": { description: "Password reset successfully." },
-          "400": { description: "Invalid, expired, or already-used reset token." },
+          "400": {
+            description: "Invalid, expired, or already-used reset token.",
+          },
         },
       },
     },
@@ -364,7 +482,10 @@ const openApiSpec = {
         },
         responses: {
           "200": { description: "Password changed successfully." },
-          "401": { description: "Authentication failed or current password is incorrect." },
+          "401": {
+            description:
+              "Authentication failed or current password is incorrect.",
+          },
         },
       },
     },
@@ -372,7 +493,8 @@ const openApiSpec = {
       post: {
         tags: ["Authentication"],
         summary: "Create staff account",
-        description: "Creates a staff account and sends an activation invitation. Requires USER_CREATE permission.",
+        description:
+          "Creates a staff account and sends an activation invitation. Requires USER_CREATE permission.",
         security: [{ BearerAuth: [] }],
         requestBody: {
           required: true,
@@ -383,9 +505,13 @@ const openApiSpec = {
           },
         },
         responses: {
-          "201": { description: "Staff account created and invitation processed." },
+          "201": {
+            description: "Staff account created and invitation processed.",
+          },
           "401": { description: "Authentication required." },
-          "403": { description: "Insufficient permissions or organizational scope." },
+          "403": {
+            description: "Insufficient permissions or organizational scope.",
+          },
         },
       },
     },
@@ -395,9 +521,23 @@ const openApiSpec = {
         summary: "List volunteer deployments",
         security: [{ BearerAuth: [] }],
         parameters: [
-          { name: "page", in: "query", schema: { type: "integer", minimum: 1, default: 1 } },
-          { name: "limit", in: "query", schema: { type: "integer", minimum: 1, maximum: 100, default: 20 } },
-          ...["volunteerId", "projectId", "branchId", "healthFacilityId", "supervisorId"].map((name) => ({
+          {
+            name: "page",
+            in: "query",
+            schema: { type: "integer", minimum: 1, default: 1 },
+          },
+          {
+            name: "limit",
+            in: "query",
+            schema: { type: "integer", minimum: 1, maximum: 100, default: 20 },
+          },
+          ...[
+            "volunteerId",
+            "projectId",
+            "branchId",
+            "healthFacilityId",
+            "supervisorId",
+          ].map((name) => ({
             name,
             in: "query",
             schema: { type: "string", format: "uuid" },
@@ -405,7 +545,10 @@ const openApiSpec = {
           {
             name: "status",
             in: "query",
-            schema: { type: "string", enum: ["ACTIVE", "COMPLETED", "TERMINATED"] },
+            schema: {
+              type: "string",
+              enum: ["ACTIVE", "COMPLETED", "TERMINATED"],
+            },
           },
           ...["startDate", "endDate"].map((name) => ({
             name,
@@ -423,19 +566,25 @@ const openApiSpec = {
       post: {
         tags: ["Volunteer deployments"],
         summary: "Create a volunteer deployment",
-        description: "Requires TASK_ASSIGN or VOLUNTEER_UPDATE permission and access to the selected branch.",
+        description:
+          "Requires TASK_ASSIGN or VOLUNTEER_UPDATE permission and access to the selected branch.",
         security: [{ BearerAuth: [] }],
         requestBody: {
           required: true,
           content: {
             "application/json": {
-              schema: { $ref: "#/components/schemas/CreateVolunteerAssignmentRequest" },
+              schema: {
+                $ref: "#/components/schemas/CreateVolunteerAssignmentRequest",
+              },
             },
           },
         },
         responses: {
           "201": { description: "Deployment created." },
-          "400": { description: "Invalid volunteer, project, branch, facility, supervisor, or date." },
+          "400": {
+            description:
+              "Invalid volunteer, project, branch, facility, supervisor, or date.",
+          },
           "401": { description: "Authentication required." },
           "403": { description: "Insufficient permission or branch scope." },
           "409": { description: "Project, branch, or facility is inactive." },
@@ -448,7 +597,12 @@ const openApiSpec = {
         summary: "Get a volunteer deployment",
         security: [{ BearerAuth: [] }],
         parameters: [
-          { name: "id", in: "path", required: true, schema: { type: "string", format: "uuid" } },
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: { type: "string", format: "uuid" },
+          },
         ],
         responses: {
           "200": { description: "Deployment details." },
@@ -461,16 +615,24 @@ const openApiSpec = {
       patch: {
         tags: ["Volunteer deployments"],
         summary: "Update an active volunteer deployment",
-        description: "Requires TASK_ASSIGN or VOLUNTEER_UPDATE permission and access to the deployment branch.",
+        description:
+          "Requires TASK_ASSIGN or VOLUNTEER_UPDATE permission and access to the deployment branch.",
         security: [{ BearerAuth: [] }],
         parameters: [
-          { name: "id", in: "path", required: true, schema: { type: "string", format: "uuid" } },
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: { type: "string", format: "uuid" },
+          },
         ],
         requestBody: {
           required: true,
           content: {
             "application/json": {
-              schema: { $ref: "#/components/schemas/UpdateVolunteerAssignmentRequest" },
+              schema: {
+                $ref: "#/components/schemas/UpdateVolunteerAssignmentRequest",
+              },
             },
           },
         },
@@ -490,10 +652,17 @@ const openApiSpec = {
         summary: "Complete an active deployment",
         security: [{ BearerAuth: [] }],
         parameters: [
-          { name: "id", in: "path", required: true, schema: { type: "string", format: "uuid" } },
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: { type: "string", format: "uuid" },
+          },
         ],
         responses: {
-          "200": { description: "Deployment completed with its actual end date." },
+          "200": {
+            description: "Deployment completed with its actual end date.",
+          },
           "401": { description: "Authentication required." },
           "403": { description: "Insufficient permission or branch scope." },
           "404": { description: "Deployment not found or outside scope." },
@@ -505,13 +674,21 @@ const openApiSpec = {
       patch: {
         tags: ["Volunteer deployments"],
         summary: "Terminate an active deployment",
-        description: "No termination reason is accepted because the database schema has no field to persist one.",
+        description:
+          "No termination reason is accepted because the database schema has no field to persist one.",
         security: [{ BearerAuth: [] }],
         parameters: [
-          { name: "id", in: "path", required: true, schema: { type: "string", format: "uuid" } },
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: { type: "string", format: "uuid" },
+          },
         ],
         responses: {
-          "200": { description: "Deployment terminated with its actual end date." },
+          "200": {
+            description: "Deployment terminated with its actual end date.",
+          },
           "401": { description: "Authentication required." },
           "403": { description: "Insufficient permission or branch scope." },
           "404": { description: "Deployment not found or outside scope." },
@@ -525,17 +702,35 @@ const openApiSpec = {
         summary: "List deployments for a project",
         security: [{ BearerAuth: [] }],
         parameters: [
-          { name: "projectId", in: "path", required: true, schema: { type: "string", format: "uuid" } },
-          { name: "page", in: "query", schema: { type: "integer", minimum: 1, default: 1 } },
-          { name: "limit", in: "query", schema: { type: "integer", minimum: 1, maximum: 100, default: 20 } },
+          {
+            name: "projectId",
+            in: "path",
+            required: true,
+            schema: { type: "string", format: "uuid" },
+          },
+          {
+            name: "page",
+            in: "query",
+            schema: { type: "integer", minimum: 1, default: 1 },
+          },
+          {
+            name: "limit",
+            in: "query",
+            schema: { type: "integer", minimum: 1, maximum: 100, default: 20 },
+          },
           {
             name: "status",
             in: "query",
-            schema: { type: "string", enum: ["ACTIVE", "COMPLETED", "TERMINATED"] },
+            schema: {
+              type: "string",
+              enum: ["ACTIVE", "COMPLETED", "TERMINATED"],
+            },
           },
         ],
         responses: {
-          "200": { description: "Project deployments and pagination metadata." },
+          "200": {
+            description: "Project deployments and pagination metadata.",
+          },
           "400": { description: "Invalid project ID or filters." },
           "401": { description: "Authentication required." },
           "403": { description: "Volunteer read permission required." },
@@ -549,17 +744,35 @@ const openApiSpec = {
         summary: "List deployments for a supervisor",
         security: [{ BearerAuth: [] }],
         parameters: [
-          { name: "supervisorId", in: "path", required: true, schema: { type: "string", format: "uuid" } },
-          { name: "page", in: "query", schema: { type: "integer", minimum: 1, default: 1 } },
-          { name: "limit", in: "query", schema: { type: "integer", minimum: 1, maximum: 100, default: 20 } },
+          {
+            name: "supervisorId",
+            in: "path",
+            required: true,
+            schema: { type: "string", format: "uuid" },
+          },
+          {
+            name: "page",
+            in: "query",
+            schema: { type: "integer", minimum: 1, default: 1 },
+          },
+          {
+            name: "limit",
+            in: "query",
+            schema: { type: "integer", minimum: 1, maximum: 100, default: 20 },
+          },
           {
             name: "status",
             in: "query",
-            schema: { type: "string", enum: ["ACTIVE", "COMPLETED", "TERMINATED"] },
+            schema: {
+              type: "string",
+              enum: ["ACTIVE", "COMPLETED", "TERMINATED"],
+            },
           },
         ],
         responses: {
-          "200": { description: "Supervisor deployments and pagination metadata." },
+          "200": {
+            description: "Supervisor deployments and pagination metadata.",
+          },
           "400": { description: "Invalid supervisor ID or filters." },
           "401": { description: "Authentication required." },
           "403": { description: "Volunteer read permission required." },
@@ -586,7 +799,8 @@ const openApiSpec = {
         type: "apiKey",
         in: "header",
         name: "X-Application-Payment-Token",
-        description: "One-time opaque application payment token returned only at application submission.",
+        description:
+          "One-time opaque application payment token returned only at application submission.",
       },
     },
     schemas: {
@@ -594,7 +808,11 @@ const openApiSpec = {
         type: "object",
         required: ["email", "password"],
         properties: {
-          email: { type: "string", format: "email", example: "staff@example.com" },
+          email: {
+            type: "string",
+            format: "email",
+            example: "staff@example.com",
+          },
           password: { type: "string", example: "YourPassword123!" },
         },
       },
@@ -610,7 +828,11 @@ const openApiSpec = {
         type: "object",
         required: ["email"],
         properties: {
-          email: { type: "string", format: "email", example: "staff@example.com" },
+          email: {
+            type: "string",
+            format: "email",
+            example: "staff@example.com",
+          },
         },
       },
       ResetPasswordRequest: {
@@ -631,7 +853,13 @@ const openApiSpec = {
       },
       CreateStaffRequest: {
         type: "object",
-        required: ["email", "firstName", "lastName", "roleCode", "organizationId"],
+        required: [
+          "email",
+          "firstName",
+          "lastName",
+          "roleCode",
+          "organizationId",
+        ],
         properties: {
           email: { type: "string", format: "email" },
           phone: { type: "string" },
@@ -675,11 +903,21 @@ const openApiSpec = {
           gender: { type: "string", enum: ["MALE", "FEMALE"] },
           email: { type: "string", format: "email", maxLength: 254 },
           phone: { type: "string" },
-          dateOfBirth: { type: "string", example: "1998/05/15", description: "Ethiopian date in YYYY/MM/DD format." },
+          dateOfBirth: {
+            type: "string",
+            example: "1998/05/15",
+            description: "Ethiopian date in YYYY/MM/DD format.",
+          },
           preferredBranchId: { type: "string", format: "uuid" },
           availability: { type: "object" },
-          skillIds: { type: "array", items: { type: "string", format: "uuid" } },
-          interestIds: { type: "array", items: { type: "string", format: "uuid" } },
+          skillIds: {
+            type: "array",
+            items: { type: "string", format: "uuid" },
+          },
+          interestIds: {
+            type: "array",
+            items: { type: "string", format: "uuid" },
+          },
         },
       },
       CreateVolunteerRegistrationPaymentRequest: {
@@ -692,7 +930,13 @@ const openApiSpec = {
       },
       CreateVolunteerAssignmentRequest: {
         type: "object",
-        required: ["volunteerId", "projectId", "branchId", "supervisorId", "startDate"],
+        required: [
+          "volunteerId",
+          "projectId",
+          "branchId",
+          "supervisorId",
+          "startDate",
+        ],
         additionalProperties: false,
         properties: {
           volunteerId: { type: "string", format: "uuid" },

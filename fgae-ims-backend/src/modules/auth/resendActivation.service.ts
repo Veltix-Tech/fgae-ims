@@ -1,4 +1,3 @@
-
 import prisma from "../../config/db.js";
 import { createAccountActivationInvitation } from "./activation.service.js";
 import { sendAccountActivationEmail } from "./email.service.js";

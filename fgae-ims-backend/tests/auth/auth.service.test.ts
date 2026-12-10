@@ -1,12 +1,4 @@
-
-import {
-  describe,
-  it,
-  expect,
-  beforeAll,
-  beforeEach,
-  vi,
-} from "vitest";
+import { describe, it, expect, beforeAll, beforeEach, vi } from "vitest";
 
 const prismaMock = vi.hoisted(() => ({
   userSession: {
@@ -50,14 +42,13 @@ describe("Authentication service", () => {
   });
 
   const mockTransaction = () => {
-    prismaMock.$transaction.mockImplementation(
-      async (callback: any) =>
-        callback({
-          userSession: {
-            updateMany: prismaMock.userSession.updateMany,
-            create: prismaMock.userSession.create,
-          },
-        }),
+    prismaMock.$transaction.mockImplementation(async (callback: any) =>
+      callback({
+        userSession: {
+          updateMany: prismaMock.userSession.updateMany,
+          create: prismaMock.userSession.create,
+        },
+      }),
     );
   };
 
@@ -81,10 +72,7 @@ describe("Authentication service", () => {
 
   describe("Login", () => {
     it("should authenticate a user with correct credentials", async () => {
-      const result = await authenticateUser(
-        activeUser,
-        correctPassword,
-      );
+      const result = await authenticateUser(activeUser, correctPassword);
 
       expect(result.user.id).toBe("user-123");
       expect(result.user.email).toBe("user@example.com");
@@ -93,9 +81,9 @@ describe("Authentication service", () => {
     });
 
     it("should reject a user that does not exist", async () => {
-      await expect(
-        authenticateUser(null, correctPassword),
-      ).rejects.toThrow("Invalid email or password");
+      await expect(authenticateUser(null, correctPassword)).rejects.toThrow(
+        "Invalid email or password",
+      );
     });
 
     it("should reject an inactive account", async () => {
@@ -132,13 +120,10 @@ describe("Authentication service", () => {
 
       mockTransaction();
 
-      const result = await refreshLoginSession(
-        "current-refresh-token",
-        {
-          ipAddress: "127.0.0.1",
-          userAgent: "Test browser",
-        },
-      );
+      const result = await refreshLoginSession("current-refresh-token", {
+        ipAddress: "127.0.0.1",
+        userAgent: "Test browser",
+      });
 
       expect(result.accessToken).toBeTruthy();
       expect(result.refreshToken).toHaveLength(64);
@@ -177,9 +162,9 @@ describe("Authentication service", () => {
     it("should reject a refresh token that does not exist", async () => {
       prismaMock.userSession.findUnique.mockResolvedValue(null);
 
-      await expect(
-        refreshLoginSession("unknown-token"),
-      ).rejects.toThrow("Invalid refresh token");
+      await expect(refreshLoginSession("unknown-token")).rejects.toThrow(
+        "Invalid refresh token",
+      );
 
       expect(prismaMock.$transaction).not.toHaveBeenCalled();
     });
@@ -191,9 +176,9 @@ describe("Authentication service", () => {
         }),
       );
 
-      await expect(
-        refreshLoginSession("expired-token"),
-      ).rejects.toThrow("Invalid refresh token");
+      await expect(refreshLoginSession("expired-token")).rejects.toThrow(
+        "Invalid refresh token",
+      );
 
       expect(prismaMock.$transaction).not.toHaveBeenCalled();
     });
@@ -209,9 +194,9 @@ describe("Authentication service", () => {
         }),
       );
 
-      await expect(
-        refreshLoginSession("inactive-user-token"),
-      ).rejects.toThrow("Invalid refresh token");
+      await expect(refreshLoginSession("inactive-user-token")).rejects.toThrow(
+        "Invalid refresh token",
+      );
 
       expect(prismaMock.$transaction).not.toHaveBeenCalled();
     });
@@ -231,9 +216,9 @@ describe("Authentication service", () => {
         count: 2,
       });
 
-      await expect(
-        refreshLoginSession("reused-token"),
-      ).rejects.toThrow("Invalid refresh token");
+      await expect(refreshLoginSession("reused-token")).rejects.toThrow(
+        "Invalid refresh token",
+      );
 
       expect(prismaMock.userSession.updateMany).toHaveBeenCalledWith({
         where: {
@@ -256,9 +241,9 @@ describe("Authentication service", () => {
         }),
       );
 
-      await expect(
-        refreshLoginSession("logged-out-token"),
-      ).rejects.toThrow("Invalid refresh token");
+      await expect(refreshLoginSession("logged-out-token")).rejects.toThrow(
+        "Invalid refresh token",
+      );
 
       expect(prismaMock.userSession.updateMany).not.toHaveBeenCalled();
     });

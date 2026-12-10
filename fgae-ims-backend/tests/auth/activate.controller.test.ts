@@ -1,4 +1,3 @@
-
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
@@ -42,11 +41,11 @@ describe("Activate account controller", () => {
 
     expect(mocks.activateAccount).toHaveBeenCalledWith(
       "valid-activation-token",
-      "StrongPassword123!"
+      "StrongPassword123!",
     );
 
     expect(res.json).toHaveBeenCalledWith({
-       message: "Account activated successfully.",
+      message: "Account activated successfully.",
     });
 
     expect(next).not.toHaveBeenCalled();

@@ -1,4 +1,3 @@
-
 import type { Request, Response, NextFunction } from "express";
 import { AppError } from "../../utils/AppError.js";
 import { changePassword as changeUserPassword } from "./changePassword.service.js";

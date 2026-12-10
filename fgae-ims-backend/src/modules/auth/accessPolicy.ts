@@ -1,4 +1,3 @@
-
 import { ROLES } from "./rolePermissions.js";
 import type { Permission } from "./permissions.js";
 
@@ -25,7 +24,7 @@ export interface UserAccessContext {
  */
 export const hasPermission = (
   context: UserAccessContext,
-  requiredPermission: Permission
+  requiredPermission: Permission,
 ): boolean => {
   if (context.role === ROLES.SUPER_ADMIN) {
     return true;
@@ -47,7 +46,7 @@ export const hasScopeAccess = (
   context: UserAccessContext,
   resourceType: "AREA" | "BRANCH",
   resourceId: string,
-  resourceAreaId?: string
+  resourceAreaId?: string,
 ): boolean => {
   if (context.role === ROLES.SUPER_ADMIN) {
     return true;
@@ -57,12 +56,10 @@ export const hasScopeAccess = (
     return context.areaIds.includes(resourceId);
   }
 
-  const hasDirectBranchAccess =
-    context.branchIds.includes(resourceId);
+  const hasDirectBranchAccess = context.branchIds.includes(resourceId);
 
   const hasInheritedAreaAccess =
-    resourceAreaId !== undefined &&
-    context.areaIds.includes(resourceAreaId);
+    resourceAreaId !== undefined && context.areaIds.includes(resourceAreaId);
 
   return hasDirectBranchAccess || hasInheritedAreaAccess;
 };

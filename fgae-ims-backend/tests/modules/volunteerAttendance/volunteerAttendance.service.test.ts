@@ -5,7 +5,11 @@ const mocks = vi.hoisted(() => ({
   loadAccessContext: vi.fn(),
   prisma: {
     user: { findUnique: vi.fn() },
-    volunteerAssignment: { findUnique: vi.fn(), findMany: vi.fn(), findFirst: vi.fn() },
+    volunteerAssignment: {
+      findUnique: vi.fn(),
+      findMany: vi.fn(),
+      findFirst: vi.fn(),
+    },
     volunteerAttendance: {
       findUnique: vi.fn(),
       findMany: vi.fn(),
@@ -58,8 +62,7 @@ describe("daily volunteer attendance", () => {
       branchIds: ["branch-id"],
     });
     mocks.transaction.mockImplementation(
-      async (callback: (tx: typeof mocks.tx) => unknown) =>
-        callback(mocks.tx),
+      async (callback: (tx: typeof mocks.tx) => unknown) => callback(mocks.tx),
     );
     mocks.tx.user.findUnique.mockResolvedValue({
       status: "ACTIVE",

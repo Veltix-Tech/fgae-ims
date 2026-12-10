@@ -1,4 +1,3 @@
-
 import { Router } from "express";
 
 import { authenticate } from "../../middleware/authenticate.js";
@@ -10,9 +9,7 @@ import { publicVolunteerApplicationLimiter } from "../../config/rateLimit.js";
 
 import { hasPermission } from "./volunteers.permissions.js";
 
-import {
-  createApplicationSchema,
-} from "./volunteers.schema.js";
+import { createApplicationSchema } from "./volunteers.schema.js";
 
 import {
   submitPublicApplication,
@@ -38,7 +35,7 @@ router.post(
   "/applications",
   publicVolunteerApplicationLimiter,
   validate(createApplicationSchema),
-  submitPublicApplication
+  submitPublicApplication,
 );
 
 // ==========================================
@@ -48,12 +45,9 @@ router.post(
 router.post(
   "/applications/staff-assisted",
   authenticate,
-  authorize(
-    PERMISSIONS.VOLUNTEER_CREATE,
-    hasPermission
-  ),
+  authorize(PERMISSIONS.VOLUNTEER_CREATE, hasPermission),
   validate(createApplicationSchema),
-  submitStaffApplication
+  submitStaffApplication,
 );
 
 // ==========================================
@@ -63,11 +57,8 @@ router.post(
 router.get(
   "/applications",
   authenticate,
-  authorize(
-    PERMISSIONS.VOLUNTEER_READ,
-    hasPermission
-  ),
-  getApplications
+  authorize(PERMISSIONS.VOLUNTEER_READ, hasPermission),
+  getApplications,
 );
 
 // ==========================================
@@ -77,11 +68,8 @@ router.get(
 router.get(
   "/applications/:id",
   authenticate,
-  authorize(
-    PERMISSIONS.VOLUNTEER_READ,
-    hasPermission
-  ),
-  getApplication
+  authorize(PERMISSIONS.VOLUNTEER_READ, hasPermission),
+  getApplication,
 );
 
 export default router;

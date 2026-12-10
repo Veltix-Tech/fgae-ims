@@ -1,4 +1,3 @@
-
 import { ActivationPurpose, Prisma } from "@prisma/client";
 import prisma from "../../config/db.js";
 import { AppError } from "../../utils/AppError.js";
@@ -9,9 +8,7 @@ import {
 } from "../../utils/activationToken.js";
 import { getAccountActivationExpiryHours } from "../../config/accountActivation.js";
 
-export const createAccountActivationInvitation = async (
-  userId: string,
-) => {
+export const createAccountActivationInvitation = async (userId: string) => {
   const now = new Date();
 
   return prisma.$transaction(
@@ -53,8 +50,7 @@ export const createAccountActivationInvitation = async (
       const tokenHash = hashActivationToken(rawToken);
 
       const expiresAt = new Date(
-        now.getTime() +
-          getAccountActivationExpiryHours() * 60 * 60 * 1000,
+        now.getTime() + getAccountActivationExpiryHours() * 60 * 60 * 1000,
       );
 
       await tx.accountActivationToken.create({
@@ -159,10 +155,7 @@ export const createVolunteerAccountWithInvitation = async (
       });
 
       if (!role) {
-        throw new AppError(
-          "VOLUNTEER role is not configured",
-          500,
-        );
+        throw new AppError("VOLUNTEER role is not configured", 500);
       }
 
       const user =
@@ -186,8 +179,7 @@ export const createVolunteerAccountWithInvitation = async (
 
       const hasVolunteerRole =
         existingUser?.roleAssignments.some(
-          ({ role: assignedRole }) =>
-            assignedRole.code === "VOLUNTEER",
+          ({ role: assignedRole }) => assignedRole.code === "VOLUNTEER",
         ) ?? false;
 
       if (!hasVolunteerRole) {
@@ -211,8 +203,7 @@ export const createVolunteerAccountWithInvitation = async (
 
       const rawToken = generateActivationToken();
       const expiresAt = new Date(
-        now.getTime() +
-          getAccountActivationExpiryHours() * 60 * 60 * 1000,
+        now.getTime() + getAccountActivationExpiryHours() * 60 * 60 * 1000,
       );
 
       await tx.accountActivationToken.create({
@@ -331,10 +322,7 @@ export const markAccountInvitationNotification = async (
   });
 };
 
-export const activateAccount = async (
-  token: string,
-  password: string,
-) => {
+export const activateAccount = async (token: string, password: string) => {
   if (!token || !password) {
     throw new AppError("Token and password are required", 400);
   }
@@ -347,52 +335,44 @@ export const activateAccount = async (
   return prisma.$transaction(
     async (tx) => {
       // 1. Find a valid, unused, unexpired invitation.
-      const invitation =
-        await tx.accountActivationToken.findFirst({
-          where: {
-            tokenHash,
-            purpose: ActivationPurpose.ACCOUNT_ACTIVATION,
-            usedAt: null,
-            expiresAt: { gt: now },
-          },
-          select: {
-            id: true,
-            userId: true,
-            user: {
-              select: {
-                id: true,
-                status: true,
-              },
+      const invitation = await tx.accountActivationToken.findFirst({
+        where: {
+          tokenHash,
+          purpose: ActivationPurpose.ACCOUNT_ACTIVATION,
+          usedAt: null,
+          expiresAt: { gt: now },
+        },
+        select: {
+          id: true,
+          userId: true,
+          user: {
+            select: {
+              id: true,
+              status: true,
             },
           },
-        });
+        },
+      });
 
       if (!invitation) {
-        throw new AppError(
-          "Invalid or expired activation invitation",
-          400,
-        );
+        throw new AppError("Invalid or expired activation invitation", 400);
       }
 
       if (invitation.user.status !== "PENDING") {
-        throw new AppError(
-          "This account cannot be activated",
-          400,
-        );
+        throw new AppError("This account cannot be activated", 400);
       }
 
       // 2. Consume the token exactly once.
-      const consumed =
-        await tx.accountActivationToken.updateMany({
-          where: {
-            id: invitation.id,
-            usedAt: null,
-            expiresAt: { gt: now },
-          },
-          data: {
-            usedAt: now,
-          },
-        });
+      const consumed = await tx.accountActivationToken.updateMany({
+        where: {
+          id: invitation.id,
+          usedAt: null,
+          expiresAt: { gt: now },
+        },
+        data: {
+          usedAt: now,
+        },
+      });
 
       if (consumed.count !== 1) {
         throw new AppError(
