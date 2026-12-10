@@ -1,4 +1,3 @@
-
 import type { RequestHandler } from "express";
 
 import { AppError } from "../../utils/AppError.js";
@@ -10,9 +9,7 @@ import {
 
 type FinanceService = ReturnType<typeof createFinanceService>;
 
-export const createFinanceController = (
-  service: FinanceService,
-) => {
+export const createFinanceController = (service: FinanceService) => {
   const getActorId = (req: Parameters<RequestHandler>[0]) => {
     const userId = req.auth?.userId;
 
@@ -35,7 +32,6 @@ export const createFinanceController = (
 
   const submitAllowance: RequestHandler = async (req, res, next) => {
     try {
-      const actorId = getActorId(req);
       const parsed = createAllowanceSchema.safeParse(req.body);
 
       if (!parsed.success) {
@@ -47,7 +43,7 @@ export const createFinanceController = (
       }
 
       const result = await service.submitAllowance(
-        actorId,
+        getActorId(req),
         parsed.data,
       );
 
@@ -89,28 +85,7 @@ export const createFinanceController = (
     }
   };
 
-  const getAllowanceDashboard: RequestHandler = async (
-  req,
-  res,
-  next,
-) => {
-  try {
-    const result = await service.getAllowanceDashboard(getActorId(req));
-
-    return res.status(200).json({
-      status: "success",
-      data: result,
-    });
-  } catch (error) {
-    next(error);
-  }
-};
-
-  const rejectBySupervisor: RequestHandler = async (
-    req,
-    res,
-    next,
-  ) => {
+  const rejectBySupervisor: RequestHandler = async (req, res, next) => {
     try {
       const parsed = rejectAllowanceSchema.safeParse(req.body);
 
@@ -126,6 +101,22 @@ export const createFinanceController = (
         getActorId(req),
         getAllowanceId(req),
         parsed.data.reason,
+      );
+
+      return res.status(200).json({
+        status: "success",
+        data: result,
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  const approveByFinance: RequestHandler = async (req, res, next) => {
+    try {
+      const result = await service.approveByFinance(
+        getActorId(req),
+        getAllowanceId(req),
       );
 
       return res.status(200).json({
@@ -164,16 +155,9 @@ export const createFinanceController = (
     }
   };
 
-  const disburseAllowance: RequestHandler = async (
-    req,
-    res,
-    next,
-  ) => {
+  const getAllowanceDashboard: RequestHandler = async (req, res, next) => {
     try {
-      const result = await service.initiateAllowanceTransfer(
-        getActorId(req),
-        getAllowanceId(req),
-      );
+      const result = await service.getAllowanceDashboard(getActorId(req));
 
       return res.status(200).json({
         status: "success",
@@ -184,34 +168,13 @@ export const createFinanceController = (
     }
   };
 
-  const reconcileAllowanceTransfer: RequestHandler = async (
-  req,
-  res,
-  next,
-) => {
-  try {
-    const result = await service.reconcileAllowanceTransfer(
-      getActorId(req),
-      getAllowanceId(req),
-    );
-
-    return res.status(200).json({
-      status: "success",
-      data: result,
-    });
-  } catch (error) {
-    next(error);
-  }
-};
-
   return {
     submitAllowance,
     getFinanceQueue,
     forwardAllowance,
     rejectBySupervisor,
+    approveByFinance,
     rejectByFinance,
-    disburseAllowance,
     getAllowanceDashboard,
-    reconcileAllowanceTransfer,
   };
 };

@@ -1,9 +1,9 @@
-
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import express, { type Request } from "express";
 import request from "supertest";
 
 import { PERMISSIONS } from "../../src/modules/auth/permissions.js";
+import { createPaymentService } from "../../src/modules/finance/payment.service.js";
 
 const mocks = vi.hoisted(() => ({
   permissionChecker: vi.fn(),
@@ -12,9 +12,11 @@ const mocks = vi.hoisted(() => ({
   getAllowanceDashboard: vi.fn(),
   forwardAllowanceToFinance: vi.fn(),
   rejectBySupervisor: vi.fn(),
+  approveByFinance: vi.fn(),
   rejectByFinance: vi.fn(),
-  initiateAllowanceTransfer: vi.fn(),
-  reconcileAllowanceTransfer: vi.fn(),
+  listPayments: vi.fn(),
+  getPayment: vi.fn(),
+  getPaymentDashboard: vi.fn(),
 }));
 
 vi.mock("../../src/middleware/authenticate.js", () => ({
@@ -56,14 +58,19 @@ const service = {
   getAllowanceDashboard: mocks.getAllowanceDashboard,
   forwardAllowanceToFinance: mocks.forwardAllowanceToFinance,
   rejectBySupervisor: mocks.rejectBySupervisor,
+  approveByFinance: mocks.approveByFinance,
   rejectByFinance: mocks.rejectByFinance,
-  initiateAllowanceTransfer: mocks.initiateAllowanceTransfer,
-  reconcileAllowanceTransfer: mocks.reconcileAllowanceTransfer,
 } as never;
+
+const paymentService = {
+  listPayments: mocks.listPayments,
+  getPayment: mocks.getPayment,
+  getPaymentDashboard: mocks.getPaymentDashboard,
+} as unknown as ReturnType<typeof createPaymentService>;
 
 const app = express();
 app.use(express.json());
-app.use("/finance", createFinanceRouter(service));
+app.use("/finance", createFinanceRouter(service, paymentService));
 app.use(errorHandler);
 
 describe("Finance HTTP routes", () => {
@@ -78,16 +85,38 @@ describe("Finance HTTP routes", () => {
       totalRequests: 0,
       currencies: [],
     });
-    mocks.forwardAllowanceToFinance.mockResolvedValue({});
-    mocks.rejectBySupervisor.mockResolvedValue({});
-    mocks.rejectByFinance.mockResolvedValue({});
-    mocks.initiateAllowanceTransfer.mockResolvedValue({});
+    mocks.forwardAllowanceToFinance.mockResolvedValue({
+      id: "allowance-1",
+      status: "FORWARDED_TO_FINANCE",
+    });
+    mocks.rejectBySupervisor.mockResolvedValue({
+      id: "allowance-1",
+      status: "SUPERVISOR_REJECTED",
+    });
+    mocks.approveByFinance.mockResolvedValue({
+      id: "allowance-1",
+      status: "FINANCE_APPROVED",
+    });
+    mocks.rejectByFinance.mockResolvedValue({
+      id: "allowance-1",
+      status: "FINANCE_REJECTED",
+    });
+    mocks.listPayments.mockResolvedValue({
+      items: [],
+      pagination: {
+        page: 1,
+        limit: 20,
+        total: 0,
+        totalPages: 0,
+      },
+    });
 
-    mocks.reconcileAllowanceTransfer.mockResolvedValue({
-  id: "allowance-1",
-  status: "PAID",
-  providerReference: "provider-ref-123",
-});
+    mocks.getPayment.mockResolvedValue({ id: "payment-1" });
+
+    mocks.getPaymentDashboard.mockResolvedValue({
+      totalPayments: 0,
+      currencies: [],
+    });
   });
 
   it("allows an authorized volunteer to submit an allowance", async () => {
@@ -143,6 +172,10 @@ describe("Finance HTTP routes", () => {
       .set("x-test-user", "supervisor-1");
 
     expect(response.status).toBe(200);
+    expect(mocks.permissionChecker).toHaveBeenCalledWith(
+      "supervisor-1",
+      PERMISSIONS.VOLUNTEER_ALLOWANCE_APPROVE,
+    );
     expect(mocks.forwardAllowanceToFinance).toHaveBeenCalledWith(
       "supervisor-1",
       "allowance-1",
@@ -156,10 +189,31 @@ describe("Finance HTTP routes", () => {
       .send({ reason: "Insufficient supporting information" });
 
     expect(response.status).toBe(200);
+    expect(mocks.permissionChecker).toHaveBeenCalledWith(
+      "supervisor-1",
+      PERMISSIONS.VOLUNTEER_ALLOWANCE_REJECT,
+    );
     expect(mocks.rejectBySupervisor).toHaveBeenCalledWith(
       "supervisor-1",
       "allowance-1",
       "Insufficient supporting information",
+    );
+  });
+
+  it("allows Finance to approve a forwarded allowance", async () => {
+    const response = await request(app)
+      .post("/finance/allowances/allowance-1/finance-approve")
+      .set("x-test-user", "finance-user");
+
+    expect(response.status).toBe(200);
+    expect(response.body.data.status).toBe("FINANCE_APPROVED");
+    expect(mocks.permissionChecker).toHaveBeenCalledWith(
+      "finance-user",
+      PERMISSIONS.FINANCE_ALLOWANCE_REVIEW,
+    );
+    expect(mocks.approveByFinance).toHaveBeenCalledWith(
+      "finance-user",
+      "allowance-1",
     );
   });
 
@@ -170,22 +224,15 @@ describe("Finance HTTP routes", () => {
       .send({ reason: "Request does not meet policy requirements" });
 
     expect(response.status).toBe(200);
+    expect(response.body.data.status).toBe("FINANCE_REJECTED");
+    expect(mocks.permissionChecker).toHaveBeenCalledWith(
+      "finance-user",
+      PERMISSIONS.FINANCE_ALLOWANCE_REJECT,
+    );
     expect(mocks.rejectByFinance).toHaveBeenCalledWith(
       "finance-user",
       "allowance-1",
       "Request does not meet policy requirements",
-    );
-  });
-
-  it("allows Finance to initiate an allowance transfer", async () => {
-    const response = await request(app)
-      .post("/finance/allowances/allowance-1/disburse")
-      .set("x-test-user", "finance-user");
-
-    expect(response.status).toBe(200);
-    expect(mocks.initiateAllowanceTransfer).toHaveBeenCalledWith(
-      "finance-user",
-      "allowance-1",
     );
   });
 
@@ -223,43 +270,59 @@ describe("Finance HTTP routes", () => {
     expect(mocks.submitAllowance).not.toHaveBeenCalled();
   });
 
+  it("does not expose the old allowance disbursement endpoint", async () => {
+    const response = await request(app)
+      .post("/finance/allowances/allowance-1/disburse")
+      .set("x-test-user", "finance-user");
 
-it("allows Finance to reconcile an unknown allowance transfer", async () => {
-  const response = await request(app)
-    .post("/finance/allowances/allowance-1/reconcile")
-    .set("x-test-user", "finance-user");
+    expect(response.status).toBe(404);
+    expect(mocks.permissionChecker).not.toHaveBeenCalled();
+  });
 
-  expect(response.status).toBe(200);
-  expect(response.body.data.status).toBe("PAID");
+  it("does not expose the old allowance reconciliation endpoint", async () => {
+    const response = await request(app)
+      .post("/finance/allowances/allowance-1/reconcile")
+      .set("x-test-user", "finance-user");
 
-  expect(mocks.permissionChecker).toHaveBeenCalledWith(
-    "finance-user",
-    PERMISSIONS.FINANCE_ALLOWANCE_DISBURSE,
-  );
+    expect(response.status).toBe(404);
+    expect(mocks.permissionChecker).not.toHaveBeenCalled();
+  });
 
-  expect(mocks.reconcileAllowanceTransfer).toHaveBeenCalledWith(
-    "finance-user",
-    "allowance-1",
-  );
-});
+  it("allows Finance to list registration payments", async () => {
+    const response = await request(app)
+      .get("/finance/payments?page=1&limit=20")
+      .set("x-test-user", "finance-user");
 
-it("rejects users without Finance disbursement permission from reconciliation", async () => {
-  mocks.permissionChecker.mockResolvedValue(false);
+    expect(response.status).toBe(200);
+    expect(mocks.permissionChecker).toHaveBeenCalledWith(
+      "finance-user",
+      PERMISSIONS.FINANCE_TRANSACTION_VIEW,
+    );
+    expect(mocks.listPayments).toHaveBeenCalledWith(
+      "finance-user",
+      expect.objectContaining({ page: 1, limit: 20 }),
+    );
+  });
 
-  const response = await request(app)
-    .post("/finance/allowances/allowance-1/reconcile")
-    .set("x-test-user", "volunteer-1");
+  it("allows Finance to view a registration payment", async () => {
+    const response = await request(app)
+      .get("/finance/payments/payment-1")
+      .set("x-test-user", "finance-user");
 
-  expect(response.status).toBe(403);
-  expect(mocks.reconcileAllowanceTransfer).not.toHaveBeenCalled();
-});
+    expect(response.status).toBe(200);
+    expect(mocks.getPayment).toHaveBeenCalledWith("finance-user", "payment-1");
+  });
 
-it("rejects unauthenticated reconciliation requests", async () => {
-  const response = await request(app)
-    .post("/finance/allowances/allowance-1/reconcile");
+  it("allows Finance to view registration payment reports", async () => {
+    const response = await request(app)
+      .get("/finance/payments/dashboard")
+      .set("x-test-user", "finance-user");
 
-  expect(response.status).toBe(401);
-  expect(mocks.reconcileAllowanceTransfer).not.toHaveBeenCalled();
-});
-
+    expect(response.status).toBe(200);
+    expect(mocks.permissionChecker).toHaveBeenCalledWith(
+      "finance-user",
+      PERMISSIONS.FINANCE_REPORT_VIEW,
+    );
+    expect(mocks.getPaymentDashboard).toHaveBeenCalledWith("finance-user");
+  });
 });

@@ -1,4 +1,3 @@
-
 import { describe, expect, it } from "vitest";
 
 import { buildAllowanceDashboard } from "../../src/modules/finance/finance.service.js";
@@ -54,25 +53,27 @@ describe("Finance allowance reporting", () => {
     );
   });
 
-  it("counts each status and totals only confirmed paid amounts", () => {
+  it("counts all allowance statuses and totals only Finance-approved amounts", () => {
     const result = buildAllowanceDashboard([
-      makeRequest({ id: "1", amount: 100, status: "PAID" }),
-      makeRequest({ id: "2", amount: 200, status: "PAID" }),
-      makeRequest({ id: "3", amount: 300, status: "TRANSFER_PROCESSING" }),
-      makeRequest({ id: "4", amount: 400, status: "TRANSFER_UNKNOWN" }),
+      makeRequest({ id: "1", amount: 100, status: "FINANCE_APPROVED" }),
+      makeRequest({ id: "2", amount: 200, status: "FINANCE_APPROVED" }),
+      makeRequest({ id: "3", amount: 300, status: "FORWARDED_TO_FINANCE" }),
+      makeRequest({ id: "4", amount: 400, status: "SUPERVISOR_REJECTED" }),
       makeRequest({ id: "5", amount: 500, status: "FINANCE_REJECTED" }),
+      makeRequest({ id: "6", amount: 600, status: "SUBMITTED" }),
     ]);
 
     const etb = result.currencies[0];
 
     expect(etb).toMatchObject({
-      requestCount: 5,
-      totalRequestedAmount: 1500,
-      paidAmount: 300,
+      requestCount: 6,
+      totalRequestedAmount: 2100,
+      approvedAmount: 300,
       statusCounts: {
-        PAID: 2,
-        TRANSFER_PROCESSING: 1,
-        TRANSFER_UNKNOWN: 1,
+        SUBMITTED: 1,
+        SUPERVISOR_REJECTED: 1,
+        FORWARDED_TO_FINANCE: 1,
+        FINANCE_APPROVED: 2,
         FINANCE_REJECTED: 1,
       },
     });
