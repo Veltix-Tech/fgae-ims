@@ -159,3 +159,8 @@ it("should keep HR Officer read-only", () => {
   ).toBe(false);
 });
 });
+it("should allow Area Manager to assign roles", () => {
+  expect(
+    roleHasPermission("AREA_MANAGER", PERMISSIONS.ROLE_ASSIGN),
+  ).toBe(true);
+});

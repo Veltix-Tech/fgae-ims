@@ -64,3 +64,31 @@ export const createStaffSchema = z.object({
 });
 
 export type CreateStaffInput = z.infer<typeof createStaffSchema>;
+
+export const assignStaffRoleSchema = z.object({
+  targetUserId: z.string().uuid("Invalid target user ID"),
+
+  roleCode: z.enum([
+    "SUPER_ADMIN",
+    "AREA_MANAGER",
+    "PROJECT_MANAGER",
+    "BRANCH_MANAGER",
+    "VOLUNTEER_MANAGER",
+    "FIELD_SUPERVISOR",
+    "HR_OFFICER",
+    "FINANCE_OFFICER",
+    "VOLUNTEER",
+  ]),
+
+  scope: z.object({
+    organizationId: z.string().uuid("Invalid organization ID"),
+    areaId: z.string().uuid("Invalid area ID").optional(),
+    branchId: z.string().uuid("Invalid branch ID").optional(),
+  }),
+
+  reason: z.string().trim().max(500).optional(),
+});
+
+export type AssignStaffRoleInput = z.infer<
+  typeof assignStaffRoleSchema
+>;

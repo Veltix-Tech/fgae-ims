@@ -1,15 +1,21 @@
 
+
 import type { Request, Response, NextFunction } from "express";
+
 import { createStaffAccountWithInvitation } from "./staffInvitation.service.js";
 import { activateAccount } from "./activation.service.js";
 import { resendActivationInvitation } from "./resendActivation.service.js";
 import { getCurrentUser } from "./currentUser.service.js";
+import { assignUserRole } from "./roleManagement.service.js";
+
 import { AppError } from "../../utils/AppError.js";
-import { loginWithDatabase,
-         refreshLoginSession,
-         logoutUser,
-         logoutAllUserSessions,
- } from "./auth.service.js";
+
+import {
+  loginWithDatabase,
+  refreshLoginSession,
+  logoutUser,
+  logoutAllUserSessions,
+} from "./auth.service.js";
 
 import {
   refreshCookieOptions,
@@ -19,7 +25,7 @@ import {
 export const login = async (
   req: Request,
   res: Response,
-  next: NextFunction
+  next: NextFunction,
 ): Promise<void> => {
   try {
     const result = await loginWithDatabase(
@@ -28,7 +34,7 @@ export const login = async (
       {
         ipAddress: req.ip,
         userAgent: req.get("user-agent") ?? undefined,
-      }
+      },
     );
 
     // Keep the refresh token in an HTTP-only cookie.
@@ -58,11 +64,10 @@ export const login = async (
   }
 };
 
-
 export const refresh = async (
   req: Request,
   res: Response,
-  next: NextFunction
+  next: NextFunction,
 ): Promise<void> => {
   try {
     const currentToken = req.cookies?.refreshToken;
@@ -93,6 +98,7 @@ export const refresh = async (
   } catch (error) {
     if (error instanceof Error && error.message === "Invalid refresh token") {
       res.clearCookie("refreshToken", clearRefreshCookieOptions);
+
       res.status(401).json({
         status: "error",
         message: "Invalid or expired refresh token",
@@ -107,7 +113,7 @@ export const refresh = async (
 export const logout = async (
   req: Request,
   res: Response,
-  next: NextFunction
+  next: NextFunction,
 ): Promise<void> => {
   try {
     const currentToken = req.cookies?.refreshToken;
@@ -199,7 +205,7 @@ export const createStaff = async (
 export const activate = async (
   req: Request,
   res: Response,
-  next: NextFunction
+  next: NextFunction,
 ) => {
   try {
     const { activationToken, password } = req.body;
@@ -217,7 +223,7 @@ export const activate = async (
 export const resendActivation = async (
   req: Request,
   res: Response,
-  next: NextFunction
+  next: NextFunction,
 ) => {
   try {
     const { email } = req.body;
@@ -232,7 +238,6 @@ export const resendActivation = async (
     next(error);
   }
 };
-
 
 export const getMe = async (
   req: Request,
@@ -253,5 +258,43 @@ export const getMe = async (
     });
   } catch (error) {
     return next(error);
+  }
+};
+
+export const assignStaffRole = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> => {
+  try {
+    const actorId = req.auth?.userId;
+
+    if (!actorId) {
+      throw new AppError("Authentication required", 401);
+    }
+
+    const { targetUserId, roleCode, scope, reason } = req.body;
+
+    const result = await assignUserRole({
+      actorId,
+      targetUserId,
+      roleCode,
+      scope,
+      reason,
+     metadata: {
+  ...(req.ip ? { ipAddress: req.ip } : {}),
+  ...(req.get("user-agent")
+    ? { userAgent: req.get("user-agent")! }
+    : {}),
+},
+    });
+
+    res.status(200).json({
+      status: "success",
+      message: "Staff role assigned successfully",
+      data: result,
+    });
+  } catch (error) {
+    next(error);
   }
 };

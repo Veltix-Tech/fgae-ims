@@ -79,14 +79,14 @@ async function main() {
     );
 
     await prisma.$transaction([
-      prisma.rolePermission.deleteMany({
-        where: {
-          roleId: role.id,
-          permissionId: {
-            notIn: expectedPermissionIds,
-          },
-        },
-      }),
+      
+      prisma.rolePermission.createMany({
+  data: expectedPermissionIds.map((permissionId) => ({
+    roleId: role.id,
+    permissionId,
+  })),
+  skipDuplicates: true,
+}),
 
       prisma.rolePermission.createMany({
         data: expectedPermissionIds.map((permissionId) => ({

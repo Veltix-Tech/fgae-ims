@@ -12,6 +12,7 @@ import { corsOptions } from "./config/cors.js";
 import prisma from "./config/db.js";
 import authRoutes from "./modules/auth/auth.routes.js";
 import branchesRoutes from "./modules/branches/branches.routes.js";
+import areasRoutes from "./modules/areas/areas.routes.js";
 import errorHandler from "./middleware/errorHandler.js";
 
 import helmet from "helmet";
@@ -50,6 +51,7 @@ app.use("/hr", hrRoutes);
 
 // Organization and Branch routes
 app.use("/", branchesRoutes);
+app.use("/areas", areasRoutes);
 
 // Health check
 app.get(
@@ -72,3 +74,4 @@ app.get(
 app.use(errorHandler);
 
 export default app;
+
