@@ -20,9 +20,7 @@ const router = Router();
 
 router.use(authenticate);
 
-router.use(
-  authorize(PERMISSIONS.HR_READ, permissionChecker),
-);
+router.use(authorize(PERMISSIONS.HR_READ, permissionChecker));
 
 router.get("/dashboard", getDashboard);
 router.get("/staff", getStaff);

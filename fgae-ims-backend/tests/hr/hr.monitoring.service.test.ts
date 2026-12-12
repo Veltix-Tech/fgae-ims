@@ -45,12 +45,7 @@ describe("HR application and project monitoring", () => {
     db.volunteerApplication.count.mockResolvedValue(3);
     db.volunteerApplication.findMany.mockResolvedValue([] as never);
 
-    const result = await getHrApplications(
-      "user-1",
-      1,
-      20,
-      undefined,
-    );
+    const result = await getHrApplications("user-1", 1, 20, undefined);
 
     expect(result.pagination.total).toBe(3);
     expect(db.volunteerApplication.findMany).toHaveBeenCalled();
@@ -60,12 +55,7 @@ describe("HR application and project monitoring", () => {
     db.project.count.mockResolvedValue(2);
     db.project.findMany.mockResolvedValue([] as never);
 
-    const result = await getHrProjects(
-      "user-1",
-      1,
-      20,
-      undefined,
-    );
+    const result = await getHrProjects("user-1", 1, 20, undefined);
 
     expect(result.pagination.total).toBe(2);
     expect(db.project.findMany).toHaveBeenCalled();

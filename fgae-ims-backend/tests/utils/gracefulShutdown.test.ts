@@ -17,10 +17,7 @@ describe("gracefulShutdown", () => {
       calls.push("database");
     });
 
-    await gracefulShutdown(
-      server as never,
-      disconnectDatabase,
-    );
+    await gracefulShutdown(server as never, disconnectDatabase);
 
     expect(calls).toEqual(["server", "database"]);
     expect(server.close).toHaveBeenCalledOnce();

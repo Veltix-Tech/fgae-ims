@@ -1,4 +1,3 @@
-
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
@@ -9,9 +8,7 @@ vi.mock("../../src/modules/auth/changePassword.service.js", () => ({
   changePassword: mocks.changePassword,
 }));
 
-import {
-  changePassword as changePasswordController,
-} from "../../src/modules/auth/changePassword.controller.js";
+import { changePassword as changePasswordController } from "../../src/modules/auth/changePassword.controller.js";
 
 const createResponse = () => {
   const res: any = {

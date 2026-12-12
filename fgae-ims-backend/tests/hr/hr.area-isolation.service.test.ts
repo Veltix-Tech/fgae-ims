@@ -1,4 +1,3 @@
-
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 vi.mock("../../src/config/db.js", () => ({
@@ -185,9 +184,11 @@ describe("HR area isolation", () => {
     expect(db.allowanceRequest.groupBy).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({
-          project: {
-            is: {
-              areaId: { in: [areaId] },
+          volunteer: {
+            assignments: {
+              some: {
+                project: { is: { areaId: { in: ["area-1"] } } },
+              },
             },
           },
         }),
@@ -199,9 +200,9 @@ describe("HR area isolation", () => {
         where: expect.objectContaining({
           allowanceRequest: {
             is: {
-              project: {
-                is: {
-                  areaId: { in: [areaId] },
+              volunteer: {
+                assignments: {
+                  some: { project: { is: { areaId: { in: ["area-1"] } } } },
                 },
               },
             },

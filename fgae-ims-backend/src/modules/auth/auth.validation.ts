@@ -1,44 +1,63 @@
 import { z } from "zod";
 
 export const loginSchema = z.object({
-  email: z.string()
+  email: z
+    .string()
     .trim()
     .email("Please provide a valid email address")
     .max(254),
 
-  password: z.string()
+  password: z
+    .string()
     .min(1, "Password is required")
     .max(128, "Password is too long"),
 });
 
-export const activateSchema = z.object({
-  activationToken: z.string()
-    .min(1, "Activation token is required"),
+export const activateSchema = z
+  .object({
+    activationToken: z.string().min(1, "Activation token is required"),
 
-  password: z.string()
-    .min(12, "Password must contain at least 12 characters")
-    .max(128, "Password is too long"),
-});
+    password: z
+      .string()
+      .min(12, "Password must contain at least 12 characters")
+      .max(128, "Password is too long"),
 
+    passwordConfirmation: z
+      .string()
+      .min(1, "Password confirmation is required")
+      .max(128, "Password confirmation is too long")
+      .optional(),
+  })
+  .refine(
+    (value) =>
+      value.passwordConfirmation === undefined ||
+      value.password === value.passwordConfirmation,
+    {
+      message: "Password confirmation does not match",
+      path: ["passwordConfirmation"],
+    },
+  );
 
 export const resendActivationSchema = z.object({
-  email: z.string()
+  email: z
+    .string()
     .trim()
     .email("Please provide a valid email address")
     .max(254)
     .transform((email) => email.toLowerCase()),
 });
 
-export type ResendActivationInput = z.infer<
-  typeof resendActivationSchema
->;
+export type ResendActivationInput = z.infer<typeof resendActivationSchema>;
 
 export type LoginInput = z.infer<typeof loginSchema>;
 export type ActivateInput = z.infer<typeof activateSchema>;
 
-
 export const createStaffSchema = z.object({
-  email: z.string().trim().email("Please provide a valid email address").max(254),
+  email: z
+    .string()
+    .trim()
+    .email("Please provide a valid email address")
+    .max(254),
 
   phone: z.string().trim().min(1).max(30).optional(),
 

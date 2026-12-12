@@ -1,4 +1,3 @@
-
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 vi.mock("../../src/config/db.js", () => ({
@@ -7,9 +6,9 @@ vi.mock("../../src/config/db.js", () => ({
       groupBy: vi.fn(),
     },
     allowanceDisbursement: {
-  groupBy: vi.fn(),
-  findMany: vi.fn(),
-},
+      groupBy: vi.fn(),
+      findMany: vi.fn(),
+    },
     auditLog: {
       count: vi.fn(),
       findMany: vi.fn(),
@@ -79,12 +78,7 @@ describe("HR financial overview and audit logs", () => {
   it("returns paginated audit logs", async () => {
     db.auditLog.count.mockResolvedValue(25);
 
-    const result = await getHrAuditLogs(
-      "user-1",
-      2,
-      10,
-      undefined,
-    );
+    const result = await getHrAuditLogs("user-1", 2, 10, undefined);
 
     expect(result.pagination).toEqual({
       page: 2,
@@ -105,13 +99,13 @@ describe("HR financial overview and audit logs", () => {
   it("rejects users without access context", async () => {
     access.mockResolvedValue(null);
 
-    await expect(
-      getHrFinanceOverview("user-1"),
-    ).rejects.toMatchObject({ statusCode: 403 });
+    await expect(getHrFinanceOverview("user-1")).rejects.toMatchObject({
+      statusCode: 403,
+    });
 
-    await expect(
-      getHrAuditLogs("user-1"),
-    ).rejects.toMatchObject({ statusCode: 403 });
+    await expect(getHrAuditLogs("user-1")).rejects.toMatchObject({
+      statusCode: 403,
+    });
   });
 
   it("rejects users without an assigned area", async () => {
@@ -120,18 +114,18 @@ describe("HR financial overview and audit logs", () => {
       areaIds: [],
     });
 
-    await expect(
-      getHrFinanceOverview("user-1"),
-    ).rejects.toMatchObject({ statusCode: 403 });
+    await expect(getHrFinanceOverview("user-1")).rejects.toMatchObject({
+      statusCode: 403,
+    });
 
-    await expect(
-      getHrAuditLogs("user-1"),
-    ).rejects.toMatchObject({ statusCode: 403 });
+    await expect(getHrAuditLogs("user-1")).rejects.toMatchObject({
+      statusCode: 403,
+    });
   });
 
   it("rejects invalid audit pagination", async () => {
-    await expect(
-      getHrAuditLogs("user-1", 1, 101),
-    ).rejects.toMatchObject({ statusCode: 400 });
+    await expect(getHrAuditLogs("user-1", 1, 101)).rejects.toMatchObject({
+      statusCode: 400,
+    });
   });
 });

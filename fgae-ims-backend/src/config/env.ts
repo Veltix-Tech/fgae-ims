@@ -1,5 +1,5 @@
-
 type Environment = Record<string, string | undefined>;
+import { getTelebirrPaymentTimeoutMinutes } from "./telebirr.config.js";
 
 const isValidPort = (value: string): boolean => {
   const port = Number(value);
@@ -15,9 +15,7 @@ const isValidUrl = (value: string): boolean => {
   }
 };
 
-export const validateEnvironment = (
-  env: Environment = process.env,
-): void => {
+export const validateEnvironment = (env: Environment = process.env): void => {
   const errors: string[] = [];
 
   const nodeEnv = env.NODE_ENV || "development";
@@ -76,11 +74,7 @@ export const validateEnvironment = (
     errors.push("COOKIE_SECURE must be true or false.");
   }
 
-  if (
-    sameSite === "none" &&
-    !isProduction &&
-    env.COOKIE_SECURE !== "true"
-  ) {
+  if (sameSite === "none" && !isProduction && env.COOKIE_SECURE !== "true") {
     errors.push("COOKIE_SECURE must be true when COOKIE_SAME_SITE is none.");
   }
 
@@ -94,6 +88,18 @@ export const validateEnvironment = (
   }
 
   // Email configuration
+  const activationExpiryHours = env.ACCOUNT_ACTIVATION_EXPIRY_HOURS?.trim();
+
+  if (activationExpiryHours) {
+    const hours = Number(activationExpiryHours);
+
+    if (!Number.isInteger(hours) || hours < 1 || hours > 168) {
+      errors.push(
+        "ACCOUNT_ACTIVATION_EXPIRY_HOURS must be an integer between 1 and 168.",
+      );
+    }
+  }
+
   const emailVariables = [
     "SMTP_HOST",
     "SMTP_USER",
@@ -122,13 +128,26 @@ export const validateEnvironment = (
     errors.push("SMTP_SECURE must be true or false.");
   }
 
+  if (
+    env.TELEBIRR_ENABLED !== undefined &&
+    !["true", "false"].includes(env.TELEBIRR_ENABLED.toLowerCase())
+  ) {
+    errors.push("TELEBIRR_ENABLED must be true or false.");
+  }
+
+  try {
+    getTelebirrPaymentTimeoutMinutes(env);
+  } catch {
+    errors.push(
+      "TELEBIRR_PAYMENT_TIMEOUT_MINUTES must be an integer between 1 and 120.",
+    );
+  }
+
   if (env.APP_BASE_URL?.trim() && !isValidUrl(env.APP_BASE_URL)) {
     errors.push("APP_BASE_URL must be a valid HTTP or HTTPS URL.");
   }
 
   if (errors.length > 0) {
-    throw new Error(
-      `Environment validation failed:\n- ${errors.join("\n- ")}`,
-    );
+    throw new Error(`Environment validation failed:\n- ${errors.join("\n- ")}`);
   }
 };

@@ -1,4 +1,3 @@
-
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
@@ -9,9 +8,7 @@ vi.mock("../../src/modules/auth/resendActivation.service.js", () => ({
   resendActivationInvitation: mocks.resendActivationInvitation,
 }));
 
-import {
-  resendActivation,
-} from "../../src/modules/auth/auth.controller.js";
+import { resendActivation } from "../../src/modules/auth/auth.controller.js";
 
 describe("Resend activation controller", () => {
   const createMocks = () => {

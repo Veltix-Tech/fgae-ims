@@ -101,8 +101,8 @@ BEGIN
     VALUES (vol, p_vol, app, dept, 'ZZ-VOL-0001', now());
   INSERT INTO volunteer_assignments (id, "volunteerId", "projectId", "branchId", "supervisorId", "startDate", "updatedAt")
     VALUES (asg, vol, proj, branch, u_sup, '2026-11-01', now());
-  INSERT INTO allowance_requests (id, "volunteerId", "projectId", "budgetAllocationId", "requestedById", amount, "updatedAt")
-    VALUES (areq, vol, proj, budget, u_req, 500, now());
+  INSERT INTO allowance_requests (id, "volunteerId", "requestedById", amount, reason, "updatedAt")
+    VALUES (areq, vol, u_req, 500, 'ZZ test', now());
   INSERT INTO allowance_disbursements (id, "allowanceRequestId", method, amount, "recipientPhone", "idempotencyKey")
     VALUES (disb, areq, 'TELEBIRR_BULK', 500, '+251911223344', 'zz-idem-1');
 
@@ -170,7 +170,7 @@ BEGIN
   -- 2. Money and dates must make sense
   -- ------------------------------------------------------------------
   results := results || pg_temp.expect('allowance request: amount 0 is rejected', format(
-    'INSERT INTO allowance_requests (id, "volunteerId", "projectId", "budgetAllocationId", "requestedById", amount, "updatedAt") VALUES (gen_random_uuid(), %L, %L, %L, %L, 0, now())', vol, proj, budget, u_req), '23514');
+    'INSERT INTO allowance_requests (id, "volunteerId", "requestedById", amount, reason, "updatedAt") VALUES (gen_random_uuid(), %L, %L, 0, %L, now())', vol, u_req, 'ZZ'), '23514');
   results := results || pg_temp.expect('budget line: negative amount is rejected', format(
     'INSERT INTO project_budget_allocations (id, "projectId", "budgetCode", amount, "updatedAt") VALUES (gen_random_uuid(), %L, %L, -5, now())', proj, 'ZZ-NEG'), '23514');
   results := results || pg_temp.expect('payment: amount 0 is rejected', format(
@@ -211,6 +211,26 @@ BEGIN
     'DELETE FROM allowance_disbursements WHERE id = %L', disb), 'P0001');
   results := results || pg_temp.expect('ledger: truncating the table is blocked',
     'TRUNCATE allowance_disbursements', 'P0001');
+
+    -- ------------------------------------------------------------------
+  -- 4b. Allowance lifecycle and review history
+  -- ------------------------------------------------------------------
+  results := results || pg_temp.expect('allowance status: SUBMITTED cannot jump to PAID', format(
+    'UPDATE allowance_requests SET status = %L WHERE id = %L', 'PAID', areq), 'P0001');
+  results := results || pg_temp.expect('allowance status: SUBMITTED can be forwarded to Finance', format(
+    'UPDATE allowance_requests SET status = %L WHERE id = %L', 'FORWARDED_TO_FINANCE', areq), 'ok');
+  results := results || pg_temp.expect('allowance status: a forwarded request cannot go back to SUBMITTED', format(
+    'UPDATE allowance_requests SET status = %L WHERE id = %L', 'SUBMITTED', areq), 'P0001');
+  results := results || pg_temp.expect('review: a rejection without a reason is rejected', format(
+    'INSERT INTO allowance_reviews (id, "allowanceRequestId", "reviewerId", stage, action) VALUES (gen_random_uuid(), %L, %L, %L, %L)', areq, u_req, 'FIELD_SUPERVISOR', 'REJECTED'), '23514');
+  results := results || pg_temp.expect('review: a forward decision is accepted', format(
+    'INSERT INTO allowance_reviews (id, "allowanceRequestId", "reviewerId", stage, action) VALUES (gen_random_uuid(), %L, %L, %L, %L)', areq, u_req, 'FIELD_SUPERVISOR', 'FORWARDED'), 'ok');
+  results := results || pg_temp.expect('review: history cannot be edited', format(
+    'UPDATE allowance_reviews SET reason = %L WHERE "allowanceRequestId" = %L', 'changed', areq), 'P0001');
+  results := results || pg_temp.expect('review: history cannot be deleted', format(
+    'DELETE FROM allowance_reviews WHERE "allowanceRequestId" = %L', areq), 'P0001');
+  results := results || pg_temp.expect('payout: a second active payout for the same request is rejected', format(
+    'INSERT INTO allowance_disbursements (id, "allowanceRequestId", method, amount, "recipientPhone", "idempotencyKey") VALUES (gen_random_uuid(), %L, %L, 500, %L, %L)', areq, 'TELEBIRR_BULK', '+251911223344', 'zz-idem-second'), '23505');
 
   -- ------------------------------------------------------------------
   -- 5. Roles: one active role per user (leader's rule)

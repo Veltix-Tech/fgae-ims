@@ -1,4 +1,3 @@
-
 import prisma from "../../config/db.js";
 
 import {
@@ -7,10 +6,7 @@ import {
   type UserAccessContext,
 } from "./accessPolicy.js";
 
-import {
-  PERMISSION_CATALOG,
-  type Permission,
-} from "./permissions.js";
+import { PERMISSION_CATALOG, type Permission } from "./permissions.js";
 
 import type { PermissionChecker } from "../../middleware/authorize.js";
 import type { ScopeChecker } from "../../middleware/authorizeScope.js";
@@ -121,8 +117,9 @@ export const loadBranchArea = async (
  * Creates a permission checker for authorization middleware.
  */
 export const createPermissionChecker = (
-  loadContext: (userId: string) => Promise<UserAccessContext | null> =
-    loadAccessContext,
+  loadContext: (
+    userId: string,
+  ) => Promise<UserAccessContext | null> = loadAccessContext,
 ): PermissionChecker => {
   return async (userId, permission) => {
     const context = await loadContext(userId);
@@ -139,10 +136,10 @@ export const createPermissionChecker = (
  * Creates an organizational scope checker.
  */
 export const createScopeChecker = (
-  loadContext: (userId: string) => Promise<UserAccessContext | null> =
-    loadAccessContext,
-  getBranchArea: (branchId: string) => Promise<string | null> =
-    loadBranchArea,
+  loadContext: (
+    userId: string,
+  ) => Promise<UserAccessContext | null> = loadAccessContext,
+  getBranchArea: (branchId: string) => Promise<string | null> = loadBranchArea,
 ): ScopeChecker => {
   return async (userId, resourceId, resourceType) => {
     const context = await loadContext(userId);
@@ -161,12 +158,7 @@ export const createScopeChecker = (
       return false;
     }
 
-    return hasScopeAccess(
-      context,
-      "BRANCH",
-      resourceId,
-      areaId,
-    );
+    return hasScopeAccess(context, "BRANCH", resourceId, areaId);
   };
 };
 

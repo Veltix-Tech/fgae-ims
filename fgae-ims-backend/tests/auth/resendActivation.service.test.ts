@@ -1,4 +1,3 @@
-
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
@@ -16,17 +15,14 @@ vi.mock("../../src/config/db.js", () => ({
 }));
 
 vi.mock("../../src/modules/auth/activation.service.js", () => ({
-  createAccountActivationInvitation:
-    mocks.createAccountActivationInvitation,
+  createAccountActivationInvitation: mocks.createAccountActivationInvitation,
 }));
 
 vi.mock("../../src/modules/auth/email.service.js", () => ({
   sendAccountActivationEmail: mocks.sendAccountActivationEmail,
 }));
 
-import {
-  resendActivationInvitation,
-} from "../../src/modules/auth/resendActivation.service.js";
+import { resendActivationInvitation } from "../../src/modules/auth/resendActivation.service.js";
 
 describe("Resend activation invitation", () => {
   const invitation = {
@@ -44,9 +40,7 @@ describe("Resend activation invitation", () => {
       status: "PENDING",
     });
 
-    mocks.createAccountActivationInvitation.mockResolvedValue(
-      invitation,
-    );
+    mocks.createAccountActivationInvitation.mockResolvedValue(invitation);
 
     mocks.sendAccountActivationEmail.mockResolvedValue({
       sent: true,
@@ -61,9 +55,9 @@ describe("Resend activation invitation", () => {
       select: { id: true, status: true },
     });
 
-    expect(
-      mocks.createAccountActivationInvitation,
-    ).toHaveBeenCalledWith("user-123");
+    expect(mocks.createAccountActivationInvitation).toHaveBeenCalledWith(
+      "user-123",
+    );
 
     expect(mocks.sendAccountActivationEmail).toHaveBeenCalledWith({
       email: invitation.email,
@@ -87,9 +81,7 @@ describe("Resend activation invitation", () => {
 
     await resendActivationInvitation("unknown@example.com");
 
-    expect(
-      mocks.createAccountActivationInvitation,
-    ).not.toHaveBeenCalled();
+    expect(mocks.createAccountActivationInvitation).not.toHaveBeenCalled();
 
     expect(mocks.sendAccountActivationEmail).not.toHaveBeenCalled();
   });
@@ -102,9 +94,7 @@ describe("Resend activation invitation", () => {
 
     await resendActivationInvitation("staff@example.com");
 
-    expect(
-      mocks.createAccountActivationInvitation,
-    ).not.toHaveBeenCalled();
+    expect(mocks.createAccountActivationInvitation).not.toHaveBeenCalled();
 
     expect(mocks.sendAccountActivationEmail).not.toHaveBeenCalled();
   });
@@ -118,15 +108,13 @@ describe("Resend activation invitation", () => {
       resendActivationInvitation("staff@example.com"),
     ).resolves.toBeUndefined();
 
-    expect(
-      mocks.createAccountActivationInvitation,
-    ).toHaveBeenCalledWith("user-123");
+    expect(mocks.createAccountActivationInvitation).toHaveBeenCalledWith(
+      "user-123",
+    );
   });
 
   it("forwards database errors", async () => {
-    mocks.findUnique.mockRejectedValue(
-      new Error("Database unavailable"),
-    );
+    mocks.findUnique.mockRejectedValue(new Error("Database unavailable"));
 
     await expect(
       resendActivationInvitation("staff@example.com"),

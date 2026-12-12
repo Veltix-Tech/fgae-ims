@@ -1,4 +1,3 @@
-
 import { ActivationPurpose, Prisma } from "@prisma/client";
 import prisma from "../../config/db.js";
 import { AppError } from "../../utils/AppError.js";
@@ -74,10 +73,7 @@ export const createPasswordResetRequest = async (email: string) => {
   );
 };
 
-export const resetPassword = async (
-  token: string,
-  newPassword: string,
-) => {
+export const resetPassword = async (token: string, newPassword: string) => {
   if (!token || !newPassword) {
     throw new AppError("Token and password are required", 400);
   }
@@ -88,28 +84,27 @@ export const resetPassword = async (
 
   return prisma.$transaction(
     async (tx) => {
-      const resetToken =
-        await tx.accountActivationToken.findFirst({
-          where: {
-            tokenHash,
-            purpose: ActivationPurpose.PASSWORD_RESET,
-            usedAt: null,
-            expiresAt: { gt: now },
-          },
-          select: {
-            id: true,
-            userId: true,
-            user: {
-              select: {
-                id: true,
-                status: true,
-                credential: {
-                  select: { id: true },
-                },
+      const resetToken = await tx.accountActivationToken.findFirst({
+        where: {
+          tokenHash,
+          purpose: ActivationPurpose.PASSWORD_RESET,
+          usedAt: null,
+          expiresAt: { gt: now },
+        },
+        select: {
+          id: true,
+          userId: true,
+          user: {
+            select: {
+              id: true,
+              status: true,
+              credential: {
+                select: { id: true },
               },
             },
           },
-        });
+        },
+      });
 
       if (
         !resetToken ||

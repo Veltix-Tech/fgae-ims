@@ -29,16 +29,12 @@ describe("Organizational scope middleware", () => {
     const middleware = authorizeScope(
       "BRANCH",
       (req) => req.params.branchId,
-      checkScope
+      checkScope,
     );
 
     await middleware(req, res, next);
 
-    expect(checkScope).toHaveBeenCalledWith(
-      "user-123",
-      "branch-A",
-      "BRANCH"
-    );
+    expect(checkScope).toHaveBeenCalledWith("user-123", "branch-A", "BRANCH");
 
     expect(next).toHaveBeenCalledWith();
   });
@@ -49,7 +45,7 @@ describe("Organizational scope middleware", () => {
     const middleware = authorizeScope(
       "BRANCH",
       (req) => req.params.branchId,
-      checkScope
+      checkScope,
     );
 
     await middleware(req, res, next);
@@ -57,7 +53,7 @@ describe("Organizational scope middleware", () => {
     expect(next).toHaveBeenCalledWith(
       expect.objectContaining({
         statusCode: 403,
-      })
+      }),
     );
   });
 
@@ -69,7 +65,7 @@ describe("Organizational scope middleware", () => {
     const middleware = authorizeScope(
       "BRANCH",
       (req) => req.params.branchId,
-      checkScope
+      checkScope,
     );
 
     await middleware(req, res, next);
@@ -77,7 +73,7 @@ describe("Organizational scope middleware", () => {
     expect(next).toHaveBeenCalledWith(
       expect.objectContaining({
         statusCode: 401,
-      })
+      }),
     );
 
     expect(checkScope).not.toHaveBeenCalled();
@@ -91,7 +87,7 @@ describe("Organizational scope middleware", () => {
     const middleware = authorizeScope(
       "BRANCH",
       (req) => req.params.branchId,
-      checkScope
+      checkScope,
     );
 
     await middleware(req, res, next);
@@ -99,7 +95,7 @@ describe("Organizational scope middleware", () => {
     expect(next).toHaveBeenCalledWith(
       expect.objectContaining({
         statusCode: 400,
-      })
+      }),
     );
 
     expect(checkScope).not.toHaveBeenCalled();
@@ -113,7 +109,7 @@ describe("Organizational scope middleware", () => {
     const middleware = authorizeScope(
       "BRANCH",
       (req) => req.params.branchId,
-      checkScope
+      checkScope,
     );
 
     await middleware(req, res, next);

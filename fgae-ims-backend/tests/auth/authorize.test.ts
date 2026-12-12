@@ -25,14 +25,14 @@ describe("Authorization middleware", () => {
 
     const middleware = authorize(
       PERMISSIONS.VOLUNTEER_APPROVE,
-      checkPermission
+      checkPermission,
     );
 
     await middleware(req, res, next);
 
     expect(checkPermission).toHaveBeenCalledWith(
       "user-123",
-      PERMISSIONS.VOLUNTEER_APPROVE
+      PERMISSIONS.VOLUNTEER_APPROVE,
     );
     expect(next).toHaveBeenCalledWith();
   });
@@ -42,7 +42,7 @@ describe("Authorization middleware", () => {
 
     const middleware = authorize(
       PERMISSIONS.VOLUNTEER_APPROVE,
-      checkPermission
+      checkPermission,
     );
 
     await middleware(req, res, next);
@@ -51,7 +51,7 @@ describe("Authorization middleware", () => {
       expect.objectContaining({
         statusCode: 403,
         message: "You do not have permission to perform this action",
-      })
+      }),
     );
   });
 
@@ -62,7 +62,7 @@ describe("Authorization middleware", () => {
 
     const middleware = authorize(
       PERMISSIONS.VOLUNTEER_APPROVE,
-      checkPermission
+      checkPermission,
     );
 
     await middleware(req, res, next);
@@ -70,7 +70,7 @@ describe("Authorization middleware", () => {
     expect(next).toHaveBeenCalledWith(
       expect.objectContaining({
         statusCode: 401,
-      })
+      }),
     );
 
     expect(checkPermission).not.toHaveBeenCalled();
@@ -83,7 +83,7 @@ describe("Authorization middleware", () => {
 
     const middleware = authorize(
       PERMISSIONS.VOLUNTEER_APPROVE,
-      checkPermission
+      checkPermission,
     );
 
     await middleware(req, res, next);

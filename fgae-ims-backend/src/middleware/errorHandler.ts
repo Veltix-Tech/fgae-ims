@@ -1,14 +1,8 @@
-
 import type { ErrorRequestHandler } from "express";
 import { Prisma } from "@prisma/client";
 import { AppError } from "../utils/AppError.js";
 
-const errorHandler: ErrorRequestHandler = (
-  err,
-  req,
-  res,
-  next
-) => {
+const errorHandler: ErrorRequestHandler = (err, req, res, next) => {
   // If the response has already started, pass the error onward.
   if (res.headersSent) {
     next(err);

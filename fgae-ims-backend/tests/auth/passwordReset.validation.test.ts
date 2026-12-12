@@ -1,4 +1,3 @@
-
 import { describe, expect, it } from "vitest";
 import {
   requestPasswordResetSchema,
@@ -25,9 +24,7 @@ describe("requestPasswordResetSchema", () => {
   });
 
   it("rejects a missing email", () => {
-    expect(
-      requestPasswordResetSchema.safeParse({}).success,
-    ).toBe(false);
+    expect(requestPasswordResetSchema.safeParse({}).success).toBe(false);
   });
 });
 

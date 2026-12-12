@@ -1,4 +1,3 @@
-
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
@@ -101,11 +100,10 @@ describe("Get current user", () => {
   it("rejects when the user does not exist", async () => {
     mocks.findUnique.mockResolvedValue(null);
 
-    await expect(getCurrentUser("missing-user"))
-      .rejects.toMatchObject({
-        statusCode: 404,
-        message: "User not found",
-      });
+    await expect(getCurrentUser("missing-user")).rejects.toMatchObject({
+      statusCode: 404,
+      message: "User not found",
+    });
 
     expect(mocks.loadAccessContext).not.toHaveBeenCalled();
   });
@@ -116,11 +114,10 @@ describe("Get current user", () => {
       status: "PENDING",
     });
 
-    await expect(getCurrentUser("user-123"))
-      .rejects.toMatchObject({
-        statusCode: 403,
-        message: "Account is not active",
-      });
+    await expect(getCurrentUser("user-123")).rejects.toMatchObject({
+      statusCode: 403,
+      message: "Account is not active",
+    });
 
     expect(mocks.loadAccessContext).not.toHaveBeenCalled();
   });
@@ -128,19 +125,17 @@ describe("Get current user", () => {
   it("rejects users without a valid active access context", async () => {
     mocks.loadAccessContext.mockResolvedValue(null);
 
-    await expect(getCurrentUser("user-123"))
-      .rejects.toMatchObject({
-        statusCode: 403,
-        message: "User access is unavailable",
-      });
+    await expect(getCurrentUser("user-123")).rejects.toMatchObject({
+      statusCode: 403,
+      message: "User access is unavailable",
+    });
   });
 
   it("forwards database errors", async () => {
-    mocks.findUnique.mockRejectedValue(
-      new Error("Database unavailable"),
-    );
+    mocks.findUnique.mockRejectedValue(new Error("Database unavailable"));
 
-    await expect(getCurrentUser("user-123"))
-      .rejects.toThrow("Database unavailable");
+    await expect(getCurrentUser("user-123")).rejects.toThrow(
+      "Database unavailable",
+    );
   });
 });
