@@ -1,11 +1,8 @@
-
 import { createStaffAccount } from "./accountManagement.service.js";
 import { createAccountActivationInvitation } from "./activation.service.js";
 import { sendAccountActivationEmail } from "./email.service.js";
 
-type CreateStaffInvitationInput = Parameters<
-  typeof createStaffAccount
->[0];
+type CreateStaffInvitationInput = Parameters<typeof createStaffAccount>[0];
 
 export const createStaffAccountWithInvitation = async (
   input: CreateStaffInvitationInput,
@@ -14,9 +11,7 @@ export const createStaffAccountWithInvitation = async (
   const account = await createStaffAccount(input);
 
   // 2. Generate and store a hashed activation token.
-  const invitation = await createAccountActivationInvitation(
-    account.user.id,
-  );
+  const invitation = await createAccountActivationInvitation(account.user.id);
 
   // 3. Send the email outside the database transactions.
   try {

@@ -1,7 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  resendActivationSchema,
-} from "../../src/modules/auth/auth.validation.js";
+import { resendActivationSchema } from "../../src/modules/auth/auth.validation.js";
 
 describe("Resend activation validation", () => {
   it("accepts a valid email", () => {

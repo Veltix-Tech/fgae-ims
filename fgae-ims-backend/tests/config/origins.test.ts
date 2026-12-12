@@ -8,45 +8,32 @@ describe("parseAllowedOrigins", () => {
   });
 
   it("parses one allowed origin", () => {
-    expect(
-      parseAllowedOrigins("http://localhost:5173"),
-    ).toEqual(["http://localhost:5173"]);
+    expect(parseAllowedOrigins("http://localhost:5173")).toEqual([
+      "http://localhost:5173",
+    ]);
   });
 
   it("supports multiple comma-separated origins", () => {
     expect(
-      parseAllowedOrigins(
-        "http://localhost:5173,https://example.com",
-      ),
-    ).toEqual([
-      "http://localhost:5173",
-      "https://example.com",
-    ]);
+      parseAllowedOrigins("http://localhost:5173,https://example.com"),
+    ).toEqual(["http://localhost:5173", "https://example.com"]);
   });
 
   it("removes duplicate origins", () => {
     expect(
-      parseAllowedOrigins(
-        "http://localhost:5173,http://localhost:5173",
-      ),
+      parseAllowedOrigins("http://localhost:5173,http://localhost:5173"),
     ).toEqual(["http://localhost:5173"]);
   });
 
   it("rejects origins containing paths", () => {
-    expect(() =>
-      parseAllowedOrigins("https://example.com/frontend"),
-    ).toThrow();
+    expect(() => parseAllowedOrigins("https://example.com/frontend")).toThrow();
   });
 
   it("rejects invalid origins", () => {
-    expect(() =>
-      parseAllowedOrigins("not-a-valid-origin"),
-    ).toThrow();
+    expect(() => parseAllowedOrigins("not-a-valid-origin")).toThrow();
   });
 
   it("rejects wildcard origins", () => {
-    expect(() =>
-      parseAllowedOrigins("*"),
-    ).toThrow();
+    expect(() => parseAllowedOrigins("*")).toThrow();
   });
 });

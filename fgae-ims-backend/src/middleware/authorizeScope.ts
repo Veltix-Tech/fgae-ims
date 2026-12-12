@@ -6,13 +6,13 @@ export type ScopeResourceType = "AREA" | "BRANCH";
 export type ScopeChecker = (
   userId: string,
   resourceId: string,
-  resourceType: ScopeResourceType
+  resourceType: ScopeResourceType,
 ) => Promise<boolean>;
 
 export const authorizeScope = (
   resourceType: ScopeResourceType,
   getResourceId: (req: Request) => string | undefined,
-  checkScope: ScopeChecker
+  checkScope: ScopeChecker,
 ): RequestHandler => {
   return async (req, res, next) => {
     const userId = req.auth?.userId;
@@ -28,18 +28,11 @@ export const authorizeScope = (
     }
 
     try {
-      const hasAccess = await checkScope(
-        userId,
-        resourceId,
-        resourceType
-      );
+      const hasAccess = await checkScope(userId, resourceId, resourceType);
 
       if (!hasAccess) {
         return next(
-          new AppError(
-            "You cannot access this organizational resource",
-            403
-          )
+          new AppError("You cannot access this organizational resource", 403),
         );
       }
 

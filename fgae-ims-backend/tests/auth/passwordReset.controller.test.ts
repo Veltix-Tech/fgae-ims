@@ -1,4 +1,3 @@
-
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
@@ -61,9 +60,7 @@ describe("password reset controllers", () => {
         "user@example.com",
       );
 
-      expect(mocks.sendPasswordResetEmail).toHaveBeenCalledWith(
-        resetRequest,
-      );
+      expect(mocks.sendPasswordResetEmail).toHaveBeenCalledWith(resetRequest);
 
       expect(res.status).toHaveBeenCalledWith(200);
       expect(res.json).toHaveBeenCalledWith({

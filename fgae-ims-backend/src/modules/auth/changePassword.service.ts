@@ -1,10 +1,6 @@
-
 import prisma from "../../config/db.js";
 import { AppError } from "../../utils/AppError.js";
-import {
-  hashPassword,
-  verifyPassword,
-} from "../../utils/password.js";
+import { hashPassword, verifyPassword } from "../../utils/password.js";
 
 export const changePassword = async (
   userId: string,

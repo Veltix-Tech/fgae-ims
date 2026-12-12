@@ -7,3 +7,5 @@ prisma/dev.db-journal
 
 .env.*
 !.env.example
+
+dist-prisma/

@@ -1,4 +1,3 @@
-
 import jwt from "jsonwebtoken";
 import { randomUUID } from "node:crypto";
 import "dotenv/config";
@@ -28,22 +27,16 @@ export const generateAccessToken = (
   userId: string,
   sessionId: string = randomUUID(),
 ): string => {
-  return jwt.sign(
-    { sid: sessionId },
-    getJwtSecret(),
-    {
-      algorithm: "HS256",
-      subject: userId,
-      expiresIn: ACCESS_TOKEN_EXPIRY,
-      issuer: JWT_ISSUER,
-      audience: JWT_AUDIENCE,
-    },
-  );
+  return jwt.sign({ sid: sessionId }, getJwtSecret(), {
+    algorithm: "HS256",
+    subject: userId,
+    expiresIn: ACCESS_TOKEN_EXPIRY,
+    issuer: JWT_ISSUER,
+    audience: JWT_AUDIENCE,
+  });
 };
 
-export const verifyAccessToken = (
-  token: string,
-): AccessTokenPayload => {
+export const verifyAccessToken = (token: string): AccessTokenPayload => {
   const decoded = jwt.verify(token, getJwtSecret(), {
     algorithms: ["HS256"],
     issuer: JWT_ISSUER,

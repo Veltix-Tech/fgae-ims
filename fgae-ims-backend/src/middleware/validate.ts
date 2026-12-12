@@ -1,14 +1,9 @@
-
 import type { Request, Response, NextFunction } from "express";
 import type { ZodType } from "zod";
 
 // Reusable middleware for validating request bodies.
 export const validate = (schema: ZodType) => {
-  return (
-    req: Request,
-    res: Response,
-    next: NextFunction,
-  ): void => {
+  return (req: Request, res: Response, next: NextFunction): void => {
     const result = schema.safeParse(req.body);
 
     if (!result.success) {

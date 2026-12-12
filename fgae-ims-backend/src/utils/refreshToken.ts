@@ -7,7 +7,5 @@ export const generateRefreshToken = (): string => {
 
 // Hash the refresh token before storing it in the database
 export const hashRefreshToken = (token: string): string => {
-  return createHash("sha256")
-    .update(token)
-    .digest("hex");
+  return createHash("sha256").update(token).digest("hex");
 };

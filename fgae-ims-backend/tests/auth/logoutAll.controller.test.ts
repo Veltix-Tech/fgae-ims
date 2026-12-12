@@ -1,4 +1,3 @@
-
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
@@ -7,7 +6,9 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("../../src/modules/auth/auth.service.js", async (importOriginal) => {
   const actual =
-    await importOriginal<typeof import("../../src/modules/auth/auth.service.js")>();
+    await importOriginal<
+      typeof import("../../src/modules/auth/auth.service.js")
+    >();
 
   return {
     ...actual,
@@ -49,11 +50,11 @@ describe("logoutAll controller", () => {
     expect(mocks.logoutAllUserSessions).toHaveBeenCalledWith("user-1");
 
     expect(res.clearCookie).toHaveBeenCalledWith("refreshToken", {
-  httpOnly: true,
-  secure: false,
-  sameSite: "lax",
-  path: "/auth",
-});
+      httpOnly: true,
+      secure: false,
+      sameSite: "lax",
+      path: "/auth",
+    });
 
     expect(res.status).toHaveBeenCalledWith(200);
 

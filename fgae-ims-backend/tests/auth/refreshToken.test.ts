@@ -30,8 +30,6 @@ describe("Refresh token utilities", () => {
   it("should produce the same hash for the same token", () => {
     const token = generateRefreshToken();
 
-    expect(hashRefreshToken(token)).toBe(
-      hashRefreshToken(token)
-    );
+    expect(hashRefreshToken(token)).toBe(hashRefreshToken(token));
   });
 });

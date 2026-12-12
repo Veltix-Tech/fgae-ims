@@ -1,5 +1,4 @@
-﻿
-import { PERMISSIONS, type Permission } from "./permissions.js";
+﻿import { PERMISSIONS, type Permission } from "./permissions.js";
 
 // Only these nine predefined roles exist in FGAE-IMS.
 export const ROLES = {
@@ -14,8 +13,7 @@ export const ROLES = {
   VOLUNTEER: "VOLUNTEER",
 } as const;
 
-export type BuiltInRole =
-  (typeof ROLES)[keyof typeof ROLES];
+export type BuiltInRole = (typeof ROLES)[keyof typeof ROLES];
 
 export type Role = BuiltInRole;
 
@@ -41,8 +39,6 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<
     PERMISSIONS.VOLUNTEER_READ,
 
     PERMISSIONS.FINANCE_READ,
-    PERMISSIONS.FINANCE_BUDGET_VIEW,
-    PERMISSIONS.FINANCE_BUDGET_MANAGE,
     PERMISSIONS.FINANCE_REPORT_VIEW,
 
     PERMISSIONS.REPORT_READ,
@@ -68,7 +64,6 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<
     PERMISSIONS.TASK_READ,
 
     PERMISSIONS.FINANCE_READ,
-    PERMISSIONS.FINANCE_BUDGET_VIEW,
     PERMISSIONS.FINANCE_REPORT_VIEW,
 
     PERMISSIONS.REPORT_READ,
@@ -95,22 +90,38 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<
   ],
 
   HR_OFFICER: [
+    // HR-specific oversight
     PERMISSIONS.HR_READ,
 
-    // Read-only financial access.
+    // Staff and organizational records
+    PERMISSIONS.USER_READ,
+    PERMISSIONS.AREA_READ,
+    PERMISSIONS.BRANCH_READ,
+
+    // Volunteer lifecycle and field operations
+    PERMISSIONS.VOLUNTEER_READ,
+    PERMISSIONS.PROJECT_READ,
+    PERMISSIONS.TASK_READ,
+
+    // Read-only financial oversight
     PERMISSIONS.FINANCE_READ,
-    PERMISSIONS.FINANCE_BUDGET_VIEW,
     PERMISSIONS.FINANCE_TRANSACTION_VIEW,
     PERMISSIONS.FINANCE_REPORT_VIEW,
+
+    // Reports and audit
+    PERMISSIONS.REPORT_READ,
+    PERMISSIONS.AUDIT_LOG_READ,
   ],
 
   FINANCE_OFFICER: [
     PERMISSIONS.FINANCE_READ,
-    PERMISSIONS.FINANCE_BUDGET_VIEW,
-    PERMISSIONS.FINANCE_BUDGET_MANAGE,
     PERMISSIONS.FINANCE_TRANSACTION_VIEW,
     PERMISSIONS.FINANCE_REPORT_VIEW,
     PERMISSIONS.FINANCE_PAYMENT_PROCESS,
+
+    PERMISSIONS.FINANCE_ALLOWANCE_REVIEW,
+    PERMISSIONS.FINANCE_ALLOWANCE_REJECT,
+    PERMISSIONS.FINANCE_ALLOWANCE_DISBURSE,
   ],
 
   VOLUNTEER: [
@@ -123,15 +134,14 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<
 // Check whether a predefined role has a permission.
 export const roleHasDefaultPermission = (
   role: BuiltInRole,
-  permission: Permission
+  permission: Permission,
 ): boolean => {
   return DEFAULT_ROLE_PERMISSIONS[role].includes(permission);
 };
 
 export const roleHasPermission = (
   role: Role,
-  permission: Permission
+  permission: Permission,
 ): boolean => {
   return roleHasDefaultPermission(role, permission);
 };
-

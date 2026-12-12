@@ -4,12 +4,12 @@ import { AppError } from "../utils/AppError.js";
 
 export type PermissionChecker = (
   userId: string,
-  permission: Permission
+  permission: Permission,
 ) => Promise<boolean>;
 
 export const authorize = (
   requiredPermission: Permission,
-  checkPermission: PermissionChecker
+  checkPermission: PermissionChecker,
 ): RequestHandler => {
   return async (req, res, next) => {
     const userId = req.auth?.userId;
@@ -19,17 +19,14 @@ export const authorize = (
     }
 
     try {
-      const hasPermission = await checkPermission(
-        userId,
-        requiredPermission
-      );
+      const hasPermission = await checkPermission(userId, requiredPermission);
 
       if (!hasPermission) {
         return next(
           new AppError(
             "You do not have permission to perform this action",
-            403
-          )
+            403,
+          ),
         );
       }
 

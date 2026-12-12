@@ -1,4 +1,3 @@
-
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
@@ -51,8 +50,7 @@ describe("activateAccount", () => {
     vi.clearAllMocks();
 
     mocks.transaction.mockImplementation(
-      async (callback: (client: typeof tx) => unknown) =>
-        callback(tx),
+      async (callback: (client: typeof tx) => unknown) => callback(tx),
     );
 
     mocks.hashPassword.mockResolvedValue("hashed-password");
@@ -83,9 +81,7 @@ describe("activateAccount", () => {
       "StrongPassword123!",
     );
 
-    expect(result.message).toBe(
-      "Account activated successfully",
-    );
+    expect(result.message).toBe("Account activated successfully");
 
     expect(result.user.status).toBe("ACTIVE");
 
@@ -112,13 +108,8 @@ describe("activateAccount", () => {
     mocks.tokenFindFirst.mockResolvedValue(null);
 
     await expect(
-      activateAccount(
-        "invalid-token",
-        "StrongPassword123!",
-      ),
-    ).rejects.toThrow(
-      "Invalid or expired activation invitation",
-    );
+      activateAccount("invalid-token", "StrongPassword123!"),
+    ).rejects.toThrow("Invalid or expired activation invitation");
 
     expect(mocks.userCredentialCreate).not.toHaveBeenCalled();
     expect(mocks.userUpdate).not.toHaveBeenCalled();
@@ -134,10 +125,7 @@ describe("activateAccount", () => {
     });
 
     await expect(
-      activateAccount(
-        "valid-token",
-        "StrongPassword123!",
-      ),
+      activateAccount("valid-token", "StrongPassword123!"),
     ).rejects.toThrow("This account cannot be activated");
 
     expect(mocks.userCredentialCreate).not.toHaveBeenCalled();
@@ -149,13 +137,8 @@ describe("activateAccount", () => {
     });
 
     await expect(
-      activateAccount(
-        "already-used-token",
-        "StrongPassword123!",
-      ),
-    ).rejects.toThrow(
-      "This activation invitation has already been used",
-    );
+      activateAccount("already-used-token", "StrongPassword123!"),
+    ).rejects.toThrow("This activation invitation has already been used");
 
     expect(mocks.userCredentialCreate).not.toHaveBeenCalled();
     expect(mocks.userUpdate).not.toHaveBeenCalled();
@@ -164,10 +147,7 @@ describe("activateAccount", () => {
   it("stores the hash of the invitation token, not the raw token", async () => {
     const rawToken = "my-secret-activation-token";
 
-    await activateAccount(
-      rawToken,
-      "StrongPassword123!",
-    );
+    await activateAccount(rawToken, "StrongPassword123!");
 
     expect(mocks.tokenFindFirst).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -187,12 +167,12 @@ describe("activateAccount", () => {
   });
 
   it("rejects missing token or password", async () => {
-    await expect(
-      activateAccount("", "StrongPassword123!"),
-    ).rejects.toThrow("Token and password are required");
+    await expect(activateAccount("", "StrongPassword123!")).rejects.toThrow(
+      "Token and password are required",
+    );
 
-    await expect(
-      activateAccount("valid-token", ""),
-    ).rejects.toThrow("Token and password are required");
+    await expect(activateAccount("valid-token", "")).rejects.toThrow(
+      "Token and password are required",
+    );
   });
 });

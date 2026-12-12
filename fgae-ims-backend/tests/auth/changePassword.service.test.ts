@@ -1,4 +1,3 @@
-
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
@@ -140,16 +139,13 @@ describe("changePassword", () => {
   });
 
   it("rejects reusing the current password", async () => {
-    mocks.verifyPassword.mockReset()
+    mocks.verifyPassword
+      .mockReset()
       .mockResolvedValueOnce(true)
       .mockResolvedValueOnce(true);
 
     await expect(
-      changePassword(
-        "user-1",
-        "Old-password-123",
-        "Old-password-123",
-      ),
+      changePassword("user-1", "Old-password-123", "Old-password-123"),
     ).rejects.toThrow(
       "New password must be different from the current password",
     );

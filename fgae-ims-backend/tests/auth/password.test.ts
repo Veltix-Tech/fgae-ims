@@ -1,4 +1,3 @@
-
 import { describe, it, expect } from "vitest";
 import { hashPassword, verifyPassword } from "../../src/utils/password.js";
 
@@ -24,10 +23,7 @@ describe("Password utilities", () => {
   it("should reject an incorrect password", async () => {
     const hashedPassword = await hashPassword("TestPassword123!");
 
-    const result = await verifyPassword(
-      hashedPassword,
-      "WrongPassword"
-    );
+    const result = await verifyPassword(hashedPassword, "WrongPassword");
 
     expect(result).toBe(false);
   });

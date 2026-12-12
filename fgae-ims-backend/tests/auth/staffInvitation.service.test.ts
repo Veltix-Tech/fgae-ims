@@ -1,4 +1,3 @@
-
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
@@ -12,17 +11,14 @@ vi.mock("../../src/modules/auth/accountManagement.service.js", () => ({
 }));
 
 vi.mock("../../src/modules/auth/activation.service.js", () => ({
-  createAccountActivationInvitation:
-    mocks.createAccountActivationInvitation,
+  createAccountActivationInvitation: mocks.createAccountActivationInvitation,
 }));
 
 vi.mock("../../src/modules/auth/email.service.js", () => ({
   sendAccountActivationEmail: mocks.sendAccountActivationEmail,
 }));
 
-import {
-  createStaffAccountWithInvitation,
-} from "../../src/modules/auth/staffInvitation.service.js";
+import { createStaffAccountWithInvitation } from "../../src/modules/auth/staffInvitation.service.js";
 
 describe("Staff invitation workflow", () => {
   const account = {
@@ -49,9 +45,7 @@ describe("Staff invitation workflow", () => {
     vi.clearAllMocks();
 
     mocks.createStaffAccount.mockResolvedValue(account);
-    mocks.createAccountActivationInvitation.mockResolvedValue(
-      invitation,
-    );
+    mocks.createAccountActivationInvitation.mockResolvedValue(invitation);
     mocks.sendAccountActivationEmail.mockResolvedValue({
       sent: true,
     });
@@ -70,9 +64,9 @@ describe("Staff invitation workflow", () => {
 
     expect(mocks.createStaffAccount).toHaveBeenCalledOnce();
 
-    expect(
-      mocks.createAccountActivationInvitation,
-    ).toHaveBeenCalledWith("user-123");
+    expect(mocks.createAccountActivationInvitation).toHaveBeenCalledWith(
+      "user-123",
+    );
 
     expect(mocks.sendAccountActivationEmail).toHaveBeenCalledWith({
       email: invitation.email,
@@ -120,9 +114,7 @@ describe("Staff invitation workflow", () => {
       }),
     ).rejects.toThrow("Account creation failed");
 
-    expect(
-      mocks.createAccountActivationInvitation,
-    ).not.toHaveBeenCalled();
+    expect(mocks.createAccountActivationInvitation).not.toHaveBeenCalled();
 
     expect(mocks.sendAccountActivationEmail).not.toHaveBeenCalled();
   });

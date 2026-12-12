@@ -47,9 +47,6 @@ ALTER TABLE "volunteer_attendance"
   ADD CONSTRAINT "volunteer_attendance_gps_valid" CHECK (
     ("latitude"  IS NULL OR "latitude"  BETWEEN  -90 AND  90) AND
     ("longitude" IS NULL OR "longitude" BETWEEN -180 AND 180)
-  ),
-  ADD CONSTRAINT "volunteer_attendance_times_valid" CHECK (
-    "checkIn" IS NULL OR "checkOut" IS NULL OR "checkOut" >= "checkIn"
   );
 
 -- ---------------------------------------------------------------------

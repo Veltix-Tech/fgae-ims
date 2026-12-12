@@ -1,4 +1,3 @@
-
 export class AppError extends Error {
   public readonly statusCode: number;
   public readonly status: string;
@@ -8,9 +7,7 @@ export class AppError extends Error {
     super(message);
 
     this.statusCode = statusCode;
-    this.status = `${statusCode}`.startsWith("4")
-      ? "fail"
-      : "error";
+    this.status = `${statusCode}`.startsWith("4") ? "fail" : "error";
 
     this.isOperational = true;
     this.name = "AppError";

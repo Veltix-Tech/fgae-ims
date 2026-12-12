@@ -1,4 +1,3 @@
-
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
@@ -33,8 +32,7 @@ describe("createAccountActivationInvitation", () => {
     vi.clearAllMocks();
 
     mocks.transaction.mockImplementation(
-      async (callback: (client: typeof tx) => unknown) =>
-        callback(tx),
+      async (callback: (client: typeof tx) => unknown) => callback(tx),
     );
 
     mocks.userFindUnique.mockResolvedValue({
@@ -82,9 +80,7 @@ describe("createAccountActivationInvitation", () => {
       status: "ACTIVE",
     });
 
-    await expect(
-      createAccountActivationInvitation("user-1"),
-    ).rejects.toThrow(
+    await expect(createAccountActivationInvitation("user-1")).rejects.toThrow(
       "Only pending accounts can receive activation invitations",
     );
 

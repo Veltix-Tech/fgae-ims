@@ -1,4 +1,3 @@
-
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
@@ -79,6 +78,23 @@ describe("Email service", () => {
     expect(email.html).toContain(
       "https://fgae.example.com/activate-account?token=my-token",
     );
+  });
+
+  it("escapes volunteer details in the invitation HTML", async () => {
+    await sendAccountActivationEmail({
+      email: "volunteer@example.com",
+      token: "my-token",
+      expiresAt: new Date(),
+      volunteerName: "<img src=x>",
+      volunteerNumber: "VOL<&2026>",
+    });
+
+    const email = mocks.sendMail.mock.calls[0][0];
+
+    expect(email.subject).toBe("Activate Your FGAE Volunteer Account");
+    expect(email.html).toContain("&lt;img src=x&gt;");
+    expect(email.html).toContain("VOL&lt;&amp;2026&gt;");
+    expect(email.html).not.toContain("<img src=x>");
   });
 
   it("rejects when SMTP configuration is missing", async () => {

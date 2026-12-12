@@ -1,8 +1,5 @@
-
 import { describe, expect, it } from "vitest";
-import {
-  changePasswordSchema,
-} from "../../src/modules/auth/changePassword.validation.js";
+import { changePasswordSchema } from "../../src/modules/auth/changePassword.validation.js";
 
 describe("changePasswordSchema", () => {
   it("accepts valid password fields", () => {

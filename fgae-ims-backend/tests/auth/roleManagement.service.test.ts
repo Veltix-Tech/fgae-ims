@@ -1,4 +1,3 @@
-
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
@@ -46,9 +45,7 @@ const branchId = "branch-1";
 
 const areaManager = {
   status: "ACTIVE",
-  roleAssignments: [
-    { role: { code: "AREA_MANAGER" } },
-  ],
+  roleAssignments: [{ role: { code: "AREA_MANAGER" } }],
   assignments: [
     {
       organizationId,
@@ -60,9 +57,7 @@ const areaManager = {
 
 const branchManager = {
   status: "ACTIVE",
-  roleAssignments: [
-    { role: { code: "BRANCH_MANAGER" } },
-  ],
+  roleAssignments: [{ role: { code: "BRANCH_MANAGER" } }],
   assignments: [
     {
       organizationId,
@@ -74,9 +69,7 @@ const branchManager = {
 
 const superAdmin = {
   status: "ACTIVE",
-  roleAssignments: [
-    { role: { code: "SUPER_ADMIN" } },
-  ],
+  roleAssignments: [{ role: { code: "SUPER_ADMIN" } }],
   assignments: [],
 };
 
@@ -116,8 +109,7 @@ describe("Role management service", () => {
     vi.clearAllMocks();
 
     mocks.transaction.mockImplementation(
-      async (callback: (client: typeof tx) => unknown) =>
-        callback(tx),
+      async (callback: (client: typeof tx) => unknown) => callback(tx),
     );
 
     mocks.userRoleUpdateMany.mockResolvedValue({ count: 1 });
@@ -166,9 +158,7 @@ describe("Role management service", () => {
           branchId: "another-branch",
         },
       }),
-    ).rejects.toThrow(
-      "You can only assign staff within your branch",
-    );
+    ).rejects.toThrow("You can only assign staff within your branch");
 
     expect(mocks.userRoleCreate).not.toHaveBeenCalled();
   });
@@ -209,9 +199,7 @@ describe("Role management service", () => {
           branchId: "branch-outside-area",
         },
       }),
-    ).rejects.toThrow(
-      "You can only assign staff within your area",
-    );
+    ).rejects.toThrow("You can only assign staff within your area");
 
     expect(mocks.userRoleCreate).not.toHaveBeenCalled();
   });
@@ -244,9 +232,7 @@ describe("Role management service", () => {
           areaId,
         },
       }),
-    ).rejects.toThrow(
-      "This area already has an active Project Manager",
-    );
+    ).rejects.toThrow("This area already has an active Project Manager");
 
     expect(mocks.userRoleCreate).not.toHaveBeenCalled();
   });

@@ -1,0 +1,589 @@
+﻿
+  fgae-ims-database\docs\data-dictionary-columns.md:10:- **Organization structure:** 
+[organizations](#organizations), [areas](#areas), [branches](#branches), 
+[health_facilities](#health_facilities)
+  fgae-ims-database\docs\data-dictionary-columns.md:11:- **Accounts, roles and access:** 
+[users](#users), [user_credentials](#user_credentials), [user_sessions](#user_sessions), 
+[account_activation_tokens](#account_activation_tokens), [roles](#roles), 
+[permissions](#permissions), [role_permissions](#role_permissions), 
+[user_roles](#user_roles), [organizational_assignments](#organizational_assignments)
+  fgae-ims-database\docs\data-dictionary-columns.md:12:- **People, applications and 
+volunteers:** [persons](#persons), [departments](#departments), 
+[volunteer_applications](#volunteer_applications), 
+[application_documents](#application_documents), [payments](#payments), 
+[volunteers](#volunteers), [volunteer_number_counters](#volunteer_number_counters), 
+[notifications](#notifications), [skills](#skills), 
+[application_skills](#application_skills), [volunteer_skills](#volunteer_skills), 
+[interests](#interests), [application_interests](#application_interests), 
+[volunteer_interests](#volunteer_interests), [system_settings](#system_settings)
+> fgae-ims-database\docs\data-dictionary-columns.md:13:- **Programs, projects and 
+budgets:** [programs](#programs), [projects](#projects), 
+[project_budget_allocations](#project_budget_allocations)
+  fgae-ims-database\docs\data-dictionary-columns.md:14:- **Field operations:** 
+[volunteer_assignments](#volunteer_assignments), 
+[volunteer_attendance](#volunteer_attendance)
+> fgae-ims-database\docs\data-dictionary-columns.md:15:- **Allowances and payouts:** 
+[allowance_requests](#allowance_requests), 
+[allowance_disbursements](#allowance_disbursements)
+  fgae-ims-database\docs\data-dictionary-columns.md:16:- **Audit:** 
+[audit_logs](#audit_logs)
+  fgae-ims-database\docs\data-dictionary-columns.md:17:
+  fgae-ims-database\docs\data-dictionary-columns.md:18:## How to read the columns
+  fgae-ims-database\docs\data-dictionary-columns.md:134:
+  fgae-ims-database\docs\data-dictionary-columns.md:135:- Index: `status`
+  fgae-ims-database\docs\data-dictionary-columns.md:136:
+> fgae-ims-database\docs\data-dictionary-columns.md:137:Referenced by: 
+`user_credentials(userId)`, `user_roles(userId)`, `user_roles(assignedById)`, 
+`organizational_assignments(userId)`, `organizational_assignments(assignedById)`, 
+`user_sessions(userId)`, `account_activation_tokens(userId)`, 
+`volunteer_applications(submittedByUserId)`, `system_settings(updatedByUserId)`, 
+`audit_logs(actorId)`, `audit_logs(targetUserId)`, `projects(createdById)`, 
+`project_budget_allocations(approvedById)`, `volunteer_assignments(supervisorId)`, 
+`volunteer_attendance(verifiedById)`, `allowance_requests(requestedById)`, 
+`allowance_requests(verifiedById)`, `allowance_requests(approvedById)`, 
+`allowance_disbursements(executedById)`
+  fgae-ims-database\docs\data-dictionary-columns.md:138:
+  fgae-ims-database\docs\data-dictionary-columns.md:139:### user_credentials
+  fgae-ims-database\docs\data-dictionary-columns.md:140:
+  fgae-ims-database\docs\data-dictionary-columns.md:387:
+  fgae-ims-database\docs\data-dictionary-columns.md:388:- Index: `departmentId`
+  fgae-ims-database\docs\data-dictionary-columns.md:389:
+> fgae-ims-database\docs\data-dictionary-columns.md:390:Referenced by: 
+`volunteer_skills(volunteerId)`, `volunteer_interests(volunteerId)`, 
+`volunteer_assignments(volunteerId)`, `allowance_requests(volunteerId)`
+  fgae-ims-database\docs\data-dictionary-columns.md:391:
+  fgae-ims-database\docs\data-dictionary-columns.md:392:### volunteer_number_counters
+  fgae-ims-database\docs\data-dictionary-columns.md:393:
+  fgae-ims-database\docs\data-dictionary-columns.md:511:
+  fgae-ims-database\docs\data-dictionary-columns.md:512:- Index: `updatedByUserId`
+  fgae-ims-database\docs\data-dictionary-columns.md:513:
+> fgae-ims-database\docs\data-dictionary-columns.md:514:## Programs, projects and budgets
+  fgae-ims-database\docs\data-dictionary-columns.md:515:
+  fgae-ims-database\docs\data-dictionary-columns.md:516:### programs
+  fgae-ims-database\docs\data-dictionary-columns.md:517:
+  fgae-ims-database\docs\data-dictionary-columns.md:551:- Index: `areaId` + `status`
+  fgae-ims-database\docs\data-dictionary-columns.md:552:- Index: `createdById`
+  fgae-ims-database\docs\data-dictionary-columns.md:553:
+> fgae-ims-database\docs\data-dictionary-columns.md:554:Referenced by: 
+`project_budget_allocations(projectId)`, `volunteer_assignments(projectId)`, 
+`allowance_requests(projectId)`
+  fgae-ims-database\docs\data-dictionary-columns.md:555:
+> fgae-ims-database\docs\data-dictionary-columns.md:556:### project_budget_allocations
+  fgae-ims-database\docs\data-dictionary-columns.md:557:
+> fgae-ims-database\docs\data-dictionary-columns.md:558:Prisma model: 
+`ProjectBudgetAllocation`. Primary key: `id`.
+  fgae-ims-database\docs\data-dictionary-columns.md:559:
+  fgae-ims-database\docs\data-dictionary-columns.md:560:| Column | Type | Null | Default | 
+Key / reference |
+  fgae-ims-database\docs\data-dictionary-columns.md:561:|---|---|---|---|---|
+  fgae-ims-database\docs\data-dictionary-columns.md:562:| `id` | UUID | no | none 
+(generated by Prisma) | PK |
+  fgae-ims-database\docs\data-dictionary-columns.md:563:| `projectId` | UUID | no |  | → 
+`projects.id` (ON DELETE RESTRICT) |
+> fgae-ims-database\docs\data-dictionary-columns.md:564:| `approvedById` | UUID | yes |  | 
+→ `users.id` (ON DELETE SET NULL) |
+> fgae-ims-database\docs\data-dictionary-columns.md:565:| `budgetCode` | VARCHAR(50) | no 
+|  |  |
+  fgae-ims-database\docs\data-dictionary-columns.md:566:| `amount` | DECIMAL(12, 2) | no | 
+ |  |
+  fgae-ims-database\docs\data-dictionary-columns.md:567:| `currency` | VARCHAR(3) | no | 
+ETB |  |
+  fgae-ims-database\docs\data-dictionary-columns.md:568:| `purpose` | TEXT | yes |  |  |
+> fgae-ims-database\docs\data-dictionary-columns.md:569:| `status` | enum 
+BudgetAllocationStatus | no | PENDING |  |
+  fgae-ims-database\docs\data-dictionary-columns.md:570:| `version` | INTEGER | no | 0 |  |
+  fgae-ims-database\docs\data-dictionary-columns.md:571:| `createdAt` | TIMESTAMPTZ(6) | 
+no | CURRENT_TIMESTAMP |  |
+  fgae-ims-database\docs\data-dictionary-columns.md:572:| `updatedAt` | TIMESTAMPTZ(6) | 
+no | none (set by Prisma) |  |
+  fgae-ims-database\docs\data-dictionary-columns.md:573:
+> fgae-ims-database\docs\data-dictionary-columns.md:574:- Unique together: `projectId` + 
+`budgetCode`
+  fgae-ims-database\docs\data-dictionary-columns.md:575:- Index: `projectId` + `status`
+> fgae-ims-database\docs\data-dictionary-columns.md:576:- Index: `approvedById`
+  fgae-ims-database\docs\data-dictionary-columns.md:577:
+> fgae-ims-database\docs\data-dictionary-columns.md:578:Referenced by: 
+`allowance_requests(budgetAllocationId)`
+  fgae-ims-database\docs\data-dictionary-columns.md:579:
+  fgae-ims-database\docs\data-dictionary-columns.md:580:## Field operations
+  fgae-ims-database\docs\data-dictionary-columns.md:581:
+  fgae-ims-database\docs\data-dictionary-columns.md:614:| `id` | UUID | no | none 
+(generated by Prisma) | PK (part) |
+  fgae-ims-database\docs\data-dictionary-columns.md:615:| `activityDate` | DATE | no |  | 
+PK (part) |
+  fgae-ims-database\docs\data-dictionary-columns.md:616:| `assignmentId` | UUID | no |  | 
+→ `volunteer_assignments.id` (ON DELETE RESTRICT) |
+> fgae-ims-database\docs\data-dictionary-columns.md:617:| `verifiedById` | UUID | yes |  | 
+→ `users.id` (ON DELETE SET NULL) |
+  fgae-ims-database\docs\data-dictionary-columns.md:618:| `checkIn` | TIME(6) | yes |  |  |
+  fgae-ims-database\docs\data-dictionary-columns.md:619:| `checkOut` | TIME(6) | yes |  |  
+|
+  fgae-ims-database\docs\data-dictionary-columns.md:620:| `latitude` | DECIMAL(10, 7) | 
+yes |  |  |
+  fgae-ims-database\docs\data-dictionary-columns.md:625:| `createdAt` | TIMESTAMPTZ(6) | 
+no | CURRENT_TIMESTAMP |  |
+  fgae-ims-database\docs\data-dictionary-columns.md:626:
+  fgae-ims-database\docs\data-dictionary-columns.md:627:- Unique together: `assignmentId` 
++ `activityDate`
+> fgae-ims-database\docs\data-dictionary-columns.md:628:- Index: `verifiedById`
+  fgae-ims-database\docs\data-dictionary-columns.md:629:- Index: `verificationStatus` + 
+`activityDate`
+  fgae-ims-database\docs\data-dictionary-columns.md:630:
+  fgae-ims-database\docs\data-dictionary-columns.md:631:## Allowances and payouts
+  fgae-ims-database\docs\data-dictionary-columns.md:632:
+> fgae-ims-database\docs\data-dictionary-columns.md:633:### allowance_requests
+  fgae-ims-database\docs\data-dictionary-columns.md:634:
+  fgae-ims-database\docs\data-dictionary-columns.md:635:Prisma model: `AllowanceRequest`. 
+Primary key: `id`.
+  fgae-ims-database\docs\data-dictionary-columns.md:636:
+  fgae-ims-database\docs\data-dictionary-columns.md:639:| `id` | UUID | no | none 
+(generated by Prisma) | PK |
+  fgae-ims-database\docs\data-dictionary-columns.md:640:| `volunteerId` | UUID | no |  | → 
+`volunteers.id` (ON DELETE RESTRICT) |
+  fgae-ims-database\docs\data-dictionary-columns.md:641:| `projectId` | UUID | no |  | → 
+`projects.id` (ON DELETE RESTRICT) |
+> fgae-ims-database\docs\data-dictionary-columns.md:642:| `budgetAllocationId` | UUID | no 
+|  | → `project_budget_allocations.id` (ON DELETE RESTRICT) |
+  fgae-ims-database\docs\data-dictionary-columns.md:643:| `requestedById` | UUID | no |  | 
+→ `users.id` (ON DELETE RESTRICT) |
+> fgae-ims-database\docs\data-dictionary-columns.md:644:| `verifiedById` | UUID | yes |  | 
+→ `users.id` (ON DELETE SET NULL) |
+> fgae-ims-database\docs\data-dictionary-columns.md:645:| `approvedById` | UUID | yes |  | 
+→ `users.id` (ON DELETE SET NULL) |
+  fgae-ims-database\docs\data-dictionary-columns.md:646:| `amount` | DECIMAL(12, 2) | no | 
+ |  |
+  fgae-ims-database\docs\data-dictionary-columns.md:647:| `currency` | VARCHAR(3) | no | 
+ETB |  |
+  fgae-ims-database\docs\data-dictionary-columns.md:648:| `reason` | VARCHAR(255) | yes |  
+|  |
+> fgae-ims-database\docs\data-dictionary-columns.md:649:| `status` | enum AllowanceStatus 
+| no | DRAFT |  |
+  fgae-ims-database\docs\data-dictionary-columns.md:650:| `verifiedAt` | TIMESTAMPTZ(6) | 
+yes |  |  |
+  fgae-ims-database\docs\data-dictionary-columns.md:651:| `approvedAt` | TIMESTAMPTZ(6) | 
+yes |  |  |
+  fgae-ims-database\docs\data-dictionary-columns.md:652:| `version` | INTEGER | no | 0 |  |
+  fgae-ims-database\docs\data-dictionary-columns.md:655:
+  fgae-ims-database\docs\data-dictionary-columns.md:656:- Index: `volunteerId` + `status`
+  fgae-ims-database\docs\data-dictionary-columns.md:657:- Index: `projectId` + `status`
+> fgae-ims-database\docs\data-dictionary-columns.md:658:- Index: `budgetAllocationId`
+  fgae-ims-database\docs\data-dictionary-columns.md:659:- Index: `requestedById`
+> fgae-ims-database\docs\data-dictionary-columns.md:660:- Index: `verifiedById`
+> fgae-ims-database\docs\data-dictionary-columns.md:661:- Index: `approvedById`
+  fgae-ims-database\docs\data-dictionary-columns.md:662:
+> fgae-ims-database\docs\data-dictionary-columns.md:663:Referenced by: 
+`allowance_disbursements(allowanceRequestId)`
+  fgae-ims-database\docs\data-dictionary-columns.md:664:
+> fgae-ims-database\docs\data-dictionary-columns.md:665:### allowance_disbursements
+  fgae-ims-database\docs\data-dictionary-columns.md:666:
+  fgae-ims-database\docs\data-dictionary-columns.md:667:Prisma model: 
+`AllowanceDisbursement`. Primary key: `id`.
+  fgae-ims-database\docs\data-dictionary-columns.md:668:
+  fgae-ims-database\docs\data-dictionary-columns.md:669:| Column | Type | Null | Default | 
+Key / reference |
+  fgae-ims-database\docs\data-dictionary-columns.md:670:|---|---|---|---|---|
+  fgae-ims-database\docs\data-dictionary-columns.md:671:| `id` | UUID | no | none 
+(generated by Prisma) | PK |
+> fgae-ims-database\docs\data-dictionary-columns.md:672:| `allowanceRequestId` | UUID | no 
+|  | → `allowance_requests.id` (ON DELETE RESTRICT) |
+  fgae-ims-database\docs\data-dictionary-columns.md:673:| `executedById` | UUID | yes |  | 
+→ `users.id` (ON DELETE SET NULL) |
+  fgae-ims-database\docs\data-dictionary-columns.md:674:| `method` | enum 
+DisbursementMethod | no |  |  |
+  fgae-ims-database\docs\data-dictionary-columns.md:675:| `amount` | DECIMAL(12, 2) | no | 
+ |  |
+  fgae-ims-database\docs\data-dictionary-columns.md:726:| `Gender` | `MALE`, `FEMALE` |
+  fgae-ims-database\docs\data-dictionary-columns.md:727:| `ProgramStatus` | `ACTIVE`, 
+`INACTIVE` |
+  fgae-ims-database\docs\data-dictionary-columns.md:728:| `ProjectStatus` | `DRAFT`, 
+`ACTIVE`, `COMPLETED`, `CANCELLED` |
+> fgae-ims-database\docs\data-dictionary-columns.md:729:| `BudgetAllocationStatus` | 
+`PENDING`, `APPROVED`, `CLOSED` |
+  fgae-ims-database\docs\data-dictionary-columns.md:730:| `DocumentType` | `ID_CARD`, 
+`OTHER` |
+  fgae-ims-database\docs\data-dictionary-columns.md:731:| `AssignmentStatus` | `ACTIVE`, 
+`COMPLETED`, `TERMINATED` |
+  fgae-ims-database\docs\data-dictionary-columns.md:732:| `AttendanceStatus` | `PRESENT`, 
+`ABSENT`, `LATE`, `EXCUSED` |
+  fgae-ims-database\docs\data-dictionary-columns.md:733:| `VerificationStatus` | 
+`PENDING`, `VERIFIED`, `REJECTED` |
+> fgae-ims-database\docs\data-dictionary-columns.md:734:| `AllowanceStatus` | `DRAFT`, 
+`SUBMITTED`, `VERIFIED`, `APPROVED`, `PROCESSING`, `PAID`, `FAILED` |
+  fgae-ims-database\docs\data-dictionary-columns.md:735:| `DisbursementMethod` | 
+`TELEBIRR_BULK`, `BANK_TRANSFER` |
+  fgae-ims-database\docs\data-dictionary-columns.md:736:| `DisbursementStatus` | 
+`PROCESSING`, `PAID`, `FAILED` |
+  fgae-ims-database\docs\data-dictionary-columns.md:737:
+  fgae-ims-database\docs\data-dictionary.md:64:| `volunteer_skills`, `volunteer_interests` 
+◇ | The skills and interests of a registered volunteer. |
+  fgae-ims-database\docs\data-dictionary.md:65:| `system_settings` ◇ | Key-value 
+configuration, with who last changed each value. |
+  fgae-ims-database\docs\data-dictionary.md:66:
+> fgae-ims-database\docs\data-dictionary.md:67:### Programs, projects and budgets
+  fgae-ims-database\docs\data-dictionary.md:68:| Table | Purpose |
+  fgae-ims-database\docs\data-dictionary.md:69:|---|---|
+  fgae-ims-database\docs\data-dictionary.md:70:| `programs` | Groups of related projects. |
+  fgae-ims-database\docs\data-dictionary.md:71:| `projects` | Funded projects run in an 
+area. |
+> fgae-ims-database\docs\data-dictionary.md:72:| `project_budget_allocations` | Approved 
+budget lines per project: the pot that allowances draw from. |
+  fgae-ims-database\docs\data-dictionary.md:73:
+  fgae-ims-database\docs\data-dictionary.md:74:### Field operations
+  fgae-ims-database\docs\data-dictionary.md:75:| Table | Purpose |
+  fgae-ims-database\docs\data-dictionary.md:80:### Allowances and payouts
+  fgae-ims-database\docs\data-dictionary.md:81:| Table | Purpose |
+  fgae-ims-database\docs\data-dictionary.md:82:|---|---|
+> fgae-ims-database\docs\data-dictionary.md:83:| `allowance_requests` | A request to pay a 
+volunteer a per-diem. Moves through DRAFT, SUBMITTED, VERIFIED, APPROVED, PROCESSING, then 
+PAID or FAILED. No money has moved yet. |
+> fgae-ims-database\docs\data-dictionary.md:84:| `allowance_disbursements` | The actual 
+payout. A protected ledger. |
+  fgae-ims-database\docs\data-dictionary.md:85:
+  fgae-ims-database\docs\data-dictionary.md:86:### Audit
+  fgae-ims-database\docs\data-dictionary.md:87:| Table | Purpose |
+  fgae-ims-database\docs\data-dictionary.md:94:
+  fgae-ims-database\docs\data-dictionary.md:95:**Money in:** `payments`. One row per fee 
+attempt, unique references so the same payment cannot be recorded twice.
+  fgae-ims-database\docs\data-dictionary.md:96:
+> fgae-ims-database\docs\data-dictionary.md:97:**Money out:** `project_budget_allocations` 
+→ `allowance_requests` → `allowance_disbursements`. A budget line funds requests, a 
+request is verified and approved, and an approved request produces payouts.
+  fgae-ims-database\docs\data-dictionary.md:98:
+  fgae-ims-database\docs\data-dictionary.md:99:**Who can do what:** `users` → `user_roles` 
+→ `roles` → `role_permissions` → `permissions`, limited in scope by 
+`organizational_assignments`.
+  fgae-ims-database\docs\data-dictionary.md:100:
+  fgae-ims-database\docs\data-dictionary.md:106:|---|---|
+  fgae-ims-database\docs\data-dictionary.md:107:| Attendance is split into monthly 
+partitions, with a catch-all default partition | Hand-written SQL in the first migration. 
+A function (`create_attendance_partitions`) and a daily scheduled job (03:00 UTC, pg_cron) 
+keep 24 months ahead and move any rows parked in the default partition. |
+  fgae-ims-database\docs\data-dictionary.md:108:| One attendance record per assignment per 
+day | Unique constraint on assignment and date. |
+> fgae-ims-database\docs\data-dictionary.md:109:| Amounts must be positive | `CHECK` on 
+payments, budget lines, allowance requests and disbursements. |
+  fgae-ims-database\docs\data-dictionary.md:110:| End dates cannot be before start dates | 
+`CHECK` on projects and assignments. |
+  fgae-ims-database\docs\data-dictionary.md:111:| GPS must be a real coordinate; check-out 
+cannot precede check-in | `CHECK` on attendance. |
+  fgae-ims-database\docs\data-dictionary.md:112:| Payouts are a protected ledger | 
+Triggers: rows cannot be deleted or truncated; only `status`, `providerTxnId`, 
+`failureReason` and `completedAt` may change; a PAID or FAILED payout cannot change status 
+again. |
+  fgae-ims-database\docs\data-dictionary.md:113:| The same payout or payment cannot be 
+processed twice | Unique `idempotencyKey` and `providerTxnId` on disbursements; unique 
+`paymentReference` and `transactionReference` on payments. |
+  fgae-ims-database\docs\data-dictionary.md:114:| A user has at most one active role | 
+Partial unique index on `user_roles` (the team leader's migration). |
+  fgae-ims-database\docs\data-dictionary.md:115:| Identity is unique | Unique phone and 
+email on persons; unique email and phone on users; unique volunteer number; one volunteer 
+per person; one volunteer per application. |
+> fgae-ims-database\docs\data-dictionary.md:116:| History cannot be deleted from under its 
+records | `RESTRICT` foreign keys: for example a project with budget lines, a request with 
+a payout, a person who is a volunteer. |
+  fgae-ims-database\docs\data-dictionary.md:117:| Nothing is readable through Supabase's 
+public API | Row Level Security on every table, including each new attendance partition 
+(the partition function switches it on). Execution of the partition function is revoked 
+from the API roles. |
+  fgae-ims-database\docs\data-dictionary.md:118:
+  fgae-ims-database\docs\data-dictionary.md:119:## 5. Rules the database does NOT enforce
+  fgae-ims-database\docs\data-dictionary.md:122:
+  fgae-ims-database\docs\data-dictionary.md:123:| Gap | Why it matters |
+  fgae-ims-database\docs\data-dictionary.md:124:|---|---|
+> fgae-ims-database\docs\data-dictionary.md:125:| **Budget limits.** Nothing stops 
+approved allowances from exceeding a budget line. | A 50,000 ETB line would accept 
+requests worth millions. Needs a transaction in the backend using the `version` column, or 
+a trigger. |
+  fgae-ims-database\docs\data-dictionary.md:126:| **Status transitions.** Any status can 
+be changed to any other. | A request could jump from DRAFT to PAID. The lifecycle lives in 
+code. |
+  fgae-ims-database\docs\data-dictionary.md:127:| **Separation of duties.** The requester, 
+verifier and approver can be the same user. | Normally the person who requests money must 
+not approve it. |
+  fgae-ims-database\docs\data-dictionary.md:128:| **Consistency across tables.** For 
+example, an assignment's facility belonging to its branch, an assignment's branch lying in 
+the project's area, or attendance falling inside the assignment's dates. | Possible but 
+unchecked. |
+  fgae-ims-database\docs\data-dictionary.md:138:4. **Person details.** Email and birth 
+date are required in `persons`; the design makes both optional.
+  fgae-ims-database\docs\data-dictionary.md:139:5. **Payments.** `payments` has no fee 
+type, payment method or idempotency key, and membership dues have no home.
+  fgae-ims-database\docs\data-dictionary.md:140:6. **One active role per user.** Should a 
+person ever hold two roles at once?
+> fgae-ims-database\docs\data-dictionary.md:141:7. **Budget cap.** Enforce it in the 
+database or the backend?
+  fgae-ims-database\docs\data-dictionary.md:142:8. **"Immutable" ledger.** The ledger 
+currently allows a webhook to update status and provider id. A fully append-only design 
+would add an events table instead.
+  fgae-ims-database\docs\data-dictionary.md:143:
+  fgae-ims-database\docs\data-dictionary.md:144:## 6. Working with the database
+  fgae-ims-database\seed\seed.sql:49:  ('5eed0011-0000-4000-8000-000000000005', 
+'5eed000a-0000-4000-8000-000000000005', '5eed0001-0000-4000-8000-000000000001', NULL, 
+NULL, 'sample data'),
+  fgae-ims-database\seed\seed.sql:50:  ('5eed0011-0000-4000-8000-000000000006', 
+'5eed000a-0000-4000-8000-000000000006', '5eed0001-0000-4000-8000-000000000001', 
+'5eed0002-0000-4000-8000-000000000001', '5eed0003-0000-4000-8000-000000000001', 'sample 
+data') ON CONFLICT DO NOTHING;
+  fgae-ims-database\seed\seed.sql:51:
+> fgae-ims-database\seed\seed.sql:52:-- Programs, projects and budgets
+  fgae-ims-database\seed\seed.sql:53:INSERT INTO programs (id, name, description, 
+"updatedAt") VALUES ('5eed0006-0000-4000-8000-000000000001', 'Youth Outreach Program', 
+'Sample program', now()) ON CONFLICT DO NOTHING;
+  fgae-ims-database\seed\seed.sql:54:INSERT INTO projects (id, "programId", "areaId", 
+"createdById", name, description, "startDate", "endDate", status, "updatedAt") VALUES
+  fgae-ims-database\seed\seed.sql:55:  ('5eed0007-0000-4000-8000-000000000001', 
+'5eed0006-0000-4000-8000-000000000001', '5eed0002-0000-4000-8000-000000000001', 
+'5eed000a-0000-4000-8000-000000000002', 'Youth Outreach 2026', 'Sample project in Addis 
+Ababa', '2026-01-01', '2026-12-31', 'ACTIVE', now()),
+  fgae-ims-database\seed\seed.sql:56:  ('5eed0007-0000-4000-8000-000000000002', 
+'5eed0006-0000-4000-8000-000000000001', '5eed0002-0000-4000-8000-000000000002', 
+'5eed000a-0000-4000-8000-000000000002', 'Adama Mobile Clinics 2026', 'Sample project in 
+Oromia', '2026-03-01', '2026-12-31', 'ACTIVE', now()) ON CONFLICT DO NOTHING;
+> fgae-ims-database\seed\seed.sql:57:INSERT INTO project_budget_allocations (id, 
+"projectId", "approvedById", "budgetCode", amount, purpose, status, "updatedAt") VALUES
+  fgae-ims-database\seed\seed.sql:58:  ('5eed0008-0000-4000-8000-000000000001', 
+'5eed0007-0000-4000-8000-000000000001', '5eed000a-0000-4000-8000-000000000005', 
+'VOL-ALLOWANCE', 50000.00, 'Field per-diems', 'APPROVED', now()),
+  fgae-ims-database\seed\seed.sql:59:  ('5eed0008-0000-4000-8000-000000000002', 
+'5eed0007-0000-4000-8000-000000000001', NULL, 'TRAINING', 20000.00, 'Volunteer training', 
+'PENDING', now()),
+  fgae-ims-database\seed\seed.sql:60:  ('5eed0008-0000-4000-8000-000000000003', 
+'5eed0007-0000-4000-8000-000000000002', '5eed000a-0000-4000-8000-000000000005', 
+'VOL-ALLOWANCE', 30000.00, 'Field per-diems', 'APPROVED', now()) ON CONFLICT DO NOTHING;
+  fgae-ims-database\seed\seed.sql:109:
+  fgae-ims-database\seed\seed.sql:110:-- Attendance for the last five days (all in 
+existing monthly partitions).
+  fgae-ims-database\seed\seed.sql:111:-- Yesterday is still waiting for the supervisor; 
+older days are verified.
+> fgae-ims-database\seed\seed.sql:112:INSERT INTO volunteer_attendance (id, 
+"activityDate", "assignmentId", "checkIn", "checkOut", latitude, longitude, status, 
+"verificationStatus", "verifiedById", "verifiedAt")
+  fgae-ims-database\seed\seed.sql:113:SELECT md5('seed-att-' || a.id::text || 
+d::date::text)::uuid,
+  fgae-ims-database\seed\seed.sql:114:       d::date, a.id, '08:30', '16:30',
+  fgae-ims-database\seed\seed.sql:115:       9.0050 + (extract(day FROM d)::int % 5) * 
+0.0001,
+  fgae-ims-database\seed\seed.sql:124:ON CONFLICT DO NOTHING;
+  fgae-ims-database\seed\seed.sql:125:
+  fgae-ims-database\seed\seed.sql:126:-- Allowance requests at every stage of the 
+lifecycle, and two payouts
+> fgae-ims-database\seed\seed.sql:127:INSERT INTO allowance_requests (id, "volunteerId", 
+"projectId", "budgetAllocationId", "requestedById", "verifiedById", "approvedById", 
+amount, reason, status, "verifiedAt", "approvedAt", "updatedAt") VALUES
+  fgae-ims-database\seed\seed.sql:128:  ('5eed000f-0000-4000-8000-000000000001', 
+'5eed000c-0000-4000-8000-000000000001', '5eed0007-0000-4000-8000-000000000001', 
+'5eed0008-0000-4000-8000-000000000001', '5eed000a-0000-4000-8000-000000000002', 
+'5eed000a-0000-4000-8000-000000000004', '5eed000a-0000-4000-8000-000000000005', 500.00, 
+'Field per-diem', 'PAID', now(), now(), now()),
+  fgae-ims-database\seed\seed.sql:129:  ('5eed000f-0000-4000-8000-000000000002', 
+'5eed000c-0000-4000-8000-000000000002', '5eed0007-0000-4000-8000-000000000001', 
+'5eed0008-0000-4000-8000-000000000001', '5eed000a-0000-4000-8000-000000000002', 
+'5eed000a-0000-4000-8000-000000000004', '5eed000a-0000-4000-8000-000000000005', 500.00, 
+'Field per-diem', 'PROCESSING', now(), now(), now()),
+  fgae-ims-database\seed\seed.sql:130:  ('5eed000f-0000-4000-8000-000000000003', 
+'5eed000c-0000-4000-8000-000000000003', '5eed0007-0000-4000-8000-000000000001', 
+'5eed0008-0000-4000-8000-000000000001', '5eed000a-0000-4000-8000-000000000002', 
+'5eed000a-0000-4000-8000-000000000004', '5eed000a-0000-4000-8000-000000000005', 500.00, 
+'Field per-diem', 'APPROVED', now(), now(), now()),
+  fgae-ims-database\seed\seed.sql:131:  ('5eed000f-0000-4000-8000-000000000004', 
+'5eed000c-0000-4000-8000-000000000004', '5eed0007-0000-4000-8000-000000000001', 
+'5eed0008-0000-4000-8000-000000000001', '5eed000a-0000-4000-8000-000000000002', 
+'5eed000a-0000-4000-8000-000000000004', NULL, 500.00, 'Field per-diem', 'VERIFIED', now(), 
+NULL, now()),
+  fgae-ims-database\seed\seed.sql:132:  ('5eed000f-0000-4000-8000-000000000005', 
+'5eed000c-0000-4000-8000-000000000001', '5eed0007-0000-4000-8000-000000000001', 
+'5eed0008-0000-4000-8000-000000000001', '5eed000a-0000-4000-8000-000000000002', NULL, 
+NULL, 500.00, 'Field per-diem', 'SUBMITTED', NULL, NULL, now()),
+  fgae-ims-database\seed\seed.sql:133:  ('5eed000f-0000-4000-8000-000000000006', 
+'5eed000c-0000-4000-8000-000000000002', '5eed0007-0000-4000-8000-000000000001', 
+'5eed0008-0000-4000-8000-000000000001', '5eed000a-0000-4000-8000-000000000002', NULL, 
+NULL, 500.00, 'Field per-diem', 'DRAFT', NULL, NULL, now()) ON CONFLICT DO NOTHING;
+> fgae-ims-database\seed\seed.sql:134:INSERT INTO allowance_disbursements (id, 
+"allowanceRequestId", "executedById", method, amount, "recipientPhone", status, 
+"providerTxnId", "idempotencyKey", "completedAt") VALUES
+  fgae-ims-database\seed\seed.sql:135:  ('5eed0010-0000-4000-8000-000000000001', 
+'5eed000f-0000-4000-8000-000000000001', '5eed000a-0000-4000-8000-000000000005', 
+'TELEBIRR_BULK', 500.00, '+251911000001', 'PAID', 'TB-SEED-0001', 'seed-idem-0001', now()),
+  fgae-ims-database\seed\seed.sql:136:  ('5eed0010-0000-4000-8000-000000000002', 
+'5eed000f-0000-4000-8000-000000000002', '5eed000a-0000-4000-8000-000000000005', 
+'TELEBIRR_BULK', 500.00, '+251911000002', 'PROCESSING', NULL, 'seed-idem-0002', NULL) ON 
+CONFLICT DO NOTHING;
+  fgae-ims-database\seed\seed.sql:137:
+  fgae-ims-database\seed\seed.sql:140:SELECT 'sample data loaded' AS result,
+  fgae-ims-database\seed\seed.sql:141:  (SELECT count(*) FROM volunteers) AS volunteers,
+  fgae-ims-database\seed\seed.sql:142:  (SELECT count(*) FROM volunteer_attendance) AS 
+attendance_rows,
+> fgae-ims-database\seed\seed.sql:143:  (SELECT count(*) FROM allowance_requests) AS 
+allowance_requests,
+  fgae-ims-database\seed\seed.sql:144:  (SELECT count(*) FROM user_roles WHERE "revokedAt" 
+IS NULL) AS staff_roles;
+  fgae-ims-database\tests\001_database_rules.sql:58:  dept uuid := gen_random_uuid();
+  fgae-ims-database\tests\001_database_rules.sql:59:  prog uuid := gen_random_uuid();
+  fgae-ims-database\tests\001_database_rules.sql:60:  proj uuid := gen_random_uuid();
+> fgae-ims-database\tests\001_database_rules.sql:61:  budget uuid := gen_random_uuid();
+  fgae-ims-database\tests\001_database_rules.sql:62:  p_vol uuid := gen_random_uuid();
+  fgae-ims-database\tests\001_database_rules.sql:63:  p_other uuid := gen_random_uuid();
+  fgae-ims-database\tests\001_database_rules.sql:64:  u_sup uuid := gen_random_uuid();
+  fgae-ims-database\tests\001_database_rules.sql:80:  INSERT INTO departments (id, code, 
+name, "updatedAt") VALUES (dept, 'ZZ-DEP', 'ZZ Test Department', now());
+  fgae-ims-database\tests\001_database_rules.sql:81:  INSERT INTO programs (id, name, 
+"updatedAt") VALUES (prog, 'ZZ Test Program', now());
+  fgae-ims-database\tests\001_database_rules.sql:82:  INSERT INTO projects (id, 
+"programId", "areaId", name, "startDate", "updatedAt") VALUES (proj, prog, area, 'ZZ Test 
+Project', '2026-01-01', now());
+> fgae-ims-database\tests\001_database_rules.sql:83:  INSERT INTO 
+project_budget_allocations (id, "projectId", "budgetCode", amount, "updatedAt") VALUES 
+(budget, proj, 'ZZ-BUDGET', 1000, now());
+  fgae-ims-database\tests\001_database_rules.sql:84:
+  fgae-ims-database\tests\001_database_rules.sql:85:  INSERT INTO persons (id, 
+"firstName", "lastName", gender, email, phone, "dateOfBirth", "updatedAt")
+  fgae-ims-database\tests\001_database_rules.sql:86:    VALUES (p_vol, 'Tigist', 'Assefa', 
+'FEMALE', 'zz-tigist@example.test', '+251900000001', '1998-05-05', now());
+  fgae-ims-database\tests\001_database_rules.sql:101:    VALUES (vol, p_vol, app, dept, 
+'ZZ-VOL-0001', now());
+  fgae-ims-database\tests\001_database_rules.sql:102:  INSERT INTO volunteer_assignments 
+(id, "volunteerId", "projectId", "branchId", "supervisorId", "startDate", "updatedAt")
+  fgae-ims-database\tests\001_database_rules.sql:103:    VALUES (asg, vol, proj, branch, 
+u_sup, '2026-11-01', now());
+> fgae-ims-database\tests\001_database_rules.sql:104:  INSERT INTO allowance_requests (id, 
+"volunteerId", "projectId", "budgetAllocationId", "requestedById", amount, "updatedAt")
+> fgae-ims-database\tests\001_database_rules.sql:105:    VALUES (areq, vol, proj, budget, 
+u_req, 500, now());
+> fgae-ims-database\tests\001_database_rules.sql:106:  INSERT INTO allowance_disbursements 
+(id, "allowanceRequestId", method, amount, "recipientPhone", "idempotencyKey")
+  fgae-ims-database\tests\001_database_rules.sql:107:    VALUES (disb, areq, 
+'TELEBIRR_BULK', 500, '+251911223344', 'zz-idem-1');
+  fgae-ims-database\tests\001_database_rules.sql:108:
+  fgae-ims-database\tests\001_database_rules.sql:109:  -- 
+------------------------------------------------------------------
+  fgae-ims-database\tests\001_database_rules.sql:170:  -- 2. Money and dates must make 
+sense
+  fgae-ims-database\tests\001_database_rules.sql:171:  -- 
+------------------------------------------------------------------
+  fgae-ims-database\tests\001_database_rules.sql:172:  results := results || 
+pg_temp.expect('allowance request: amount 0 is rejected', format(
+> fgae-ims-database\tests\001_database_rules.sql:173:    'INSERT INTO allowance_requests 
+(id, "volunteerId", "projectId", "budgetAllocationId", "requestedById", amount, 
+"updatedAt") VALUES (gen_random_uuid(), %L, %L, %L, %L, 0, now())', vol, proj, budget, 
+u_req), '23514');
+> fgae-ims-database\tests\001_database_rules.sql:174:  results := results || 
+pg_temp.expect('budget line: negative amount is rejected', format(
+> fgae-ims-database\tests\001_database_rules.sql:175:    'INSERT INTO 
+project_budget_allocations (id, "projectId", "budgetCode", amount, "updatedAt") VALUES 
+(gen_random_uuid(), %L, %L, -5, now())', proj, 'ZZ-NEG'), '23514');
+  fgae-ims-database\tests\001_database_rules.sql:176:  results := results || 
+pg_temp.expect('payment: amount 0 is rejected', format(
+  fgae-ims-database\tests\001_database_rules.sql:177:    'INSERT INTO payments (id, 
+"applicationId", amount, "paymentReference") VALUES (gen_random_uuid(), %L, 0, %L)', app, 
+'ZZ-PAY-ZERO'), '23514');
+  fgae-ims-database\tests\001_database_rules.sql:178:  results := results || 
+pg_temp.expect('disbursement: amount 0 is rejected', format(
+> fgae-ims-database\tests\001_database_rules.sql:179:    'INSERT INTO 
+allowance_disbursements (id, "allowanceRequestId", method, amount, "recipientPhone", 
+"idempotencyKey") VALUES (gen_random_uuid(), %L, %L, 0, %L, %L)', areq, 'TELEBIRR_BULK', 
+'+251911223344', 'zz-idem-zero'), '23514');
+  fgae-ims-database\tests\001_database_rules.sql:180:  results := results || 
+pg_temp.expect('project: end date before start date is rejected', format(
+  fgae-ims-database\tests\001_database_rules.sql:181:    'INSERT INTO projects (id, 
+"programId", "areaId", name, "startDate", "endDate", "updatedAt") VALUES 
+(gen_random_uuid(), %L, %L, %L, %L, %L, now())', prog, area, 'ZZ Bad Dates', '2026-12-01', 
+'2026-11-01'), '23514');
+  fgae-ims-database\tests\001_database_rules.sql:182:  results := results || 
+pg_temp.expect('assignment: end date before start date is rejected', format(
+  fgae-ims-database\tests\001_database_rules.sql:186:  -- 3. Duplicates (idempotency and 
+identity)
+  fgae-ims-database\tests\001_database_rules.sql:187:  -- 
+------------------------------------------------------------------
+  fgae-ims-database\tests\001_database_rules.sql:188:  results := results || 
+pg_temp.expect('payout: reusing an idempotency key is rejected', format(
+> fgae-ims-database\tests\001_database_rules.sql:189:    'INSERT INTO 
+allowance_disbursements (id, "allowanceRequestId", method, amount, "recipientPhone", 
+"idempotencyKey") VALUES (gen_random_uuid(), %L, %L, 500, %L, %L)', areq, 'TELEBIRR_BULK', 
+'+251911223344', 'zz-idem-1'), '23505');
+  fgae-ims-database\tests\001_database_rules.sql:190:  results := results || 
+pg_temp.expect('payment: first payment reference is accepted', format(
+  fgae-ims-database\tests\001_database_rules.sql:191:    'INSERT INTO payments (id, 
+"applicationId", amount, "paymentReference") VALUES (gen_random_uuid(), %L, 150, %L)', 
+app, 'ZZ-PAY-1'), 'ok');
+  fgae-ims-database\tests\001_database_rules.sql:192:  results := results || 
+pg_temp.expect('payment: reusing a payment reference is rejected', format(
+  fgae-ims-database\tests\001_database_rules.sql:198:  -- 4. Payout ledger protection
+  fgae-ims-database\tests\001_database_rules.sql:199:  -- 
+------------------------------------------------------------------
+  fgae-ims-database\tests\001_database_rules.sql:200:  results := results || 
+pg_temp.expect('ledger: a webhook can set status, provider id and completion time', format(
+> fgae-ims-database\tests\001_database_rules.sql:201:    'UPDATE allowance_disbursements 
+SET status = %L, "providerTxnId" = %L, "completedAt" = now() WHERE id = %L', 'PAID', 
+'TB-ZZ-1', disb), 'ok');
+  fgae-ims-database\tests\001_database_rules.sql:202:  results := results || 
+pg_temp.expect('ledger: changing the amount is blocked', format(
+> fgae-ims-database\tests\001_database_rules.sql:203:    'UPDATE allowance_disbursements 
+SET amount = 9999 WHERE id = %L', disb), 'P0001');
+  fgae-ims-database\tests\001_database_rules.sql:204:  results := results || 
+pg_temp.expect('ledger: changing the recipient is blocked', format(
+> fgae-ims-database\tests\001_database_rules.sql:205:    'UPDATE allowance_disbursements 
+SET "recipientPhone" = %L WHERE id = %L', '+251922000000', disb), 'P0001');
+  fgae-ims-database\tests\001_database_rules.sql:206:  results := results || 
+pg_temp.expect('ledger: changing the idempotency key is blocked', format(
+> fgae-ims-database\tests\001_database_rules.sql:207:    'UPDATE allowance_disbursements 
+SET "idempotencyKey" = %L WHERE id = %L', 'zz-new-key', disb), 'P0001');
+  fgae-ims-database\tests\001_database_rules.sql:208:  results := results || 
+pg_temp.expect('ledger: a PAID payout cannot change status again', format(
+> fgae-ims-database\tests\001_database_rules.sql:209:    'UPDATE allowance_disbursements 
+SET status = %L WHERE id = %L', 'FAILED', disb), 'P0001');
+  fgae-ims-database\tests\001_database_rules.sql:210:  results := results || 
+pg_temp.expect('ledger: deleting a payout is blocked', format(
+> fgae-ims-database\tests\001_database_rules.sql:211:    'DELETE FROM 
+allowance_disbursements WHERE id = %L', disb), 'P0001');
+  fgae-ims-database\tests\001_database_rules.sql:212:  results := results || 
+pg_temp.expect('ledger: truncating the table is blocked',
+> fgae-ims-database\tests\001_database_rules.sql:213:    'TRUNCATE 
+allowance_disbursements', 'P0001');
+  fgae-ims-database\tests\001_database_rules.sql:214:
+  fgae-ims-database\tests\001_database_rules.sql:215:  -- 
+------------------------------------------------------------------
+  fgae-ims-database\tests\001_database_rules.sql:216:  -- 5. Roles: one active role per 
+user (leader's rule)
+  fgae-ims-database\tests\001_database_rules.sql:227:  -- 
+------------------------------------------------------------------
+  fgae-ims-database\tests\001_database_rules.sql:228:  -- 6. History cannot be deleted 
+from under records that depend on it
+  fgae-ims-database\tests\001_database_rules.sql:229:  -- 
+------------------------------------------------------------------
+> fgae-ims-database\tests\001_database_rules.sql:230:  results := results || 
+pg_temp.expect('project with budget lines cannot be deleted', format(
+  fgae-ims-database\tests\001_database_rules.sql:231:    'DELETE FROM projects WHERE id = 
+%L', proj), '23503');
+  fgae-ims-database\tests\001_database_rules.sql:232:  results := results || 
+pg_temp.expect('allowance request with a payout cannot be deleted', format(
+> fgae-ims-database\tests\001_database_rules.sql:233:    'DELETE FROM allowance_requests 
+WHERE id = %L', areq), '23503');
+  fgae-ims-database\tests\001_database_rules.sql:234:  results := results || 
+pg_temp.expect('person who is a volunteer cannot be deleted', format(
+  fgae-ims-database\tests\001_database_rules.sql:235:    'DELETE FROM persons WHERE id = 
+%L', p_vol), '23503');
+  fgae-ims-database\tests\001_database_rules.sql:236:  results := results || 
+pg_temp.expect('branch with an assignment cannot be deleted', format(
+  fgae-ims-database\tools\generate-data-dictionary.mjs:16:  ['Organization structure', 
+['organizations', 'areas', 'branches', 'health_facilities']],
+  fgae-ims-database\tools\generate-data-dictionary.mjs:17:  ['Accounts, roles and access', 
+['users', 'user_credentials', 'user_sessions', 'account_activation_tokens', 'roles', 
+'permissions', 'role_permissions', 'user_roles', 'organizational_assignments']],
+  fgae-ims-database\tools\generate-data-dictionary.mjs:18:  ['People, applications and 
+volunteers', ['persons', 'departments', 'volunteer_applications', 'application_documents', 
+'payments', 'volunteers', 'volunteer_number_counters', 'notifications', 'skills', 
+'application_skills', 'volunteer_skills', 'interests', 'application_interests', 
+'volunteer_interests', 'system_settings']],
+> fgae-ims-database\tools\generate-data-dictionary.mjs:19:  ['Programs, projects and 
+budgets', ['programs', 'projects', 'project_budget_allocations']],
+  fgae-ims-database\tools\generate-data-dictionary.mjs:20:  ['Field operations', 
+['volunteer_assignments', 'volunteer_attendance']],
+> fgae-ims-database\tools\generate-data-dictionary.mjs:21:  ['Allowances and payouts', 
+['allowance_requests', 'allowance_disbursements']],
+  fgae-ims-database\tools\generate-data-dictionary.mjs:22:  ['Audit', ['audit_logs']],
+  fgae-ims-database\tools\generate-data-dictionary.mjs:23:];
+  fgae-ims-database\tools\generate-data-dictionary.mjs:24:const PARTITIONED = { 
+volunteer_attendance: 'Partitioned monthly by `activityDate` (hand-written SQL: Prisma 
+cannot declare partitions).' };
+
+

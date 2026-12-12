@@ -1,14 +1,9 @@
-
 import type { RequestHandler } from "express";
 import prisma from "../config/db.js";
 import { verifyAccessToken } from "../utils/token.js";
 import { AppError } from "../utils/AppError.js";
 
-export const authenticate: RequestHandler = async (
-  req,
-  res,
-  next,
-) => {
+export const authenticate: RequestHandler = async (req, res, next) => {
   const authHeader = req.headers.authorization;
 
   if (!authHeader) {

@@ -1,4 +1,3 @@
-
 import { describe, it, expect, vi } from "vitest";
 
 import {
@@ -13,10 +12,7 @@ import { PERMISSIONS } from "../../src/modules/auth/permissions.js";
 
 const areaManagerContext: UserAccessContext = {
   role: ROLES.AREA_MANAGER,
-  rolePermissions: [
-    PERMISSIONS.PROJECT_READ,
-    PERMISSIONS.USER_READ,
-  ],
+  rolePermissions: [PERMISSIONS.PROJECT_READ, PERMISSIONS.USER_READ],
   areaIds: ["area-A"],
   branchIds: [],
 };
@@ -28,7 +24,7 @@ describe("Access service", () => {
       const checkPermission = createPermissionChecker(loadContext);
 
       await expect(
-        checkPermission("user-123", PERMISSIONS.PROJECT_READ)
+        checkPermission("user-123", PERMISSIONS.PROJECT_READ),
       ).resolves.toBe(true);
     });
 
@@ -37,7 +33,7 @@ describe("Access service", () => {
       const checkPermission = createPermissionChecker(loadContext);
 
       await expect(
-        checkPermission("user-123", PERMISSIONS.USER_READ)
+        checkPermission("user-123", PERMISSIONS.USER_READ),
       ).resolves.toBe(true);
     });
 
@@ -46,7 +42,7 @@ describe("Access service", () => {
       const checkPermission = createPermissionChecker(loadContext);
 
       await expect(
-        checkPermission("user-123", PERMISSIONS.USER_CREATE)
+        checkPermission("user-123", PERMISSIONS.USER_CREATE),
       ).resolves.toBe(false);
     });
 
@@ -55,19 +51,19 @@ describe("Access service", () => {
       const checkPermission = createPermissionChecker(loadContext);
 
       await expect(
-        checkPermission("unknown-user", PERMISSIONS.PROJECT_READ)
+        checkPermission("unknown-user", PERMISSIONS.PROJECT_READ),
       ).resolves.toBe(false);
     });
 
     it("should propagate access-context loading errors", async () => {
-      const loadContext = vi.fn().mockRejectedValue(
-        new Error("Database unavailable")
-      );
+      const loadContext = vi
+        .fn()
+        .mockRejectedValue(new Error("Database unavailable"));
 
       const checkPermission = createPermissionChecker(loadContext);
 
       await expect(
-        checkPermission("user-123", PERMISSIONS.PROJECT_READ)
+        checkPermission("user-123", PERMISSIONS.PROJECT_READ),
       ).rejects.toThrow("Database unavailable");
     });
 
@@ -83,7 +79,7 @@ describe("Access service", () => {
       const checkPermission = createPermissionChecker(loadContext);
 
       await expect(
-        checkPermission("admin-123", PERMISSIONS.USER_CREATE)
+        checkPermission("admin-123", PERMISSIONS.USER_CREATE),
       ).resolves.toBe(true);
     });
   });
@@ -95,9 +91,9 @@ describe("Access service", () => {
 
       const checkScope = createScopeChecker(loadContext, loadBranchArea);
 
-      await expect(
-        checkScope("user-123", "branch-A1", "BRANCH")
-      ).resolves.toBe(true);
+      await expect(checkScope("user-123", "branch-A1", "BRANCH")).resolves.toBe(
+        true,
+      );
     });
 
     it("should deny access to a branch outside the user's area", async () => {
@@ -106,9 +102,9 @@ describe("Access service", () => {
 
       const checkScope = createScopeChecker(loadContext, loadBranchArea);
 
-      await expect(
-        checkScope("user-123", "branch-B1", "BRANCH")
-      ).resolves.toBe(false);
+      await expect(checkScope("user-123", "branch-B1", "BRANCH")).resolves.toBe(
+        false,
+      );
     });
 
     it("should deny access when the branch does not exist", async () => {
@@ -118,7 +114,7 @@ describe("Access service", () => {
       const checkScope = createScopeChecker(loadContext, loadBranchArea);
 
       await expect(
-        checkScope("user-123", "unknown-branch", "BRANCH")
+        checkScope("user-123", "unknown-branch", "BRANCH"),
       ).resolves.toBe(false);
     });
 
@@ -128,9 +124,9 @@ describe("Access service", () => {
 
       const checkScope = createScopeChecker(loadContext, loadBranchArea);
 
-      await expect(
-        checkScope("user-123", "area-A", "AREA")
-      ).resolves.toBe(true);
+      await expect(checkScope("user-123", "area-A", "AREA")).resolves.toBe(
+        true,
+      );
 
       expect(loadBranchArea).not.toHaveBeenCalled();
     });
@@ -142,7 +138,7 @@ describe("Access service", () => {
       const checkScope = createScopeChecker(loadContext, loadBranchArea);
 
       await expect(
-        checkScope("unknown-user", "branch-A1", "BRANCH")
+        checkScope("unknown-user", "branch-A1", "BRANCH"),
       ).resolves.toBe(false);
 
       expect(loadBranchArea).not.toHaveBeenCalled();
@@ -150,14 +146,14 @@ describe("Access service", () => {
 
     it("should propagate branch lookup errors", async () => {
       const loadContext = vi.fn().mockResolvedValue(areaManagerContext);
-      const loadBranchArea = vi.fn().mockRejectedValue(
-        new Error("Database unavailable")
-      );
+      const loadBranchArea = vi
+        .fn()
+        .mockRejectedValue(new Error("Database unavailable"));
 
       const checkScope = createScopeChecker(loadContext, loadBranchArea);
 
       await expect(
-        checkScope("user-123", "branch-A1", "BRANCH")
+        checkScope("user-123", "branch-A1", "BRANCH"),
       ).rejects.toThrow("Database unavailable");
     });
   });

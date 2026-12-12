@@ -1,8 +1,5 @@
-
 import { PrismaClient } from "@prisma/client";
-import {
-  PERMISSION_CATALOG,
-} from "../src/modules/auth/permissions.js";
+import { PERMISSION_CATALOG } from "../src/modules/auth/permissions.js";
 import {
   ROLES,
   DEFAULT_ROLE_PERMISSIONS,
@@ -19,7 +16,8 @@ const roleDescriptions: Record<BuiltInRole, string> = {
   VOLUNTEER_MANAGER: "Registers and manages volunteer records.",
   FIELD_SUPERVISOR: "Supervises volunteers, tasks, and allowance requests.",
   HR_OFFICER: "Read-only access to HR and authorized financial information.",
-  FINANCE_OFFICER: "Manages budgets, transactions, and approved payments.",
+  FINANCE_OFFICER:
+    "Reviews registration payments and makes final volunteer allowance decisions.",
   VOLUNTEER: "Access to personal volunteer tasks and allowance requests.",
 };
 

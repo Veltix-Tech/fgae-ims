@@ -1,15 +1,15 @@
-
 import type { Request, Response, NextFunction } from "express";
 import { createStaffAccountWithInvitation } from "./staffInvitation.service.js";
 import { activateAccount } from "./activation.service.js";
 import { resendActivationInvitation } from "./resendActivation.service.js";
 import { getCurrentUser } from "./currentUser.service.js";
 import { AppError } from "../../utils/AppError.js";
-import { loginWithDatabase,
-         refreshLoginSession,
-         logoutUser,
-         logoutAllUserSessions,
- } from "./auth.service.js";
+import {
+  loginWithDatabase,
+  refreshLoginSession,
+  logoutUser,
+  logoutAllUserSessions,
+} from "./auth.service.js";
 
 import {
   refreshCookieOptions,
@@ -19,17 +19,13 @@ import {
 export const login = async (
   req: Request,
   res: Response,
-  next: NextFunction
+  next: NextFunction,
 ): Promise<void> => {
   try {
-    const result = await loginWithDatabase(
-      req.body.email,
-      req.body.password,
-      {
-        ipAddress: req.ip,
-        userAgent: req.get("user-agent") ?? undefined,
-      }
-    );
+    const result = await loginWithDatabase(req.body.email, req.body.password, {
+      ipAddress: req.ip,
+      userAgent: req.get("user-agent") ?? undefined,
+    });
 
     // Keep the refresh token in an HTTP-only cookie.
     res.cookie("refreshToken", result.refreshToken, refreshCookieOptions);
@@ -58,11 +54,10 @@ export const login = async (
   }
 };
 
-
 export const refresh = async (
   req: Request,
   res: Response,
-  next: NextFunction
+  next: NextFunction,
 ): Promise<void> => {
   try {
     const currentToken = req.cookies?.refreshToken;
@@ -107,7 +102,7 @@ export const refresh = async (
 export const logout = async (
   req: Request,
   res: Response,
-  next: NextFunction
+  next: NextFunction,
 ): Promise<void> => {
   try {
     const currentToken = req.cookies?.refreshToken;
@@ -199,7 +194,7 @@ export const createStaff = async (
 export const activate = async (
   req: Request,
   res: Response,
-  next: NextFunction
+  next: NextFunction,
 ) => {
   try {
     const { activationToken, password } = req.body;
@@ -217,7 +212,7 @@ export const activate = async (
 export const resendActivation = async (
   req: Request,
   res: Response,
-  next: NextFunction
+  next: NextFunction,
 ) => {
   try {
     const { email } = req.body;
@@ -232,7 +227,6 @@ export const resendActivation = async (
     next(error);
   }
 };
-
 
 export const getMe = async (
   req: Request,

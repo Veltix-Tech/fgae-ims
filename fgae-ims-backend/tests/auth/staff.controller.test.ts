@@ -1,4 +1,3 @@
-
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
@@ -6,8 +5,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("../../src/modules/auth/staffInvitation.service.js", () => ({
-  createStaffAccountWithInvitation:
-    mocks.createStaffAccountWithInvitation,
+  createStaffAccountWithInvitation: mocks.createStaffAccountWithInvitation,
 }));
 
 import { createStaff } from "../../src/modules/auth/auth.controller.js";
@@ -54,9 +52,7 @@ describe("Create staff controller", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.createStaffAccountWithInvitation.mockResolvedValue(
-      accountResult,
-    );
+    mocks.createStaffAccountWithInvitation.mockResolvedValue(accountResult);
   });
 
   it("creates a staff account and returns 201", async () => {

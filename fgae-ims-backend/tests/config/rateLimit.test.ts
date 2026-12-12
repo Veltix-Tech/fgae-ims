@@ -59,7 +59,7 @@ describe("Authentication rate limiting", () => {
 
     expect(response.status).toBe(429);
 
-    const body = await response.json() as {
+    const body = (await response.json()) as {
       status: string;
       message: string;
     };

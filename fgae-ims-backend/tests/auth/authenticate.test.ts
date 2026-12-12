@@ -1,17 +1,6 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
 
-import {
-  describe,
-  it,
-  expect,
-  vi,
-  beforeEach,
-} from "vitest";
-
-import type {
-  Request,
-  Response,
-  NextFunction,
-} from "express";
+import type { Request, Response, NextFunction } from "express";
 
 const prismaMock = vi.hoisted(() => ({
   userSession: {
@@ -30,9 +19,7 @@ import { generateAccessToken } from "../../src/utils/token.js";
 describe("Authentication middleware", () => {
   const createMocks = (authorization?: string) => {
     const req = {
-      headers: authorization
-        ? { authorization }
-        : {},
+      headers: authorization ? { authorization } : {},
     } as unknown as Request;
 
     const res = {

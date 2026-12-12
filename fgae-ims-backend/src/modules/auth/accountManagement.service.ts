@@ -1,4 +1,3 @@
-
 import { Prisma, type BuiltInRole } from "@prisma/client";
 import prisma from "../../config/db.js";
 import { AppError } from "../../utils/AppError.js";
@@ -54,16 +53,11 @@ const DELEGATION: Record<string, string[]> = {
     "HR_OFFICER",
     "FINANCE_OFFICER",
   ],
-  BRANCH_MANAGER: [
-    "VOLUNTEER_MANAGER",
-    "FIELD_SUPERVISOR",
-  ],
+  BRANCH_MANAGER: ["VOLUNTEER_MANAGER", "FIELD_SUPERVISOR"],
   VOLUNTEER_MANAGER: ["VOLUNTEER"],
 };
 
-export const createStaffAccount = async (
-  input: CreateStaffInput,
-) => {
+export const createStaffAccount = async (input: CreateStaffInput) => {
   const email = input.email.trim().toLowerCase();
   const phone = input.phone?.trim() || null;
 
@@ -72,10 +66,7 @@ export const createStaffAccount = async (
   const lastName = input.lastName.trim();
 
   if (!email || !firstName || !lastName) {
-    throw new AppError(
-      "Email, first name, and last name are required",
-      400,
-    );
+    throw new AppError("Email, first name, and last name are required", 400);
   }
 
   return prisma.$transaction(
@@ -107,18 +98,12 @@ export const createStaffAccount = async (
       }
 
       if (actor.roleAssignments.length !== 1) {
-        throw new AppError(
-          "Actor must have exactly one active role",
-          403,
-        );
+        throw new AppError("Actor must have exactly one active role", 403);
       }
 
       const actorRole = actor.roleAssignments[0]?.role.code;
 
-      if (
-        !actorRole ||
-        !DELEGATION[actorRole]?.includes(input.roleCode)
-      ) {
+      if (!actorRole || !DELEGATION[actorRole]?.includes(input.roleCode)) {
         throw new AppError("You cannot create this account", 403);
       }
 
@@ -145,10 +130,7 @@ export const createStaffAccount = async (
         }
       } else if (AREA_ROLES.has(input.roleCode)) {
         if (!input.areaId || input.branchId) {
-          throw new AppError(
-            "This role requires an area scope",
-            400,
-          );
+          throw new AppError("This role requires an area scope", 400);
         }
 
         const area = await tx.area.findUnique({
@@ -156,23 +138,14 @@ export const createStaffAccount = async (
           select: { organizationId: true },
         });
 
-        if (
-          !area ||
-          area.organizationId !== input.organizationId
-        ) {
-          throw new AppError(
-            "Invalid area or organization",
-            400,
-          );
+        if (!area || area.organizationId !== input.organizationId) {
+          throw new AppError("Invalid area or organization", 400);
         }
 
         areaId = input.areaId;
       } else if (BRANCH_ROLES.has(input.roleCode)) {
         if (!input.branchId) {
-          throw new AppError(
-            "This role requires a branch scope",
-            400,
-          );
+          throw new AppError("This role requires a branch scope", 400);
         }
 
         const branch = await tx.branch.findUnique({
@@ -183,20 +156,11 @@ export const createStaffAccount = async (
           },
         });
 
-        if (
-          !branch ||
-          branch.area.organizationId !== input.organizationId
-        ) {
-          throw new AppError(
-            "Invalid branch or organization",
-            400,
-          );
+        if (!branch || branch.area.organizationId !== input.organizationId) {
+          throw new AppError("Invalid branch or organization", 400);
         }
 
-        if (
-          input.areaId &&
-          input.areaId !== branch.areaId
-        ) {
+        if (input.areaId && input.areaId !== branch.areaId) {
           throw new AppError(
             "Branch does not belong to the supplied area",
             400,
@@ -213,8 +177,7 @@ export const createStaffAccount = async (
       if (actorRole === "AREA_MANAGER") {
         const actorAreaIds = actor.assignments
           .filter(
-            (assignment) =>
-              assignment.organizationId === input.organizationId,
+            (assignment) => assignment.organizationId === input.organizationId,
           )
           .map((assignment) => assignment.areaId)
           .filter((id): id is string => id !== null);
@@ -227,14 +190,10 @@ export const createStaffAccount = async (
         }
       }
 
-      if (
-        actorRole === "BRANCH_MANAGER" ||
-        actorRole === "VOLUNTEER_MANAGER"
-      ) {
+      if (actorRole === "BRANCH_MANAGER" || actorRole === "VOLUNTEER_MANAGER") {
         const actorBranchIds = actor.assignments
           .filter(
-            (assignment) =>
-              assignment.organizationId === input.organizationId,
+            (assignment) => assignment.organizationId === input.organizationId,
           )
           .map((assignment) => assignment.branchId)
           .filter((id): id is string => id !== null);
@@ -250,10 +209,7 @@ export const createStaffAccount = async (
       // 5. Prevent duplicate accounts.
       const existingUser = await tx.user.findFirst({
         where: {
-          OR: [
-            { email },
-            ...(phone ? [{ phone }] : []),
-          ],
+          OR: [{ email }, ...(phone ? [{ phone }] : [])],
         },
         select: { id: true },
       });
@@ -272,10 +228,7 @@ export const createStaffAccount = async (
       });
 
       if (!role) {
-        throw new AppError(
-          "Role is not configured in the database",
-          500,
-        );
+        throw new AppError("Role is not configured in the database", 500);
       }
 
       // 7. Enforce one Project Manager per area.
@@ -297,11 +250,10 @@ export const createStaffAccount = async (
           },
         });
 
-        const areaAlreadyHasManager = existingManagers.some(
-          (manager) =>
-            manager.user.assignments.some(
-              (assignment) => assignment.areaId === areaId,
-            ),
+        const areaAlreadyHasManager = existingManagers.some((manager) =>
+          manager.user.assignments.some(
+            (assignment) => assignment.areaId === areaId,
+          ),
         );
 
         if (areaAlreadyHasManager) {
