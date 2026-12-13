@@ -1,54 +1,36 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { deploymentWritePermissionChecker } from "../../../src/modules/volunteerAssignments/volunteerAssignments.permissions.js";
+import { permissionChecker } from "../../../src/modules/auth/accessService.js";
+import { PERMISSIONS } from "../../../src/modules/auth/permissions.js";
 
-const mocks = vi.hoisted(() => ({
+vi.mock("../../../src/modules/auth/accessService.js", () => ({
   permissionChecker: vi.fn(),
 }));
 
-vi.mock("../../../src/modules/auth/accessService.js", () => ({
-  permissionChecker: mocks.permissionChecker,
-}));
+describe("Volunteer deployment permissions", () => {
+  it("allows users with VOLUNTEER_ASSIGN_TO_PROJECT", async () => {
+    vi.mocked(permissionChecker).mockResolvedValue(true);
 
-import { deploymentWritePermissionChecker } from "../../../src/modules/volunteerAssignments/volunteerAssignments.permissions.js";
-
-describe("volunteer deployment write permission", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
-  it("allows users with TASK_ASSIGN", async () => {
-    mocks.permissionChecker.mockResolvedValueOnce(true);
-
-    await expect(deploymentWritePermissionChecker("user-id")).resolves.toBe(
+    await expect(deploymentWritePermissionChecker("user-123")).resolves.toBe(
       true,
     );
-    expect(mocks.permissionChecker).toHaveBeenCalledOnce();
-    expect(mocks.permissionChecker).toHaveBeenCalledWith(
-      "user-id",
-      "task:assign",
+
+    expect(permissionChecker).toHaveBeenCalledWith(
+      "user-123",
+      PERMISSIONS.VOLUNTEER_ASSIGN_TO_PROJECT,
     );
   });
 
-  it("allows users with VOLUNTEER_UPDATE", async () => {
-    mocks.permissionChecker
-      .mockResolvedValueOnce(false)
-      .mockResolvedValueOnce(true);
+  it("denies users without VOLUNTEER_ASSIGN_TO_PROJECT", async () => {
+    vi.mocked(permissionChecker).mockResolvedValue(false);
 
-    await expect(deploymentWritePermissionChecker("user-id")).resolves.toBe(
-      true,
-    );
-    expect(mocks.permissionChecker).toHaveBeenCalledTimes(2);
-    expect(mocks.permissionChecker).toHaveBeenLastCalledWith(
-      "user-id",
-      "volunteer:update",
-    );
-  });
-
-  it("denies users without either existing permission", async () => {
-    mocks.permissionChecker.mockResolvedValue(false);
-
-    await expect(deploymentWritePermissionChecker("user-id")).resolves.toBe(
+    await expect(deploymentWritePermissionChecker("user-123")).resolves.toBe(
       false,
     );
-    expect(mocks.permissionChecker).toHaveBeenCalledTimes(2);
+
+    expect(permissionChecker).toHaveBeenCalledWith(
+      "user-123",
+      PERMISSIONS.VOLUNTEER_ASSIGN_TO_PROJECT,
+    );
   });
 });

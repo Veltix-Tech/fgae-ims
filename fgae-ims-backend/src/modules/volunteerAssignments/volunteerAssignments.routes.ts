@@ -27,7 +27,10 @@ const requireReadAccess = [
 ];
 const requireWriteAccess = [
   authenticate,
-  authorize(PERMISSIONS.TASK_ASSIGN, deploymentWritePermissionChecker),
+  authorize(
+    PERMISSIONS.VOLUNTEER_ASSIGN_TO_PROJECT,
+    deploymentWritePermissionChecker,
+  ),
 ];
 
 const router = Router();
