@@ -1,43 +1,63 @@
 import { Router, type RequestHandler } from "express";
-
-import type { TaskAssignmentService } from "./taskAssignments.service.js";
+import { authenticate } from "../../middleware/authenticate.js";
+import { authorize } from "../../middleware/authorize.js";
+import { permissionChecker } from "../auth/accessService.js";
+import { PERMISSIONS } from "../auth/permissions.js";
+import {
+  taskAssignmentWritePermissionChecker,
+  volunteerTaskStatusPermissionChecker,
+} from "./taskAssignments.permissions.js";
+import { taskAssignmentPrismaRepository } from "./taskAssignments.prisma.repository.js";
+import { createTaskAssignmentService } from "./taskAssignments.service.js";
 import { createTaskAssignmentController } from "./taskAssignments.controller.js";
 
-export interface TaskAssignmentRouteGuards {
-  requireTaskRead: RequestHandler;
-  requireTaskAssign: RequestHandler;
-  requireVolunteerTaskStatusUpdate: RequestHandler;
-}
+const service = createTaskAssignmentService(taskAssignmentPrismaRepository);
+const controller = createTaskAssignmentController(service);
 
-export const createTaskAssignmentRoutes = (
-  service: TaskAssignmentService,
-  guards: TaskAssignmentRouteGuards,
-) => {
-  const router = Router();
-  const controller = createTaskAssignmentController(service);
-
-  const handle = (
-    action: (
-      req: Parameters<RequestHandler>[0],
-      res: Parameters<RequestHandler>[1],
-    ) => Promise<unknown>,
-  ): RequestHandler => {
-    return (req, res, next) => {
-      void action(req, res).catch(next);
-    };
+const withAuthentication = (authorization: RequestHandler): RequestHandler => {
+  return (req, res, next) => {
+    authenticate(req, res, (error) => {
+      if (error) return next(error);
+      authorization(req, res, next);
+    });
   };
-
-  router.post("/", guards.requireTaskAssign, handle(controller.create));
-
-  router.get("/", guards.requireTaskRead, handle(controller.list));
-
-  router.get("/:id", guards.requireTaskRead, handle(controller.getById));
-
-  router.patch(
-    "/:id/status",
-    guards.requireVolunteerTaskStatusUpdate,
-    handle(controller.updateStatus),
-  );
-
-  return router;
 };
+
+const requireTaskRead = withAuthentication(
+  authorize(PERMISSIONS.TASK_READ, permissionChecker),
+);
+
+const requireTaskAssign = withAuthentication(
+  authorize(PERMISSIONS.TASK_ASSIGN, taskAssignmentWritePermissionChecker),
+);
+
+const requireVolunteerTaskStatusUpdate = withAuthentication(
+  authorize(
+    PERMISSIONS.TASK_STATUS_UPDATE,
+    volunteerTaskStatusPermissionChecker,
+  ),
+);
+
+const router = Router();
+
+const handle = (
+  action: (
+    req: Parameters<RequestHandler>[0],
+    res: Parameters<RequestHandler>[1],
+  ) => Promise<unknown>,
+): RequestHandler => {
+  return (req, res, next) => {
+    void action(req, res).catch(next);
+  };
+};
+
+router.post("/", requireTaskAssign, handle(controller.create));
+router.get("/", requireTaskRead, handle(controller.list));
+router.get("/:id", requireTaskRead, handle(controller.getById));
+router.patch(
+  "/:id/status",
+  requireVolunteerTaskStatusUpdate,
+  handle(controller.updateStatus),
+);
+
+export default router;
