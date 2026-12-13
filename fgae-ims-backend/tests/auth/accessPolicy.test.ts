@@ -39,9 +39,6 @@ describe("Access policy", () => {
       };
 
       expect(hasPermission(context, PERMISSIONS.USER_CREATE)).toBe(true);
-      expect(hasPermission(context, PERMISSIONS.FINANCE_PAYMENT_PROCESS)).toBe(
-        true,
-      );
     });
   });
 

@@ -43,12 +43,6 @@ describe("Role permissions", () => {
     ).toBe(false);
   });
 
-  it("should not allow Project Manager to process payments", () => {
-    expect(
-      roleHasPermission("PROJECT_MANAGER", PERMISSIONS.FINANCE_PAYMENT_PROCESS),
-    ).toBe(false);
-  });
-
   it("should give Area Manager project approval permissions", () => {
     expect(roleHasPermission("AREA_MANAGER", PERMISSIONS.PROJECT_APPROVE)).toBe(
       true,
@@ -58,16 +52,22 @@ describe("Role permissions", () => {
     );
   });
 
-  it("should give Volunteer Manager volunteer management permissions", () => {
+  it("should give Volunteer Manager read and create permissions only", () => {
     expect(
       roleHasPermission("VOLUNTEER_MANAGER", PERMISSIONS.VOLUNTEER_READ),
     ).toBe(true);
+
     expect(
       roleHasPermission("VOLUNTEER_MANAGER", PERMISSIONS.VOLUNTEER_CREATE),
     ).toBe(true);
+
     expect(
       roleHasPermission("VOLUNTEER_MANAGER", PERMISSIONS.VOLUNTEER_UPDATE),
-    ).toBe(true);
+    ).toBe(false);
+
+    expect(
+      roleHasPermission("VOLUNTEER_MANAGER", PERMISSIONS.TASK_ASSIGN),
+    ).toBe(false);
   });
 
   it("should give Field Supervisor allowance approval permissions", () => {
@@ -86,20 +86,12 @@ describe("Role permissions", () => {
     ).toBe(true);
   });
 
-  it("should give Finance Officer payment processing permission", () => {
-    expect(
-      roleHasPermission("FINANCE_OFFICER", PERMISSIONS.FINANCE_PAYMENT_PROCESS),
-    ).toBe(true);
-  });
-
   it("should keep HR Officer read-only", () => {
     expect(roleHasPermission("HR_OFFICER", PERMISSIONS.HR_READ)).toBe(true);
     expect(roleHasPermission("HR_OFFICER", PERMISSIONS.FINANCE_READ)).toBe(
       true,
     );
-    expect(
-      roleHasPermission("HR_OFFICER", PERMISSIONS.FINANCE_PAYMENT_PROCESS),
-    ).toBe(false);
+
     expect(roleHasPermission("HR_OFFICER", PERMISSIONS.USER_UPDATE)).toBe(
       false,
     );
@@ -132,15 +124,21 @@ describe("Role permissions", () => {
     );
   });
 
-  it("should allow Field Supervisor to manage volunteer tasks", () => {
-    expect(roleHasPermission("FIELD_SUPERVISOR", PERMISSIONS.TASK_CREATE)).toBe(
+  it("should allow Field Supervisor to assign tasks but not manage task definitions", () => {
+    expect(roleHasPermission("FIELD_SUPERVISOR", PERMISSIONS.TASK_READ)).toBe(
       true,
     );
+
     expect(roleHasPermission("FIELD_SUPERVISOR", PERMISSIONS.TASK_ASSIGN)).toBe(
       true,
     );
+
+    expect(roleHasPermission("FIELD_SUPERVISOR", PERMISSIONS.TASK_CREATE)).toBe(
+      false,
+    );
+
     expect(roleHasPermission("FIELD_SUPERVISOR", PERMISSIONS.TASK_UPDATE)).toBe(
-      true,
+      false,
     );
   });
 
@@ -221,22 +219,43 @@ describe("Role permissions", () => {
         PERMISSIONS.FINANCE_ALLOWANCE_REJECT,
       ),
     ).toBe(true);
-
-    expect(
-      roleHasPermission(
-        "FINANCE_OFFICER",
-        PERMISSIONS.FINANCE_ALLOWANCE_DISBURSE,
-      ),
-    ).toBe(true);
   });
 
-  it("should keep HR Officer read-only", () => {
-    expect(roleHasPermission("HR_OFFICER", PERMISSIONS.FINANCE_READ)).toBe(
+  it("should allow only Field Supervisor to review attendance", () => {
+    expect(
+      roleHasPermission("FIELD_SUPERVISOR", PERMISSIONS.ATTENDANCE_REVIEW),
+    ).toBe(true);
+
+    expect(roleHasPermission("HR_OFFICER", PERMISSIONS.ATTENDANCE_REVIEW)).toBe(
+      false,
+    );
+
+    expect(roleHasPermission("VOLUNTEER", PERMISSIONS.ATTENDANCE_REVIEW)).toBe(
+      false,
+    );
+  });
+
+  it("allows Field Supervisor but not Volunteer Manager to assign tasks", () => {
+    expect(roleHasPermission("FIELD_SUPERVISOR", PERMISSIONS.TASK_ASSIGN)).toBe(
       true,
     );
 
     expect(
-      roleHasPermission("HR_OFFICER", PERMISSIONS.FINANCE_ALLOWANCE_DISBURSE),
+      roleHasPermission("VOLUNTEER_MANAGER", PERMISSIONS.TASK_ASSIGN),
+    ).toBe(false);
+  });
+
+  it("allows Volunteer Manager to read tasks but not manage assignments", () => {
+    expect(roleHasPermission("VOLUNTEER_MANAGER", PERMISSIONS.TASK_READ)).toBe(
+      true,
+    );
+
+    expect(
+      roleHasPermission("VOLUNTEER_MANAGER", PERMISSIONS.TASK_CREATE),
+    ).toBe(false);
+
+    expect(
+      roleHasPermission("VOLUNTEER_MANAGER", PERMISSIONS.TASK_ASSIGN),
     ).toBe(false);
   });
 });

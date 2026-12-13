@@ -11,6 +11,11 @@ import type {
   RelatedAssignmentsQuery,
   UpdateVolunteerAssignmentInput,
 } from "./volunteerAssignments.schema.js";
+import {
+  canDeployVolunteers,
+  getProjectStatusAfterDeployment,
+  type ProjectStatus,
+} from "../projects/projects.workflow.js";
 
 const assignmentInclude = {
   volunteer: {
@@ -206,8 +211,11 @@ export const createVolunteerAssignment = async (
     if (!project) {
       throw new AppError("Project does not exist", 400);
     }
-    if (project.status !== "ACTIVE") {
-      throw new AppError("Project must be active", 409);
+
+    const projectStatus = String(project.status);
+
+    if (!canDeployVolunteers(projectStatus as ProjectStatus)) {
+      throw new AppError("Project must be approved before deployment", 409);
     }
 
     const branch = await tx.branch.findUnique({
@@ -261,6 +269,21 @@ export const createVolunteerAssignment = async (
       },
       include: assignmentInclude,
     });
+
+    const nextProjectStatus = getProjectStatusAfterDeployment(
+      projectStatus as ProjectStatus,
+    );
+
+    if (nextProjectStatus !== projectStatus) {
+      await tx.project.update({
+        where: { id: project.id },
+        data: {
+          status: nextProjectStatus as NonNullable<
+            Prisma.ProjectUpdateInput["status"]
+          >,
+        },
+      });
+    }
 
     await writeAuditLog(
       tx,

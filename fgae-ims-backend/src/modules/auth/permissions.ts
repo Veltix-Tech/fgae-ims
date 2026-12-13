@@ -10,6 +10,7 @@ export const PERMISSIONS = {
   VOLUNTEER_CREATE: "volunteer:create",
   VOLUNTEER_UPDATE: "volunteer:update",
   VOLUNTEER_DEACTIVATE: "volunteer:deactivate",
+  VOLUNTEER_ASSIGN_TO_PROJECT: "volunteer:assign_to_project",
 
   // Project management
   PROJECT_READ: "project:read",
@@ -27,16 +28,17 @@ export const PERMISSIONS = {
   TASK_UPDATE: "task:update",
   TASK_STATUS_UPDATE: "task:status_update",
 
+  // Attendance
+  ATTENDANCE_REVIEW: "attendance:review",
+
   // Finance
   FINANCE_READ: "finance:read",
-  FINANCE_PAYMENT_PROCESS: "finance:payment_process",
   FINANCE_TRANSACTION_VIEW: "finance:transaction_view",
   FINANCE_REPORT_VIEW: "finance:report_view",
 
   // Finance allowance processing
   FINANCE_ALLOWANCE_REVIEW: "finance_allowance:review",
   FINANCE_ALLOWANCE_REJECT: "finance_allowance:reject",
-  FINANCE_ALLOWANCE_DISBURSE: "finance_allowance:disburse",
 
   // Volunteer allowances
   VOLUNTEER_ALLOWANCE_REQUEST: "volunteer_allowance:request",
@@ -123,6 +125,13 @@ export const PERMISSION_CATALOG: readonly PermissionDefinition[] = [
     label: "Deactivate volunteers",
     description: "Deactivate volunteer records.",
   },
+  {
+    key: PERMISSIONS.VOLUNTEER_ASSIGN_TO_PROJECT,
+    module: "Volunteers",
+    label: "Assign volunteers to projects",
+    description:
+      "Deploy volunteers to approved projects within supervisory scope.",
+  },
 
   // Projects
   {
@@ -199,6 +208,13 @@ export const PERMISSION_CATALOG: readonly PermissionDefinition[] = [
     label: "Update task status",
     description: "Update task progress.",
   },
+  {
+    key: PERMISSIONS.ATTENDANCE_REVIEW,
+    module: "Attendance",
+    label: "Review attendance",
+    description:
+      "Verify or reject attendance within assigned supervisory scope.",
+  },
 
   // Finance
   {
@@ -206,12 +222,6 @@ export const PERMISSION_CATALOG: readonly PermissionDefinition[] = [
     module: "Finance",
     label: "View finance",
     description: "View authorized financial information.",
-  },
-  {
-    key: PERMISSIONS.FINANCE_PAYMENT_PROCESS,
-    module: "Finance",
-    label: "Process payments",
-    description: "Process authorized financial transactions.",
   },
   {
     key: PERMISSIONS.FINANCE_TRANSACTION_VIEW,
@@ -236,12 +246,6 @@ export const PERMISSION_CATALOG: readonly PermissionDefinition[] = [
     module: "Finance",
     label: "Reject allowances",
     description: "Reject forwarded allowance requests with a reason.",
-  },
-  {
-    key: PERMISSIONS.FINANCE_ALLOWANCE_DISBURSE,
-    module: "Finance",
-    label: "Disburse allowances",
-    description: "Initiate authorized volunteer allowance transfers.",
   },
 
   // Volunteer allowances
