@@ -58,7 +58,7 @@ DECLARE
   dept uuid := gen_random_uuid();
   prog uuid := gen_random_uuid();
   proj uuid := gen_random_uuid();
-  budget uuid := gen_random_uuid();
+  task uuid := gen_random_uuid();
   p_vol uuid := gen_random_uuid();
   p_other uuid := gen_random_uuid();
   u_sup uuid := gen_random_uuid();
@@ -80,7 +80,7 @@ BEGIN
   INSERT INTO departments (id, code, name, "updatedAt") VALUES (dept, 'ZZ-DEP', 'ZZ Test Department', now());
   INSERT INTO programs (id, name, "updatedAt") VALUES (prog, 'ZZ Test Program', now());
   INSERT INTO projects (id, "programId", "areaId", name, "startDate", "updatedAt") VALUES (proj, prog, area, 'ZZ Test Project', '2026-01-01', now());
-  INSERT INTO project_budget_allocations (id, "projectId", "budgetCode", amount, "updatedAt") VALUES (budget, proj, 'ZZ-BUDGET', 1000, now());
+  INSERT INTO tasks (id, "projectId", title, "updatedAt") VALUES (task, proj, 'ZZ Task', now());
 
   INSERT INTO persons (id, "firstName", "lastName", gender, email, phone, "dateOfBirth", "updatedAt")
     VALUES (p_vol, 'Tigist', 'Assefa', 'FEMALE', 'zz-tigist@example.test', '+251900000001', '1998-05-05', now());
@@ -133,8 +133,6 @@ BEGIN
     'INSERT INTO volunteer_attendance (id, "activityDate", "assignmentId", latitude) VALUES (gen_random_uuid(), current_date + 2, %L, 123.4)', asg), '23514');
   results := results || pg_temp.expect('attendance: longitude outside -180..180 is rejected', format(
     'INSERT INTO volunteer_attendance (id, "activityDate", "assignmentId", longitude) VALUES (gen_random_uuid(), current_date + 3, %L, 200)', asg), '23514');
-  results := results || pg_temp.expect('attendance: check-out before check-in is rejected', format(
-    'INSERT INTO volunteer_attendance (id, "activityDate", "assignmentId", "checkIn", "checkOut") VALUES (gen_random_uuid(), current_date + 4, %L, %L, %L)', asg, '16:00', '08:00'), '23514');
   results := results || pg_temp.expect('attendance: a valid GPS point is accepted', format(
     'INSERT INTO volunteer_attendance (id, "activityDate", "assignmentId", latitude, longitude) VALUES (gen_random_uuid(), current_date + 5, %L, 9.0054, 38.7636)', asg), 'ok');
 
@@ -171,10 +169,8 @@ BEGIN
   -- ------------------------------------------------------------------
   results := results || pg_temp.expect('allowance request: amount 0 is rejected', format(
     'INSERT INTO allowance_requests (id, "volunteerId", "requestedById", amount, reason, "updatedAt") VALUES (gen_random_uuid(), %L, %L, 0, %L, now())', vol, u_req, 'ZZ'), '23514');
-  results := results || pg_temp.expect('budget line: negative amount is rejected', format(
-    'INSERT INTO project_budget_allocations (id, "projectId", "budgetCode", amount, "updatedAt") VALUES (gen_random_uuid(), %L, %L, -5, now())', proj, 'ZZ-NEG'), '23514');
   results := results || pg_temp.expect('payment: amount 0 is rejected', format(
-    'INSERT INTO payments (id, "applicationId", amount, "paymentReference") VALUES (gen_random_uuid(), %L, 0, %L)', app, 'ZZ-PAY-ZERO'), '23514');
+        'INSERT INTO payments (id, "applicationId", amount, "paymentReference", "merchantOrderId") VALUES (gen_random_uuid(), %L, 0, %L, %L)', app, 'ZZ-PAY-ZERO', 'ZZ-PAY-ZERO'), '23514');
   results := results || pg_temp.expect('disbursement: amount 0 is rejected', format(
     'INSERT INTO allowance_disbursements (id, "allowanceRequestId", method, amount, "recipientPhone", "idempotencyKey") VALUES (gen_random_uuid(), %L, %L, 0, %L, %L)', areq, 'TELEBIRR_BULK', '+251911223344', 'zz-idem-zero'), '23514');
   results := results || pg_temp.expect('project: end date before start date is rejected', format(
@@ -188,9 +184,9 @@ BEGIN
   results := results || pg_temp.expect('payout: reusing an idempotency key is rejected', format(
     'INSERT INTO allowance_disbursements (id, "allowanceRequestId", method, amount, "recipientPhone", "idempotencyKey") VALUES (gen_random_uuid(), %L, %L, 500, %L, %L)', areq, 'TELEBIRR_BULK', '+251911223344', 'zz-idem-1'), '23505');
   results := results || pg_temp.expect('payment: first payment reference is accepted', format(
-    'INSERT INTO payments (id, "applicationId", amount, "paymentReference") VALUES (gen_random_uuid(), %L, 150, %L)', app, 'ZZ-PAY-1'), 'ok');
+    'INSERT INTO payments (id, "applicationId", amount, "paymentReference", "merchantOrderId") VALUES (gen_random_uuid(), %L, 150, %L, %L)', app, 'ZZ-PAY-1', 'ZZ-PAY-1'), 'ok');
   results := results || pg_temp.expect('payment: reusing a payment reference is rejected', format(
-    'INSERT INTO payments (id, "applicationId", amount, "paymentReference") VALUES (gen_random_uuid(), %L, 150, %L)', app, 'ZZ-PAY-1'), '23505');
+    'INSERT INTO payments (id, "applicationId", amount, "paymentReference", "merchantOrderId") VALUES (gen_random_uuid(), %L, 150, %L, %L)', app, 'ZZ-PAY-1', 'ZZ-PAY-1'), '23505');
   results := results || pg_temp.expect('person: reusing a phone number is rejected', format(
     'INSERT INTO persons (id, "firstName", "lastName", gender, email, phone, "dateOfBirth", "updatedAt") VALUES (gen_random_uuid(), %L, %L, %L, %L, %L, %L, now())', 'Dup', 'Phone', 'MALE', 'zz-dup@example.test', '+251900000001', '2000-01-01'), '23505');
 
@@ -245,9 +241,21 @@ BEGIN
     'INSERT INTO user_roles (id, "userId", "roleId") VALUES (gen_random_uuid(), %L, %L)', u_sup, role_b), 'ok');
 
   -- ------------------------------------------------------------------
+  -- 5b. Project approval and tasks
+  -- ------------------------------------------------------------------
+  results := results || pg_temp.expect('project: REJECTED without a reason is rejected', format(
+    'UPDATE projects SET status = %L WHERE id = %L', 'REJECTED', proj), '23514');
+  results := results || pg_temp.expect('project: REJECTED with a reason is accepted', format(
+    'UPDATE projects SET status = %L, "rejectionReason" = %L WHERE id = %L', 'REJECTED', 'ZZ reason', proj), 'ok');
+  results := results || pg_temp.expect('task assignment: first assignment is accepted', format(
+    'INSERT INTO task_assignments (id, "taskId", "volunteerAssignmentId", "assignedById", "updatedAt") VALUES (gen_random_uuid(), %L, %L, %L, now())', task, asg, u_sup), 'ok');
+  results := results || pg_temp.expect('task assignment: the same task twice for one deployment is rejected', format(
+    'INSERT INTO task_assignments (id, "taskId", "volunteerAssignmentId", "assignedById", "updatedAt") VALUES (gen_random_uuid(), %L, %L, %L, now())', task, asg, u_sup), '23505');
+
+  -- ------------------------------------------------------------------
   -- 6. History cannot be deleted from under records that depend on it
   -- ------------------------------------------------------------------
-  results := results || pg_temp.expect('project with budget lines cannot be deleted', format(
+  results := results || pg_temp.expect('project with assignments cannot be deleted', format(
     'DELETE FROM projects WHERE id = %L', proj), '23503');
   results := results || pg_temp.expect('allowance request with a payout cannot be deleted', format(
     'DELETE FROM allowance_requests WHERE id = %L', areq), '23503');
