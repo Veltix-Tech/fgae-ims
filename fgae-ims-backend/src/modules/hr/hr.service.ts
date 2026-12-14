@@ -625,16 +625,6 @@ export const getHrProjects = async (
             lastName: true,
           },
         },
-
-        budgetAllocations: {
-          select: {
-            id: true,
-            budgetCode: true,
-            amount: true,
-            currency: true,
-            status: true,
-          },
-        },
       },
     }),
   ]);

@@ -1,0 +1,110 @@
+import { z } from "zod";
+
+const uuid = z.string().uuid();
+
+export const projectDateSchema = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, "Use YYYY-MM-DD format")
+  .refine((value) => {
+    const date = new Date(`${value}T00:00:00.000Z`);
+    return (
+      !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value
+    );
+  }, "Enter a valid calendar date");
+
+export const createProjectTaskSchema = z
+  .object({
+    title: z.string().trim().min(2).max(150),
+    description: z.string().trim().max(2000).optional(),
+    dueDate: projectDateSchema.optional(),
+  })
+  .strict();
+
+export const createProjectSchema = z
+  .object({
+    programId: uuid,
+    areaId: uuid,
+    name: z.string().trim().min(2).max(150),
+    description: z.string().trim().max(5000).optional(),
+    startDate: projectDateSchema,
+    endDate: projectDateSchema.optional(),
+    tasks: z.array(createProjectTaskSchema).min(1).max(100),
+  })
+  .strict()
+  .refine(
+    ({ startDate, endDate }) => endDate === undefined || endDate >= startDate,
+    {
+      message: "Project end date cannot be earlier than start date",
+      path: ["endDate"],
+    },
+  );
+
+export type CreateProjectInput = z.infer<typeof createProjectSchema>;
+
+export const projectIdParamSchema = z.object({
+  projectId: uuid,
+});
+
+export const reviewProjectSchema = z
+  .object({
+    decision: z.enum(["APPROVE", "REJECT"]),
+    rejectionReason: z.string().trim().min(5).max(1000).optional(),
+  })
+  .strict()
+  .refine(
+    ({ decision, rejectionReason }) =>
+      decision !== "REJECT" || rejectionReason !== undefined,
+    {
+      message: "A rejection reason is required",
+      path: ["rejectionReason"],
+    },
+  );
+
+export type ReviewProjectInput = z.infer<typeof reviewProjectSchema>;
+
+export const updateProjectSchema = z
+  .object({
+    name: z.string().trim().min(2).max(150).optional(),
+    description: z.string().trim().max(5000).optional(),
+    startDate: projectDateSchema.optional(),
+    endDate: projectDateSchema.optional(),
+    tasks: z.array(createProjectTaskSchema).min(1).max(100).optional(),
+  })
+  .strict()
+  .refine(
+    (data) => Object.keys(data).length > 0,
+    "At least one field must be provided",
+  )
+  .refine(
+    ({ startDate, endDate }) =>
+      startDate === undefined || endDate === undefined || endDate >= startDate,
+    {
+      message: "Project end date cannot be earlier than start date",
+      path: ["endDate"],
+    },
+  );
+
+export type UpdateProjectInput = z.infer<typeof updateProjectSchema>;
+
+export const listProjectsQuerySchema = z
+  .object({
+    page: z.coerce.number().int().min(1).default(1),
+    limit: z.coerce.number().int().min(1).max(100).default(20),
+    status: z
+      .enum([
+        "DRAFT",
+        "SUBMITTED",
+        "APPROVED",
+        "REJECTED",
+        "ACTIVE",
+        "COMPLETED",
+        "CANCELLED",
+      ])
+      .optional(),
+    areaId: uuid.optional(),
+    programId: uuid.optional(),
+    search: z.string().trim().max(150).optional(),
+  })
+  .strict();
+
+export type ListProjectsQuery = z.infer<typeof listProjectsQuerySchema>;

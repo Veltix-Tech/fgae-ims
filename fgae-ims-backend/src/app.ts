@@ -18,12 +18,16 @@ import volunteerApplicationRoutes from "./modules/volunteers/volunteers.routes.j
 import volunteerAssignmentRoutes from "./modules/volunteerAssignments/volunteerAssignments.routes.js";
 import volunteerPaymentRoutes from "./modules/volunteerPayments/volunteerPayments.routes.js";
 import volunteerAttendanceRoutes from "./modules/volunteerAttendance/volunteerAttendance.routes.js";
+import taskAssignmentRoutes from "./modules/taskAssignments/taskAssignments.routes.js";
 
 import errorHandler from "./middleware/errorHandler.js";
 import helmet from "helmet";
 import { trustProxy } from "./config/security.js";
 import swaggerUi from "swagger-ui-express";
 import openApiSpec from "./config/swagger.js";
+import projectPrismaRepository from "./modules/projects/projects.prisma.repository.js";
+import { createProjectService } from "./modules/projects/projects.service.js";
+import { createProjectRoutes } from "./modules/projects/projects.routes.js";
 import hrRoutes from "./modules/hr/hr.routes.js";
 
 const app: Application = express();
@@ -68,6 +72,12 @@ app.use("/api/volunteers", volunteerApplicationRoutes);
 app.use("/api", volunteerAssignmentRoutes);
 app.use("/api", volunteerPaymentRoutes);
 app.use("/api", volunteerAttendanceRoutes);
+
+app.use("/api/task-assignments", taskAssignmentRoutes);
+app.use(
+  "/api/projects",
+  createProjectRoutes(createProjectService(projectPrismaRepository)),
+);
 
 // Health check
 app.get("/health", async (_req: Request, res: Response, next: NextFunction) => {
