@@ -1,4 +1,4 @@
-import { Prisma } from "@prisma/client";
+﻿import { Prisma } from "@prisma/client";
 import prisma from "../../config/db.js";
 import { loadAccessContext } from "../auth/accessService.js";
 import { AppError } from "../../utils/AppError.js";
@@ -791,7 +791,6 @@ export async function getHrAuditLogs(
       },
     ],
   };
-
   const searchFilter: Prisma.AuditLogWhereInput = search
     ? {
         OR: [
@@ -907,3 +906,5 @@ export async function getHrAuditLogs(
     },
   };
 }
+
+

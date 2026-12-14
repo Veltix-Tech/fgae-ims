@@ -1,4 +1,4 @@
-import express, {
+﻿import express, {
   type Application,
   type Request,
   type Response,
@@ -10,20 +10,21 @@ import { corsOptions } from "./config/cors.js";
 
 import prisma from "./config/db.js";
 import authRoutes from "./modules/auth/auth.routes.js";
+import branchesRoutes from "./modules/branches/branches.routes.js";
+import areasRoutes from "./modules/areas/areas.routes.js";
+
 import volunteerInvitationRoutes from "./modules/volunteers/volunteerInvitation.routes.js";
 import volunteerApplicationRoutes from "./modules/volunteers/volunteers.routes.js";
 import volunteerAssignmentRoutes from "./modules/volunteerAssignments/volunteerAssignments.routes.js";
 import volunteerPaymentRoutes from "./modules/volunteerPayments/volunteerPayments.routes.js";
-import errorHandler from "./middleware/errorHandler.js";
-
-import helmet from "helmet";
-import { trustProxy } from "./config/security.js";
-
-import swaggerUi from "swagger-ui-express";
-import openApiSpec from "./config/swagger.js";
 import volunteerAttendanceRoutes from "./modules/volunteerAttendance/volunteerAttendance.routes.js";
 import taskAssignmentRoutes from "./modules/taskAssignments/taskAssignments.routes.js";
 
+import errorHandler from "./middleware/errorHandler.js";
+import helmet from "helmet";
+import { trustProxy } from "./config/security.js";
+import swaggerUi from "swagger-ui-express";
+import openApiSpec from "./config/swagger.js";
 import projectPrismaRepository from "./modules/projects/projects.prisma.repository.js";
 import { createProjectService } from "./modules/projects/projects.service.js";
 import { createProjectRoutes } from "./modules/projects/projects.routes.js";
@@ -57,11 +58,15 @@ app.get("/api-docs.json", (_req, res) => {
 
 app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(openApiSpec));
 
-// Authentication routes
+// Authentication and HR routes
 app.use("/auth", authRoutes);
 app.use("/hr", hrRoutes);
 
-// Protected volunteer account invitations
+// Organization, Branch, and Area routes
+app.use("/", branchesRoutes);
+app.use("/areas", areasRoutes);
+
+// Volunteer routes
 app.use("/api/volunteers", volunteerInvitationRoutes);
 app.use("/api/volunteers", volunteerApplicationRoutes);
 app.use("/api", volunteerAssignmentRoutes);
