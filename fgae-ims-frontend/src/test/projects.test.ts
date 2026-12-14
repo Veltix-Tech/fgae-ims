@@ -4,8 +4,9 @@ import {authService} from '../mocks/auth'
 import {projectService} from '../mocks/projects'
 import {projectSummaries} from '../mocks/portfolio'
 import {accessScopes} from '../mocks/user-access'
-import {mapProjects,mapProjectDetail,validateProject,canReadProjects,canCreateProject,canReadProjectRecord,mapProjectCreated,type ProjectInput} from '../services/contracts/projects'
-import {accounts} from '../mocks/identities'
+import {mapProjects,mapProjectDetail,mapProjectImpact,mapProjectUpdated,validateProject,validateProjectEdit,projectEditBlocked,canReadProjects,canCreateProject,canEditProject,canReadProjectRecord,mapProjectCreated,type ProjectInput,type ProjectEditInput} from '../services/contracts/projects'
+import { AuthClient } from '../services/http/auth-client'
+import { accounts } from '../mocks/identities'
 const files=vi.hoisted(()=>new Map<string,unknown>())
 vi.mock('../mocks/registration-store',()=>({readRegistrationItem:vi.fn(async(k:string)=>files.get(k)??null),writeRegistrationItem:vi.fn(async(k:string,v:unknown)=>files.set(k,v)),updateDraft:vi.fn()}))
 beforeAll(()=>vi.stubGlobal('crypto',webcrypto));afterAll(()=>vi.unstubAllGlobals())
@@ -21,3 +22,71 @@ it('rejects mismatched create acknowledgments',async()=>{const actor=await login
 it('fails storage and aborted requests without partial writes',async()=>{await login();const before=localStorage.getItem('fgae.synthetic.areas.v1');const spy=vi.spyOn(Storage.prototype,'setItem').mockImplementation(()=>{throw new Error('quota')});await expect(projectService.create(input())).rejects.toMatchObject({code:'STORAGE_UNAVAILABLE'});spy.mockRestore();expect(localStorage.getItem('fgae.synthetic.areas.v1')).toBe(before);const controller=new AbortController();controller.abort();await expect(projectService.create(input(),controller.signal)).rejects.toThrow();expect(localStorage.getItem('fgae.synthetic.areas.v1')).toBe(before)})
 
 it('does not widen project scope through an invalid global grant paired with a valid assignment',()=>{const pm=accounts.find(a=>a.email==='project.manager@example.test')!;const i={...pm,grants:[...pm.grants,{role:'SUPER_ADMIN' as const,scope:{kind:'global' as const,id:'wrong'}}]};expect(canReadProjectRecord(i,'fictional-project-a')).toBe(true);expect(canReadProjectRecord(i,'fictional-project-b')).toBe(false);expect(canCreateProject(i)).toBe(false)})
+
+const editInput=(old:{id:string;code:string;name:string;description:string;startDate:string;endDate:string;state:'PLANNED'|'ACTIVE'|'COMPLETED'|'CANCELLED';version:number},patch:Partial<ProjectEditInput>={}):ProjectEditInput=>({
+  id:old.id,code:old.code,name:old.name,description:old.description,startDate:old.startDate,endDate:old.endDate,state:old.state,version:old.version,reason:'Approved project update',idempotencyKey:crypto.randomUUID(),...patch,
+})
+
+it('reports project impact and blocks unsafe date shrinkage, completion, or cancellation',async()=>{
+  await login()
+  const impact=await projectService.impact('fictional-project-a')
+  expect(impact).toMatchObject({projectId:'fictional-project-a',activities:4,activeActivities:3,openAllocations:1,minActivityStart:'2026-11-02',maxActivityEnd:'2026-12-02'})
+  const current=(await projectService.detail('fictional-project-a')).record
+  await expect(projectService.update(editInput(current,{startDate:'2026-11-03'}))).rejects.toMatchObject({code:'IMPACT_BLOCKED'})
+  await expect(projectService.update(editInput(current,{endDate:'2026-12-01'}))).rejects.toMatchObject({code:'IMPACT_BLOCKED'})
+  await expect(projectService.update(editInput(current,{state:'COMPLETED'}))).rejects.toMatchObject({code:'IMPACT_BLOCKED'})
+  await expect(projectService.update(editInput(current,{state:'CANCELLED'}))).rejects.toMatchObject({code:'IMPACT_BLOCKED'})
+})
+
+it('allows assigned project manager edits within scope while protecting code and cancelled restore',async()=>{
+  await login('super.admin@example.test')
+  const empty=(await projectService.create(input({code:'MGR-EDIT-1',name:'Manager lifecycle project'}))).record
+  await projectService.update(editInput(empty,{state:'CANCELLED',reason:'Cancel empty planned project'}))
+  const pm=await login('project.manager@example.test')
+  expect(canEditProject(pm,'fictional-project-a')).toBe(true)
+  expect(canEditProject(pm,'fictional-project-b')).toBe(false)
+  const current=(await projectService.detail('fictional-project-a')).record
+  await expect(projectService.update(editInput(current,{code:'PM-RENAMED'}))).rejects.toMatchObject({code:'FORBIDDEN'})
+  await expect(projectService.update(editInput(current))).rejects.toMatchObject({code:'VALIDATION'})
+  const updated=await projectService.update(editInput(current,{endDate:'2027-01-31',description:'Extended outreach objectives',reason:'Extended year-end timeline'}))
+  expect(updated.record).toMatchObject({id:'fictional-project-a',code:current.code,endDate:'2027-01-31',version:current.version+1})
+  expect(updated.record.history.at(-1)).toMatchObject({actorId:pm.id,action:'UPDATE',before:{endDate:'2026-12-31'},after:{endDate:'2027-01-31'}})
+  await expect(projectService.update(editInput(current,{name:'Stale version write'}))).rejects.toMatchObject({code:'CONFLICT'})
+  await expect(projectService.impact('fictional-project-b')).rejects.toMatchObject({code:'FORBIDDEN'})
+  const saBlocked=projectEditBlocked({code:'A1',name:'N',description:'Desc text',startDate:'2026-01-01',endDate:'2026-12-31',state:'CANCELLED'},{code:'A1',name:'N',description:'Desc text',startDate:'2026-01-01',endDate:'2026-12-31',state:'PLANNED'},{...await projectService.impact('fictional-project-a'),activeActivities:0,unsettledAllowances:0,pendingPayments:0,availableMinor:0,minActivityStart:null,maxActivityEnd:null},pm)
+  expect(saBlocked).toBe('restore')
+})
+
+it('runs full lifecycle transitions, replays edit receipts across later edits, and validates live update contracts',async()=>{
+  const admin=await login()
+  let r=(await projectService.create(input({code:'LIFE-01',name:'Lifecycle programme'}))).record
+  for(const [state,action] of [['ACTIVE','ACTIVATE'],['COMPLETED','COMPLETE'],['CANCELLED','CANCEL'],['PLANNED','RESTORE']] as const){
+    const res=await projectService.update(editInput(r,{state,reason:`Transition to ${state}`}))
+    r=res.record
+    expect(r.history.at(-1)?.action).toBe(action)
+  }
+  const firstChange=editInput(r,{name:'Renamed lifecycle first',reason:'First update revision'})
+  const firstRes=await projectService.update(firstChange)
+  await projectService.update(editInput(firstRes.record,{name:'Renamed lifecycle second',reason:'Second update revision'}))
+  const replay=await projectService.update(firstChange)
+  expect(replay.replayed).toBe(true)
+  expect(replay.record.name).toBe('Renamed lifecycle first')
+  await expect(projectService.update({...firstChange,name:'Tampered replay'})).rejects.toMatchObject({code:'CONFLICT'})
+
+  expect(()=>validateProjectEdit({...firstChange,version:0})).toThrow()
+  const impact=await projectService.impact(firstRes.record.id)
+  expect(()=>mapProjectImpact({...impact,activeActivities:impact.activities+1},admin,firstRes.record.id)).toThrow()
+  expect(()=>mapProjectUpdated({snapshot:{ownerId:admin.id,complete:true,generatedAt:new Date().toISOString(),records:[firstRes.record]},replayed:false},admin,{...firstChange,version:firstChange.version+1})).toThrow()
+
+  const fetcher=vi.fn(async(url:string,init?:RequestInit)=>{
+    if(url.endsWith('/impact')) return new Response(JSON.stringify({success:true,data:impact}),{status:200,headers:{'Content-Type':'application/json'}})
+    if(init?.method==='PUT') return new Response(JSON.stringify({success:true,data:{snapshot:{ownerId:admin.id,complete:true,generatedAt:new Date().toISOString(),records:[firstRes.record]},replayed:false}}),{status:200,headers:{'Content-Type':'application/json'}})
+    return new Response(JSON.stringify({code:'UNAVAILABLE'}),{status:503})
+  })
+  const liveClient=new AuthClient('/api',fetcher as unknown as typeof fetch)
+  expect(await liveClient.organization(`/projects/${firstRes.record.id}/impact`,'GET')).toMatchObject({projectId:firstRes.record.id})
+  const putBody={...firstChange}
+  const putAck=await liveClient.organization(`/projects/${firstRes.record.id}`,'PUT',putBody) as {snapshot:unknown;replayed:boolean}
+  expect(mapProjectUpdated(putAck,admin,firstChange).record.name).toBe('Renamed lifecycle first')
+  expect(fetcher).toHaveBeenLastCalledWith(`/api/projects/${firstRes.record.id}`,expect.objectContaining({method:'PUT',headers:expect.objectContaining({'Idempotency-Key':firstChange.idempotencyKey})}))
+})

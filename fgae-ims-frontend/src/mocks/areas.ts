@@ -1,11 +1,11 @@
 import { authService } from './auth'
-import { allocations } from './operations'
+import { readAllocations } from './operations'
 import { directoryUsers } from './portfolio'
 import { organizationAreas, organizationBranches, readOrganization, writeOrganization, lockedOrganization } from './organization-store'
 import { AreaError, canCreateArea, canReadAreas, canReadArea, canReadAreaBranch, mapAreas, validateArea, validateAreaEdit, type Area, type AreaValues, type AreaImpact, type AreaService } from '../services/contracts/areas'
 export function storedAreas():Area[] {return organizationAreas()}
 async function guard(signal?:AbortSignal) {const i = await authService.restore(signal);signal?.throwIfAborted();if(!i)throw new AreaError('SESSION_EXPIRED');if(!canReadAreas(i))throw new AreaError('FORBIDDEN');return i}
-function impactFor(id:string,ownerId:string):AreaImpact { const a = organizationAreas().find(a=>a.id===id);if(!a)throw new AreaError('NOT_FOUND');const branches=organizationBranches().filter(b=>b.areaId===id);return {ownerId,areaId:id,version:a.version,branches:branches.length,activeBranches:branches.filter(b=>b.state==='ACTIVE').length,activeWork:allocations.filter(w=>w.areaId===id&&!['COMPLETED','CANCELLED'].includes(w.state)).length,assignedAccounts:directoryUsers().filter(u=>u.state==='ACTIVE'&&u.grants.some(g=>g.scope.kind==='area'&&g.scope.id===id)).length} }
+function impactFor(id:string,ownerId:string):AreaImpact { const a = organizationAreas().find(a=>a.id===id);if(!a)throw new AreaError('NOT_FOUND');const branches=organizationBranches().filter(b=>b.areaId===id);return {ownerId,areaId:id,version:a.version,branches:branches.length,activeBranches:branches.filter(b=>b.state==='ACTIVE').length,activeWork:readAllocations().filter(w=>w.areaId===id&&!['COMPLETED','CANCELLED'].includes(w.state)).length,assignedAccounts:directoryUsers().filter(u=>u.state==='ACTIVE'&&u.grants.some(g=>g.scope.kind==='area'&&g.scope.id===id)).length} }
 const values = (a:Area):AreaValues => ({code:a.code,name:a.name,description:a.description,state:a.state})
 export const areaService:AreaService = {
  async load(signal) {const identity=await guard(signal);const branches=organizationBranches().filter(b=>canReadAreaBranch(identity,b));return {identity,snapshot:mapAreas({ownerId:identity.id,areas:organizationAreas().filter(a=>canReadArea(identity,a.id,branches)),branches},identity)}},

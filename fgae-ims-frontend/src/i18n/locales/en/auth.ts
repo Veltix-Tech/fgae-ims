@@ -12,6 +12,10 @@ import { application } from './application'
 import { registration } from './registration'
 export const en = {
   projectsNav: 'Projects',
+  activitiesNav: 'Activities',
+  projectEditTitle: 'Edit project · FGAE IMS',
+  activitiesTitle: 'Activities · FGAE IMS',
+  activityCreateTitle: 'Create activity · FGAE IMS',
   ...organizationCopy,
   ...areas,
   ...userAccess,

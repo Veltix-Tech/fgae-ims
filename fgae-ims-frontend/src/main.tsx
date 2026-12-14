@@ -1,4 +1,5 @@
 import './styles/projects.css'
+import './styles/activities.css'
 import './styles/volunteers.css'
 import './styles/review.css'
 import './styles/areas.css'
@@ -53,12 +54,13 @@ const volunteerRoute = /^\/volunteers(?:\/([^/]+))?(\/edit)?$/.exec(window.locat
 let volunteerId: string | undefined
 if(volunteerRoute?.[1] && volunteerRoute[1] !== 'register'){try{volunteerId=decodeURIComponent(volunteerRoute[1])}catch{volunteerId='invalid-path'}}
 const volunteerPage = volunteerRoute && volunteerRoute[1] !== 'register' ? volunteerRoute[2] ? 'volunteer-edit' : volunteerId ? 'volunteer-detail' : 'volunteers-list' : undefined
-const projectRoute = /^\/projects(?:\/([^/]+))?$/.exec(window.location.pathname)
+const projectRoute = /^\/projects(?:\/([^/]+))?(\/edit)?$/.exec(window.location.pathname)
 let projectId:string|undefined
 if(projectRoute?.[1]&&projectRoute[1]!=='new'){try{projectId=decodeURIComponent(projectRoute[1])}catch{projectId='invalid-path'}}
-const projectPage=projectRoute?projectRoute[1]==='new'?'projects-create':projectId?'projects-detail':'projects-list':undefined
-const page = projectPage ?? volunteerPage ?? reviewPage ?? facilityPage ?? branchPage ?? areaPage ?? accessPage ?? portfolioPage ?? participantPage ?? managerPage ?? (window.location.pathname === '/workspaces/hr' ? 'hr' : window.location.pathname === '/workspaces/super-admin' ? 'overview' : window.location.pathname === '/account' ? 'account' : window.location.pathname === '/my-application/edit' ? 'corrections' : window.location.pathname === '/my-application' ? 'application' : window.location.pathname === '/register' ? 'register' : window.location.pathname === '/first-login' ? 'first' : window.location.pathname === '/reset-password' ? 'reset' : window.location.pathname === '/forgot-password' ? 'recovery' : 'sign-in')
-const protectedEntry = !projectPage && !volunteerPage && !reviewPage && !facilityPage && !branchPage && !areaPage && !accessPage && !portfolioPage && !participantPage && !managerPage && !['/', '/sign-in', '/forgot-password', '/reset-password', '/first-login', '/register', '/my-application', '/my-application/edit', '/account', '/workspaces/super-admin', '/workspaces/hr'].includes(window.location.pathname)
+const projectPage=projectRoute?(projectRoute[1]==='new'&&!projectRoute[2]?'projects-create':projectId?(projectRoute[2]?'projects-edit':'projects-detail'):'projects-list'):undefined
+const activityPage = window.location.pathname === '/activities/new' ? 'activities-create' : window.location.pathname === '/activities' ? 'activities-list' : undefined
+const page = projectPage ?? activityPage ?? volunteerPage ?? reviewPage ?? facilityPage ?? branchPage ?? areaPage ?? accessPage ?? portfolioPage ?? participantPage ?? managerPage ?? (window.location.pathname === '/workspaces/hr' ? 'hr' : window.location.pathname === '/workspaces/super-admin' ? 'overview' : window.location.pathname === '/account' ? 'account' : window.location.pathname === '/my-application/edit' ? 'corrections' : window.location.pathname === '/my-application' ? 'application' : window.location.pathname === '/register' ? 'register' : window.location.pathname === '/first-login' ? 'first' : window.location.pathname === '/reset-password' ? 'reset' : window.location.pathname === '/forgot-password' ? 'recovery' : 'sign-in')
+const protectedEntry = !projectPage && !activityPage && !volunteerPage && !reviewPage && !facilityPage && !branchPage && !areaPage && !accessPage && !portfolioPage && !participantPage && !managerPage && !['/', '/sign-in', '/forgot-password', '/reset-password', '/first-login', '/register', '/my-application', '/my-application/edit', '/account', '/workspaces/super-admin', '/workspaces/hr'].includes(window.location.pathname)
 // C-AUTH-06: the email link carries a fragment token, consumed into memory and removed from history.
 const resetTokens = page === 'reset' ? new URLSearchParams(window.location.hash.slice(1)).getAll('token') : []
 const resetToken = resetTokens.length === 1 && resetTokens[0]!.length <= 2048 ? resetTokens[0]! : ''

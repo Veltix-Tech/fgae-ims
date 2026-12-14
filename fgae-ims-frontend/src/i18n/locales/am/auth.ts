@@ -13,6 +13,10 @@ import type { TranslationKey } from '../en/auth'
 import { registration } from './registration'
 export const am: Record<TranslationKey, string> = {
   projectsNav: 'ፕሮጀክቶች',
+  activitiesNav: 'ተግባራት',
+  projectEditTitle: 'ፕሮጀክት ያስተካክሉ · FGAE IMS',
+  activitiesTitle: 'ተግባራት · FGAE IMS',
+  activityCreateTitle: 'ተግባር ይፍጠሩ · FGAE IMS',
   ...organizationCopy,
   ...areas,
   ...userAccess,

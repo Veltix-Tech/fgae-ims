@@ -1,7 +1,7 @@
 import {organizationProjects} from './organization-store'
 import { authService } from './auth'
 import { accounts } from './identities'
-import { allocations, assignments, attendance, readWorkLocations } from './operations'
+import { readAllocations, assignments, attendance, readWorkLocations } from './operations'
 import { allowanceRecords, budgetRecords } from './participant-records'
 import { findAccount, readProfile, readRegisteredIdentities, applyAccessDirectory } from './credentials'
 import { canReadPortfolio, canReadProject, canReadMembership, mapPortfolio, type PortfolioService, type ProjectRow, type MembershipRow, type DirectoryUser } from '../services/contracts/portfolio'
@@ -11,7 +11,7 @@ export function projectSummaries(): ProjectRow[] {
     const {id,name,state,startDate,endDate}=project
     return { id,name,state,startAt: `${startDate}T00:00:00+03:00`, endAt: `${endDate}T23:59:59+03:00`,
       availableMinor: budgetRecords.filter(row => row.projectId === id).reduce((sum, row) => sum + row.availableMinor, 0),
-      work: allocations.filter(row => row.projectId === id).map(row => {
+      work: readAllocations().filter(row => row.projectId === id).map(row => {
         const assigned = assignments.filter(item => item.workId === row.id)
         return { id: row.id, title: row.title, state: row.state, dueAt: row.dueAt, volunteerIds: [...new Set(assigned.map(item => item.volunteerId))], attendance: attendance.filter(item => assigned.some(assignment => assignment.id === item.assignmentId)).map(item => ({ id: item.id, verification: item.state === 'APPROVED' ? 'VERIFIED' as const : 'PENDING' as const })) }
       }), allowances: allowanceRecords.filter(row => row.projectId === id).map(row => ({ id: row.id, state: row.state, amountMinor: row.amountMinor!, updatedAt: row.updatedAt })) }
