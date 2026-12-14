@@ -1,4 +1,4 @@
-import { baseLocations, organizationActivities } from './organization-store'
+import { baseLocations, organizationActivities, readOrganization } from './organization-store'
 import type { WorkLocation, WorkRow, VolunteerRow } from '../services/contracts/manager-overview'
 import { accounts } from './identities'
 import { readRegisteredIdentities, readVolunteerMaintenance } from './credentials'
@@ -15,19 +15,19 @@ export const allocations = [
 ]
 const seedIds = new Set(allocations.map(a => a.id))
 export function readAllocations() {
-  const extra = organizationActivities()
-    .filter(a => !seedIds.has(a.id) && a.state !== 'DRAFT')
-    .flatMap(a => a.allocations.map(row => ({
-      id: row.id,
-      title: a.title,
-      projectId: a.projectId ?? '',
-      areaId: row.areaId,
-      branchId: row.branchId,
-      state: (a.state === 'IN_PROGRESS' ? 'ACTIVE' : a.state === 'COMPLETED' ? 'COMPLETED' : a.state === 'CANCELLED' ? 'CANCELLED' : 'PLANNED') as 'PLANNED' | 'ACTIVE' | 'COMPLETED' | 'CANCELLED',
-      dueAt: `${row.dueDate}T12:00:00+03:00`,
-      target: row.target,
-    })))
-  return [...allocations, ...extra]
+  const storedIds = new Set((readOrganization().activities ?? []).map(a => a.id))
+  const base = allocations.filter(a => !storedIds.has(a.id))
+  const dynamic = organizationActivities()
+    .filter(a => (!seedIds.has(a.id) || storedIds.has(a.id)) && a.state !== 'DRAFT')
+    .flatMap(a => a.allocations.flatMap(row => {
+      const mappedState = (a.state === 'IN_PROGRESS' ? 'ACTIVE' : a.state === 'COMPLETED' ? 'COMPLETED' : a.state === 'CANCELLED' ? 'CANCELLED' : 'PLANNED') as 'PLANNED' | 'ACTIVE' | 'COMPLETED' | 'CANCELLED'
+      const branches = row.branchAllocations ?? (row.branchId ? [{ id: row.id, branchId: row.branchId, target: row.target, dueDate: row.dueDate, state: row.state }] : [])
+      if (!branches.length) {
+        return [{ id: row.id, title: a.title, projectId: a.projectId ?? '', areaId: row.areaId, branchId: null as string | null, state: mappedState, dueAt: `${row.dueDate}T12:00:00+03:00`, target: row.target }]
+      }
+      return branches.map(b => ({ id: b.id, title: a.title, projectId: a.projectId ?? '', areaId: row.areaId, branchId: b.branchId as string | null, state: mappedState, dueAt: `${b.dueDate}T12:00:00+03:00`, target: b.target }))
+    }))
+  return [...base, ...dynamic]
 }
 export const assignments = [
   { id: 'assignment-1', facilityId: 'synthetic-facility-a1', workId: 'synthetic-work-outreach', volunteerId: 'fictional-person-7', supervisorId: null },

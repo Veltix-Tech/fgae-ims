@@ -71,7 +71,7 @@ function impactFor(id: string, ownerId: string): ProjectImpact {
   if (!project) throw new AreaError('NOT_FOUND')
   const activities = organizationActivities().filter(a => a.projectId === id)
   const activeActivities = activities.filter(a => !['COMPLETED', 'CANCELLED'].includes(a.state))
-  const openAllocations = activeActivities.flatMap(a => a.allocations).filter(a => !a.branchId).length
+  const openAllocations = activeActivities.flatMap(a => a.allocations).filter(a => !(a.branchAllocations?.length || a.branchId)).length
   const unsettledAllowances = allowanceRecords.filter(a => a.projectId === id && !['PAID', 'CANCELLED'].includes(a.state)).length
   const pendingPayments = paymentRecords.filter(p => p.projectId === id && p.state === 'PENDING').length
   const availableMinor = budgetRecords.filter(b => b.projectId === id).reduce((sum, b) => sum + b.availableMinor, 0)

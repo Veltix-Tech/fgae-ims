@@ -13,6 +13,13 @@ export const baseLocations: WorkLocation[] = [
   { id: 'fictional-branch-b', areaId: 'fictional-area-b', kind: 'branch', name: 'Demo branch B' },
 ]
 
+export interface StoredBranchAllocation {
+  id: string
+  branchId: string
+  target: number
+  dueDate: string
+  state: AllocationState
+}
 export interface StoredActivityAllocation {
   id: string
   areaId: string
@@ -20,6 +27,7 @@ export interface StoredActivityAllocation {
   target: number
   dueDate: string
   state: AllocationState
+  branchAllocations?: StoredBranchAllocation[]
 }
 export interface StoredActivity {
   id: string
@@ -39,11 +47,17 @@ export interface StoredActivity {
   history: ActivityHistoryEntry[]
 }
 
+export interface StoredActivityReceipt {
+  actor: string
+  payload: string
+  id: string
+  detail?: unknown
+}
 export interface OrganizationStore {
   projects?: ProjectMetadata[]
   projectReceipts?: Record<string, { actor: string; payload: string; record: ProjectMetadata }>
   activities?: StoredActivity[]
-  activityReceipts?: Record<string, { actor: string; payload: string; id: string }>
+  activityReceipts?: Record<string, StoredActivityReceipt>
   areas: Area[]
   branches?: Branch[]
   facilities?: Facility[]
@@ -135,7 +149,7 @@ const seedActivities: StoredActivity[] = [
     projectId: 'fictional-project-a', startDate: '2026-11-05', endDate: '2026-11-25',
     locationRequirement: 'Branch clinic or community outreach point', skills: 'Community mobilization',
     expectedParticipants: 3, state: 'IN_PROGRESS', version: 1, createdAt: '2026-11-01T08:00:00Z',
-    allocations: [{ id: 'synthetic-work-outreach', areaId: 'fictional-area-a', branchId: 'fictional-branch-a', target: 3, dueDate: '2026-11-25', state: 'IN_PROGRESS' }],
+    allocations: [{ id: 'synthetic-work-outreach', areaId: 'fictional-area-a', branchId: 'fictional-branch-a', target: 3, dueDate: '2026-11-25', state: 'IN_PROGRESS', branchAllocations: [{ id: 'synthetic-work-outreach', branchId: 'fictional-branch-a', target: 3, dueDate: '2026-11-25', state: 'IN_PROGRESS' }] }],
     history: [],
   },
   {
@@ -144,7 +158,7 @@ const seedActivities: StoredActivity[] = [
     projectId: 'fictional-project-a', startDate: '2026-11-10', endDate: '2026-11-28',
     locationRequirement: 'Youth center or partner school room', skills: 'Youth facilitation',
     expectedParticipants: 2, state: 'OPEN', version: 1, createdAt: '2026-11-02T08:00:00Z',
-    allocations: [{ id: 'synthetic-work-education', areaId: 'fictional-area-a', branchId: 'fictional-branch-a', target: 2, dueDate: '2026-11-28', state: 'ASSIGNED' }],
+    allocations: [{ id: 'synthetic-work-education', areaId: 'fictional-area-a', branchId: 'fictional-branch-a', target: 2, dueDate: '2026-11-28', state: 'ASSIGNED', branchAllocations: [{ id: 'synthetic-work-education', branchId: 'fictional-branch-a', target: 2, dueDate: '2026-11-28', state: 'ASSIGNED' }] }],
     history: [],
   },
   {
@@ -153,7 +167,7 @@ const seedActivities: StoredActivity[] = [
     projectId: 'fictional-project-a', startDate: '2026-11-15', endDate: '2026-12-02',
     locationRequirement: 'Accessible community hall', skills: '',
     expectedParticipants: 2, state: 'OPEN', version: 1, createdAt: '2026-11-03T08:00:00Z',
-    allocations: [{ id: 'synthetic-work-incoming', areaId: 'fictional-area-a', branchId: null, target: 2, dueDate: '2026-12-02', state: 'ASSIGNED' }],
+    allocations: [{ id: 'synthetic-work-incoming', areaId: 'fictional-area-a', branchId: null, target: 2, dueDate: '2026-12-02', state: 'ASSIGNED', branchAllocations: [] }],
     history: [],
   },
   {
@@ -162,7 +176,7 @@ const seedActivities: StoredActivity[] = [
     projectId: 'fictional-project-a', startDate: '2026-11-02', endDate: '2026-11-12',
     locationRequirement: 'Branch training room', skills: '',
     expectedParticipants: 1, state: 'COMPLETED', version: 1, createdAt: '2026-11-01T09:00:00Z',
-    allocations: [{ id: 'synthetic-work-completed', areaId: 'fictional-area-a', branchId: 'fictional-branch-a', target: 1, dueDate: '2026-11-12', state: 'COMPLETED' }],
+    allocations: [{ id: 'synthetic-work-completed', areaId: 'fictional-area-a', branchId: 'fictional-branch-a', target: 1, dueDate: '2026-11-12', state: 'COMPLETED', branchAllocations: [{ id: 'synthetic-work-completed', branchId: 'fictional-branch-a', target: 1, dueDate: '2026-11-12', state: 'COMPLETED' }] }],
     history: [],
   },
   {
@@ -171,7 +185,7 @@ const seedActivities: StoredActivity[] = [
     projectId: 'fictional-project-b', startDate: '2026-11-05', endDate: '2026-11-26',
     locationRequirement: 'Demo branch B service point', skills: '',
     expectedParticipants: 1, state: 'IN_PROGRESS', version: 1, createdAt: '2026-11-02T09:00:00Z',
-    allocations: [{ id: 'synthetic-work-outside', areaId: 'fictional-area-b', branchId: 'fictional-branch-b', target: 1, dueDate: '2026-11-26', state: 'IN_PROGRESS' }],
+    allocations: [{ id: 'synthetic-work-outside', areaId: 'fictional-area-b', branchId: 'fictional-branch-b', target: 1, dueDate: '2026-11-26', state: 'IN_PROGRESS', branchAllocations: [{ id: 'synthetic-work-outside', branchId: 'fictional-branch-b', target: 1, dueDate: '2026-11-26', state: 'IN_PROGRESS' }] }],
     history: [],
   },
 ]
