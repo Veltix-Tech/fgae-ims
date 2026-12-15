@@ -49,15 +49,11 @@ INSERT INTO organizational_assignments (id, "userId", "organizationId", "areaId"
   ('5eed0011-0000-4000-8000-000000000005', '5eed000a-0000-4000-8000-000000000005', '5eed0001-0000-4000-8000-000000000001', NULL, NULL, 'sample data'),
   ('5eed0011-0000-4000-8000-000000000006', '5eed000a-0000-4000-8000-000000000006', '5eed0001-0000-4000-8000-000000000001', '5eed0002-0000-4000-8000-000000000001', '5eed0003-0000-4000-8000-000000000001', 'sample data') ON CONFLICT DO NOTHING;
 
--- Programs, projects and budgets
+-- Programs and  projects 
 INSERT INTO programs (id, name, description, "updatedAt") VALUES ('5eed0006-0000-4000-8000-000000000001', 'Youth Outreach Program', 'Sample program', now()) ON CONFLICT DO NOTHING;
 INSERT INTO projects (id, "programId", "areaId", "createdById", name, description, "startDate", "endDate", status, "updatedAt") VALUES
   ('5eed0007-0000-4000-8000-000000000001', '5eed0006-0000-4000-8000-000000000001', '5eed0002-0000-4000-8000-000000000001', '5eed000a-0000-4000-8000-000000000002', 'Youth Outreach 2026', 'Sample project in Addis Ababa', '2026-01-01', '2026-12-31', 'ACTIVE', now()),
   ('5eed0007-0000-4000-8000-000000000002', '5eed0006-0000-4000-8000-000000000001', '5eed0002-0000-4000-8000-000000000002', '5eed000a-0000-4000-8000-000000000002', 'Adama Mobile Clinics 2026', 'Sample project in Oromia', '2026-03-01', '2026-12-31', 'ACTIVE', now()) ON CONFLICT DO NOTHING;
-INSERT INTO project_budget_allocations (id, "projectId", "approvedById", "budgetCode", amount, purpose, status, "updatedAt") VALUES
-  ('5eed0008-0000-4000-8000-000000000001', '5eed0007-0000-4000-8000-000000000001', '5eed000a-0000-4000-8000-000000000005', 'VOL-ALLOWANCE', 50000.00, 'Field per-diems', 'APPROVED', now()),
-  ('5eed0008-0000-4000-8000-000000000002', '5eed0007-0000-4000-8000-000000000001', NULL, 'TRAINING', 20000.00, 'Volunteer training', 'PENDING', now()),
-  ('5eed0008-0000-4000-8000-000000000003', '5eed0007-0000-4000-8000-000000000002', '5eed000a-0000-4000-8000-000000000005', 'VOL-ALLOWANCE', 30000.00, 'Field per-diems', 'APPROVED', now()) ON CONFLICT DO NOTHING;
 
 -- People, applications, fees and volunteers
 INSERT INTO persons (id, "firstName", "lastName", gender, email, phone, "dateOfBirth", "updatedAt") VALUES
@@ -109,9 +105,9 @@ INSERT INTO volunteer_assignments (id, "volunteerId", "projectId", "branchId", "
 
 -- Attendance for the last five days (all in existing monthly partitions).
 -- Yesterday is still waiting for the supervisor; older days are verified.
-INSERT INTO volunteer_attendance (id, "activityDate", "assignmentId", "checkIn", "checkOut", latitude, longitude, status, "verificationStatus", "verifiedById", "verifiedAt")
+INSERT INTO volunteer_attendance (id, "activityDate", "assignmentId", latitude, longitude, status, "verificationStatus", "verifiedById", "verifiedAt")
 SELECT md5('seed-att-' || a.id::text || d::date::text)::uuid,
-       d::date, a.id, '08:30', '16:30',
+       d::date, a.id,
        9.0050 + (extract(day FROM d)::int % 5) * 0.0001,
        38.7630 + (extract(day FROM d)::int % 5) * 0.0001,
        (CASE WHEN extract(day FROM d)::int % 6 = 0 THEN 'LATE' ELSE 'PRESENT' END)::"AttendanceStatus",

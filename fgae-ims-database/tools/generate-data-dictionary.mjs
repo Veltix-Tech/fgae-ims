@@ -16,7 +16,7 @@ const DOMAINS = [
   ['Organization structure', ['organizations', 'areas', 'branches', 'health_facilities']],
   ['Accounts, roles and access', ['users', 'user_credentials', 'user_sessions', 'account_activation_tokens', 'roles', 'permissions', 'role_permissions', 'user_roles', 'organizational_assignments']],
   ['People, applications and volunteers', ['persons', 'departments', 'volunteer_applications', 'application_documents', 'payments', 'payment_provider_events', 'volunteers', 'volunteer_number_counters', 'notifications', 'skills', 'application_skills', 'volunteer_skills', 'interests', 'application_interests', 'volunteer_interests', 'system_settings']],
-  ['Programs, projects and budgets', ['programs', 'projects', 'project_budget_allocations']],
+  ['Programs, projects and tasks', ['programs', 'projects', 'tasks', 'task_assignments']],
   ['Field operations', ['volunteer_assignments', 'volunteer_attendance']],
   ['Allowances and payouts', ['allowance_requests', 'allowance_reviews', 'allowance_disbursements']],
   ['Audit', ['audit_logs']],
