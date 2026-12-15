@@ -64,12 +64,13 @@ Marks used below:
 | `volunteer_skills`, `volunteer_interests` ◇ | The skills and interests of a registered volunteer. |
 | `system_settings` ◇ | Key-value configuration, with who last changed each value. |
 
-### Programs, projects and budgets
+### Programs, projects and tasks
 | Table | Purpose |
 |---|---|
 | `programs` | Groups of related projects. |
-| `projects` | Funded projects run in an area. |
-| `project_budget_allocations`  | Approved budget lines per project. They no longer fund allowances (the finance workflow does not use budgets). |
+| `projects` | Funded projects run in an area. Projects move DRAFT → SUBMITTED → APPROVED or REJECTED; the API enforces the moves.|
+| `tasks` | Reusable task definitions created together with a project. |
+| `task_assignments` | One volunteer deployment's copy of a task, with its own status. |
 
 ### Field operations
 | Table | Purpose |
@@ -108,7 +109,7 @@ These hold no matter what the backend does. All were tested on the real Supabase
 |---|---|
 | Attendance is split into monthly partitions, with a catch-all default partition | Hand-written SQL in the first migration. A function (`create_attendance_partitions`) and a daily scheduled job (03:00 UTC, pg_cron) keep 24 months ahead and move any rows parked in the default partition. |
 | One attendance record per assignment per day | Unique constraint on assignment and date. |
-| Amounts must be positive | `CHECK` on payments, budget lines, allowance requests and disbursements. |
+| Amounts must be positive | `CHECK` on payments, allowance requests, allowance requests and disbursements. |
 | End dates cannot be before start dates | `CHECK` on projects and assignments. Only one active payout (PROCESSING, PAID or UNKNOWN) is allowed per request. |
 | Allowance status moves are controlled | A trigger on allowance_requestsallows only the lifecycle moves, so a request cannot jump from SUBMITTED to PAID.allowance_reviews cannot be edited or deleted. |
 | GPS must be a real coordinate; check-out cannot precede check-in | `CHECK` on attendance. |
@@ -116,8 +117,10 @@ These hold no matter what the backend does. All were tested on the real Supabase
 | The same payout or payment cannot be processed twice | Unique `idempotencyKey` and `providerTxnId` on disbursements; unique `paymentReference` and `transactionReference` on payments. |
 | A user has at most one active role | Partial unique index on `user_roles` (the team leader's migration). |
 | Identity is unique | Unique phone and email on persons; unique email and phone on users; unique volunteer number; one volunteer per person; one volunteer per application. |
-| History cannot be deleted from under its records | `RESTRICT` foreign keys: for example a project with budget lines, a request with a payout, a person who is a volunteer. |
+| History cannot be deleted from under its records | `RESTRICT` foreign keys: for example a project with volunteer assignments, a request with a payout, a person who is a volunteer. |
 | Nothing is readable through Supabase's public API | Row Level Security on every table, including each new attendance partition (the partition function switches it on). Execution of the partition function is revoked from the API roles. |
+| A rejected project must have a reason | `CHECK` on projects. |
+| A task cannot be assigned twice to the same deployment | Unique on task and deployment in `task_assignments`. |
 
 ## 5. Rules the database does NOT enforce
 

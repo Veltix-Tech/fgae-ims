@@ -3,17 +3,18 @@
 > **Generated file. Do not edit by hand.** It is rebuilt from `fgae-ims-backend/prisma/schema.prisma` by `fgae-ims-database/tools/generate-data-dictionary.mjs`.
 > Purposes, business rules and open decisions are in [data-dictionary.md](data-dictionary.md).
 
-**38 tables, 24 enums.**
+**40 tables, 24 enums.**
 
 ## Contents
 
 - **Organization structure:** [organizations](#organizations), [areas](#areas), [branches](#branches), [health_facilities](#health_facilities)
 - **Accounts, roles and access:** [users](#users), [user_credentials](#user_credentials), [user_sessions](#user_sessions), [account_activation_tokens](#account_activation_tokens), [roles](#roles), [permissions](#permissions), [role_permissions](#role_permissions), [user_roles](#user_roles), [organizational_assignments](#organizational_assignments)
 - **People, applications and volunteers:** [persons](#persons), [departments](#departments), [volunteer_applications](#volunteer_applications), [application_documents](#application_documents), [payments](#payments), [payment_provider_events](#payment_provider_events), [volunteers](#volunteers), [volunteer_number_counters](#volunteer_number_counters), [notifications](#notifications), [skills](#skills), [application_skills](#application_skills), [volunteer_skills](#volunteer_skills), [interests](#interests), [application_interests](#application_interests), [volunteer_interests](#volunteer_interests), [system_settings](#system_settings)
-- **Programs, projects and budgets:** [programs](#programs), [projects](#projects), [project_budget_allocations](#project_budget_allocations)
+- **Programs and projects  :** [programs](#programs), [projects](#projects)
 - **Field operations:** [volunteer_assignments](#volunteer_assignments), [volunteer_attendance](#volunteer_attendance)
 - **Allowances and payouts:** [allowance_requests](#allowance_requests), [allowance_reviews](#allowance_reviews), [allowance_disbursements](#allowance_disbursements)
 - **Audit:** [audit_logs](#audit_logs)
+- **Other (add these to DOMAINS in the generator):** [volunteer_application_payment_tokens](#volunteer_application_payment_tokens), [tasks](#tasks), [task_assignments](#task_assignments)
 
 ## How to read the columns
 
@@ -134,7 +135,7 @@ Prisma model: `User`. Primary key: `id`.
 
 - Index: `status`
 
-Referenced by: `user_credentials(userId)`, `user_roles(userId)`, `user_roles(assignedById)`, `organizational_assignments(userId)`, `organizational_assignments(assignedById)`, `user_sessions(userId)`, `account_activation_tokens(userId)`, `volunteer_applications(submittedByUserId)`, `system_settings(updatedByUserId)`, `audit_logs(actorId)`, `audit_logs(targetUserId)`, `projects(createdById)`, `project_budget_allocations(approvedById)`, `volunteer_assignments(supervisorId)`, `volunteer_attendance(verifiedById)`, `allowance_reviews(reviewerId)`, `allowance_requests(requestedById)`, `allowance_disbursements(executedById)`
+Referenced by: `user_credentials(userId)`, `user_roles(userId)`, `user_roles(assignedById)`, `organizational_assignments(userId)`, `organizational_assignments(assignedById)`, `user_sessions(userId)`, `account_activation_tokens(userId)`, `volunteer_applications(submittedByUserId)`, `system_settings(updatedByUserId)`, `audit_logs(actorId)`, `audit_logs(targetUserId)`, `projects(createdById)`, `projects(reviewedById)`, `task_assignments(assignedById)`, `volunteer_assignments(supervisorId)`, `volunteer_attendance(verifiedById)`, `allowance_reviews(reviewerId)`, `allowance_requests(requestedById)`, `allowance_disbursements(executedById)`
 
 ### user_credentials
 
@@ -323,7 +324,7 @@ Prisma model: `VolunteerApplication`. Primary key: `id`.
 | `submittedByUserId` | UUID | yes |  | → `users.id` (ON DELETE SET NULL) |
 | `status` | enum ApplicationStatus | no | AWAITING_PAYMENT |  |
 | `submittedAt` | TIMESTAMPTZ(6) | no | CURRENT_TIMESTAMP |  |
-| `departmentId` | UUID | no |  | → `departments.id` (ON DELETE RESTRICT) |
+| `departmentId` | UUID | yes |  | → `departments.id` (ON DELETE RESTRICT) |
 | `preferredBranchId` | UUID | no |  | → `branches.id` (ON DELETE RESTRICT) |
 | `createdAt` | TIMESTAMPTZ(6) | no | CURRENT_TIMESTAMP |  |
 | `updatedAt` | TIMESTAMPTZ(6) | no | none (set by Prisma) |  |
@@ -333,7 +334,7 @@ Prisma model: `VolunteerApplication`. Primary key: `id`.
 - Index: `departmentId`
 - Index: `preferredBranchId`
 
-Referenced by: `payments(applicationId)`, `volunteers(applicationId)`, `application_skills(applicationId)`, `application_interests(applicationId)`, `application_documents(applicationId)`
+Referenced by: `volunteer_application_payment_tokens(applicationId)`, `payments(applicationId)`, `volunteers(applicationId)`, `application_skills(applicationId)`, `application_interests(applicationId)`, `application_documents(applicationId)`
 
 ### application_documents
 
@@ -362,6 +363,9 @@ Prisma model: `Payment`. Primary key: `id`.
 | `status` | enum PaymentStatus | no | PENDING |  |
 | `transactionReference` | TEXT | yes |  | UNIQUE |
 | `paymentReference` | VARCHAR(100) | no |  | UNIQUE |
+| `merchantOrderId` | VARCHAR(100) | no |  | UNIQUE |
+| `providerOrderReference` | VARCHAR(150) | yes |  | UNIQUE |
+| `checkoutUrl` | TEXT | yes |  |  |
 | `provider` | VARCHAR(30) | no | TELEBIRR |  |
 | `idempotencyKey` | VARCHAR(100) | yes |  | UNIQUE |
 | `initiatedAt` | TIMESTAMPTZ(6) | yes |  |  |
@@ -371,9 +375,12 @@ Prisma model: `Payment`. Primary key: `id`.
 | `createdAt` | TIMESTAMPTZ(6) | no | CURRENT_TIMESTAMP |  |
 | `expiresAt` | TIMESTAMPTZ(6) | yes |  |  |
 | `verifiedAt` | TIMESTAMPTZ(6) | yes |  |  |
+| `lastReconciledAt` | TIMESTAMPTZ(6) | yes |  |  |
+| `reconciliationAttemptCount` | INTEGER | no | 0 |  |
 
 - Index: `applicationId` + `status`
 - Index: `createdAt`
+- Index: `status` + `expiresAt`
 
 Referenced by: `payment_provider_events(paymentId)`
 
@@ -540,7 +547,7 @@ Prisma model: `SystemSetting`. Primary key: `id`.
 
 - Index: `updatedByUserId`
 
-## Programs, projects and budgets
+## Programs, projects and tasks
 
 ### programs
 
@@ -572,6 +579,10 @@ Prisma model: `Project`. Primary key: `id`.
 | `startDate` | DATE | no |  |  |
 | `endDate` | DATE | yes |  |  |
 | `status` | enum ProjectStatus | no | DRAFT |  |
+| `submittedAt` | TIMESTAMPTZ(6) | yes |  |  |
+| `reviewedAt` | TIMESTAMPTZ(6) | yes |  |  |
+| `reviewedById` | UUID | yes |  | → `users.id` (ON DELETE SET NULL) |
+| `rejectionReason` | TEXT | yes |  |  |
 | `createdAt` | TIMESTAMPTZ(6) | no | CURRENT_TIMESTAMP |  |
 | `updatedAt` | TIMESTAMPTZ(6) | no | none (set by Prisma) |  |
 
@@ -579,30 +590,11 @@ Prisma model: `Project`. Primary key: `id`.
 - Index: `programId`
 - Index: `areaId` + `status`
 - Index: `createdById`
+- Index: `reviewedById`
 
-Referenced by: `project_budget_allocations(projectId)`, `volunteer_assignments(projectId)`
+Referenced by: `tasks(projectId)`, `volunteer_assignments(projectId)`
 
-### project_budget_allocations
-
-Prisma model: `ProjectBudgetAllocation`. Primary key: `id`.
-
-| Column | Type | Null | Default | Key / reference |
-|---|---|---|---|---|
-| `id` | UUID | no | none (generated by Prisma) | PK |
-| `projectId` | UUID | no |  | → `projects.id` (ON DELETE RESTRICT) |
-| `approvedById` | UUID | yes |  | → `users.id` (ON DELETE SET NULL) |
-| `budgetCode` | VARCHAR(50) | no |  |  |
-| `amount` | DECIMAL(12, 2) | no |  |  |
-| `currency` | VARCHAR(3) | no | ETB |  |
-| `purpose` | TEXT | yes |  |  |
-| `status` | enum BudgetAllocationStatus | no | PENDING |  |
-| `version` | INTEGER | no | 0 |  |
-| `createdAt` | TIMESTAMPTZ(6) | no | CURRENT_TIMESTAMP |  |
-| `updatedAt` | TIMESTAMPTZ(6) | no | none (set by Prisma) |  |
-
-- Unique together: `projectId` + `budgetCode`
-- Index: `projectId` + `status`
-- Index: `approvedById`
+Projects move DRAFT → SUBMITTED → APPROVED or REJECTED; the API enforces the moves.
 
 ## Field operations
 
@@ -630,7 +622,7 @@ Prisma model: `VolunteerAssignment`. Primary key: `id`.
 - Index: `healthFacilityId`
 - Index: `supervisorId`
 
-Referenced by: `volunteer_attendance(assignmentId)`
+Referenced by: `task_assignments(volunteerAssignmentId)`, `volunteer_attendance(assignmentId)`
 
 ### volunteer_attendance
 
@@ -642,8 +634,6 @@ Prisma model: `VolunteerAttendance`. Primary key: `id` + `activityDate`. Partiti
 | `activityDate` | DATE | no |  | PK (part) |
 | `assignmentId` | UUID | no |  | → `volunteer_assignments.id` (ON DELETE RESTRICT) |
 | `verifiedById` | UUID | yes |  | → `users.id` (ON DELETE SET NULL) |
-| `checkIn` | TIME(6) | yes |  |  |
-| `checkOut` | TIME(6) | yes |  |  |
 | `latitude` | DECIMAL(10, 7) | yes |  |  |
 | `longitude` | DECIMAL(10, 7) | yes |  |  |
 | `status` | enum AttendanceStatus | no | PRESENT |  |
@@ -747,6 +737,60 @@ Prisma model: `AuditLog`. Primary key: `id`.
 - Index: `entityType` + `entityId`
 - Index: `action` + `createdAt`
 
+## Other (add these to DOMAINS in the generator)
+
+### volunteer_application_payment_tokens
+
+Prisma model: `VolunteerApplicationPaymentToken`. Primary key: `id`.
+
+| Column | Type | Null | Default | Key / reference |
+|---|---|---|---|---|
+| `id` | UUID | no | none (generated by Prisma) | PK |
+| `applicationId` | UUID | no |  | UNIQUE; → `volunteer_applications.id` (ON DELETE CASCADE) |
+| `tokenHash` | VARCHAR(64) | no |  | UNIQUE |
+| `expiresAt` | TIMESTAMPTZ(6) | no |  |  |
+| `createdAt` | TIMESTAMPTZ(6) | no | CURRENT_TIMESTAMP |  |
+
+- Index: `expiresAt`
+
+### tasks
+
+Prisma model: `Task`. Primary key: `id`.
+
+| Column | Type | Null | Default | Key / reference |
+|---|---|---|---|---|
+| `id` | UUID | no | none (generated by Prisma) | PK |
+| `projectId` | UUID | no |  | → `projects.id` (ON DELETE CASCADE) |
+| `title` | VARCHAR(150) | no |  |  |
+| `description` | TEXT | yes |  |  |
+| `dueDate` | DATE | yes |  |  |
+| `createdAt` | TIMESTAMPTZ(6) | no | CURRENT_TIMESTAMP |  |
+| `updatedAt` | TIMESTAMPTZ(6) | no | none (set by Prisma) |  |
+
+- Index: `projectId`
+
+Referenced by: `task_assignments(taskId)`
+
+### task_assignments
+
+Prisma model: `TaskAssignment`. Primary key: `id`.
+
+| Column | Type | Null | Default | Key / reference |
+|---|---|---|---|---|
+| `id` | UUID | no | none (generated by Prisma) | PK |
+| `taskId` | UUID | no |  | → `tasks.id` (ON DELETE CASCADE) |
+| `volunteerAssignmentId` | UUID | no |  | → `volunteer_assignments.id` (ON DELETE RESTRICT) |
+| `assignedById` | UUID | no |  | → `users.id` (ON DELETE RESTRICT) |
+| `status` | enum TaskAssignmentStatus | no | PENDING |  |
+| `assignedAt` | TIMESTAMPTZ(6) | no | CURRENT_TIMESTAMP |  |
+| `completedAt` | TIMESTAMPTZ(6) | yes |  |  |
+| `createdAt` | TIMESTAMPTZ(6) | no | CURRENT_TIMESTAMP |  |
+| `updatedAt` | TIMESTAMPTZ(6) | no | none (set by Prisma) |  |
+
+- Unique together: `taskId` + `volunteerAssignmentId`
+- Index: `volunteerAssignmentId` + `status`
+- Index: `assignedById`
+
 ## Enums
 
 | Enum | Values |
@@ -764,12 +808,12 @@ Prisma model: `AuditLog`. Primary key: `id`.
 | `Gender` | `MALE`, `FEMALE` |
 | `ProviderEventStatus` | `RECEIVED`, `PROCESSED`, `IGNORED`, `FAILED` |
 | `ProgramStatus` | `ACTIVE`, `INACTIVE` |
-| `ProjectStatus` | `DRAFT`, `ACTIVE`, `COMPLETED`, `CANCELLED` |
-| `BudgetAllocationStatus` | `PENDING`, `APPROVED`, `CLOSED` |
+| `ProjectStatus` | `DRAFT`, `SUBMITTED`, `APPROVED`, `REJECTED`, `ACTIVE`, `COMPLETED`, `CANCELLED` |
 | `DocumentType` | `ID_CARD`, `OTHER` |
 | `AssignmentStatus` | `ACTIVE`, `COMPLETED`, `TERMINATED` |
 | `AttendanceStatus` | `PRESENT`, `ABSENT`, `LATE`, `EXCUSED` |
 | `VerificationStatus` | `PENDING`, `VERIFIED`, `REJECTED` |
+| `TaskAssignmentStatus` | `PENDING`, `IN_PROGRESS`, `COMPLETED` |
 | `AllowanceStatus` | `SUBMITTED`, `SUPERVISOR_REJECTED`, `FORWARDED_TO_FINANCE`, `FINANCE_REJECTED`, `TRANSFER_PROCESSING`, `PAID`, `TRANSFER_FAILED`, `TRANSFER_UNKNOWN` |
 | `ReviewStage` | `FIELD_SUPERVISOR`, `FINANCE` |
 | `ReviewAction` | `FORWARDED`, `REJECTED` |
