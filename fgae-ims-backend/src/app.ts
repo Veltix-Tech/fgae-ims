@@ -29,6 +29,10 @@ import { createProjectService } from "./modules/projects/projects.service.js";
 import { createProjectRoutes } from "./modules/projects/projects.routes.js";
 import hrRoutes from "./modules/hr/hr.routes.js";
 
+import { createFinanceRouter } from "./modules/finance/finance.routes.js";
+import { createFinanceService } from "./modules/finance/finance.service.js";
+import financePrismaRepository from "./modules/finance/finance.prisma.repository.js";
+
 const app: Application = express();
 type RawBodyRequest = Request & { rawBody?: Buffer };
 
@@ -72,6 +76,11 @@ app.use("/api/task-assignments", taskAssignmentRoutes);
 app.use(
   "/api/projects",
   createProjectRoutes(createProjectService(projectPrismaRepository)),
+);
+
+app.use(
+  "/api/finance",
+  createFinanceRouter(createFinanceService(financePrismaRepository)),
 );
 
 // Health check
