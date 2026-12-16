@@ -17,7 +17,7 @@ export interface CreateAllowanceInput {
 
 export interface AllowanceRepository {
   create(
-    input: CreateAllowanceInput & { volunteerId: string },
+    input: CreateAllowanceInput & { requestedById: string },
   ): Promise<AllowanceRequest>;
 
   findById(id: string): Promise<AllowanceRequest | null>;

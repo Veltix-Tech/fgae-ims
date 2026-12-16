@@ -87,16 +87,16 @@ export const createFinanceService = (repository: AllowanceRepository) => {
   };
 
   const submitAllowance = async (
-    volunteerId: string,
+    requesterUserId: string,
     input: CreateAllowanceInput,
   ): Promise<AllowanceRequest> => {
-    if (!volunteerId) {
+    if (!requesterUserId) {
       throw new AppError("Authenticated volunteer is required", 401);
     }
 
     return repository.create({
       ...input,
-      volunteerId,
+      requestedById: requesterUserId,
     });
   };
 
