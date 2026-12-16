@@ -4,6 +4,7 @@ import { AreaError, type Area, type AreaSnapshot } from '../services/contracts/a
 import type { Branch } from '../services/contracts/branches'
 import type { WorkLocation } from '../services/contracts/manager-overview'
 import type { ActivityHistoryEntry, ActivityState, AllocationState } from '../services/contracts/activities'
+import type { AssignmentHistoryEntry, AssignmentState, ConflictPolicy } from '../services/contracts/assignments'
 
 export const organizationKey = 'fgae.synthetic.areas.v1'
 export const baseLocations: WorkLocation[] = [
@@ -53,11 +54,39 @@ export interface StoredActivityReceipt {
   id: string
   detail?: unknown
 }
+export interface StoredAssignment {
+  id: string
+  activityId: string
+  areaAllocationId: string
+  branchAllocationId: string
+  areaId: string
+  branchId: string
+  facilityId: string | null
+  volunteerId: string
+  supervisorId: string | null
+  startDate: string
+  endDate: string
+  state: AssignmentState
+  conflictAcknowledged: boolean
+  version: number
+  createdAt: string
+  updatedAt: string
+  history: AssignmentHistoryEntry[]
+}
+export interface StoredAssignmentReceipt {
+  actor: string
+  payload: string
+  id: string
+  result?: unknown
+}
 export interface OrganizationStore {
   projects?: ProjectMetadata[]
   projectReceipts?: Record<string, { actor: string; payload: string; record: ProjectMetadata }>
   activities?: StoredActivity[]
   activityReceipts?: Record<string, StoredActivityReceipt>
+  assignments?: StoredAssignment[]
+  assignmentReceipts?: Record<string, StoredAssignmentReceipt>
+  assignmentConflictPolicy?: ConflictPolicy
   areas: Area[]
   branches?: Branch[]
   facilities?: Facility[]
@@ -72,6 +101,7 @@ export function readOrganization(): OrganizationStore {
     if (
       (d.projects !== undefined && !Array.isArray(d.projects)) ||
       (d.activities !== undefined && !Array.isArray(d.activities)) ||
+      (d.assignments !== undefined && !Array.isArray(d.assignments)) ||
       !Array.isArray(d.areas) ||
       !d.receipts || typeof d.receipts !== 'object' ||
       (d.branches !== undefined && !Array.isArray(d.branches)) ||
@@ -192,4 +222,71 @@ const seedActivities: StoredActivity[] = [
 
 export function organizationActivities(data = readOrganization()): StoredActivity[] {
   return [...new Map([...seedActivities, ...(data.activities ?? [])].map(a => [a.id, a])).values()]
+}
+
+const seedAssignments: StoredAssignment[] = [
+  {
+    id: 'assignment-1',
+    activityId: 'synthetic-work-outreach',
+    areaAllocationId: 'synthetic-work-outreach',
+    branchAllocationId: 'synthetic-work-outreach',
+    areaId: 'fictional-area-a',
+    branchId: 'fictional-branch-a',
+    facilityId: 'synthetic-facility-a1',
+    volunteerId: 'fictional-person-7',
+    supervisorId: null,
+    startDate: '2026-11-17',
+    endDate: '2026-11-25',
+    state: 'ACTIVE',
+    conflictAcknowledged: false,
+    version: 1,
+    createdAt: '2026-11-16T08:00:00Z',
+    updatedAt: '2026-11-16T08:00:00Z',
+    history: [
+      {
+        id: 'assign-hist-1',
+        actorId: 'fictional-person-3',
+        actor: 'Demo 4',
+        at: '2026-11-16T08:00:00Z',
+        action: 'CREATE',
+        reason: 'Initial outreach scheduling',
+      },
+    ],
+  },
+  {
+    id: 'assignment-2',
+    activityId: 'synthetic-work-completed',
+    areaAllocationId: 'synthetic-work-completed',
+    branchAllocationId: 'synthetic-work-completed',
+    areaId: 'fictional-area-a',
+    branchId: 'fictional-branch-a',
+    facilityId: 'synthetic-facility-a3',
+    volunteerId: 'fictional-person-7',
+    supervisorId: 'fictional-person-5',
+    startDate: '2026-11-05',
+    endDate: '2026-11-12',
+    state: 'COMPLETED',
+    conflictAcknowledged: false,
+    version: 1,
+    createdAt: '2026-11-04T08:00:00Z',
+    updatedAt: '2026-11-12T15:00:00Z',
+    history: [
+      {
+        id: 'assign-hist-2',
+        actorId: 'fictional-person-3',
+        actor: 'Demo 4',
+        at: '2026-11-04T08:00:00Z',
+        action: 'CREATE',
+        reason: 'Onboarding orientation assignment',
+      },
+    ],
+  },
+]
+
+export function organizationAssignments(data = readOrganization()): StoredAssignment[] {
+  return [...new Map([...seedAssignments, ...(data.assignments ?? [])].map(a => [a.id, a])).values()]
+}
+
+export function organizationConflictPolicy(data = readOrganization()): ConflictPolicy {
+  return data.assignmentConflictPolicy === 'BLOCK' ? 'BLOCK' : 'WARN_ALLOW'
 }

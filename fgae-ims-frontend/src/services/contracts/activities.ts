@@ -218,8 +218,63 @@ export interface BranchAllocationInput {
   reason: string
   idempotencyKey: string
 }
+export interface BranchProgressBranchRow {
+  allocationId: string
+  activityId: string
+  activityCode: string
+  activityTitle: string
+  activityState: ActivityState
+  areaId: string
+  areaName: string
+  branchId: string
+  branchName: string
+  branchState: 'ACTIVE' | 'ARCHIVED'
+  target: number
+  assigned: number
+  submittedAttendance: number
+  verifiedAttendance: number
+  pendingAttendance: number
+  dueDate: string
+  state: AllocationState
+  missingSupervisorCount: number
+}
+export interface BranchProgressAreaRow {
+  areaAllocationId: string
+  activityId: string
+  activityCode: string
+  activityTitle: string
+  activityState: ActivityState
+  projectId: string | null
+  projectName: string | null
+  startDate: string
+  endDate: string
+  areaId: string
+  areaName: string
+  areaTarget: number
+  placedTarget: number
+  unplacedTarget: number
+  assignedTotal: number
+  submittedAttendance: number
+  verifiedAttendance: number
+  pendingAttendance: number
+  dueDate: string
+  state: AllocationState
+  needsBranchAllocation: boolean
+  canAllocate: boolean
+  branches: BranchProgressBranchRow[]
+}
+export interface BranchProgressSnapshot {
+  identity: Identity
+  ownerId: string
+  complete: true
+  generatedAt: string
+  areas: ActivityAreaOption[]
+  branches: ActivityBranchOption[]
+  records: BranchProgressAreaRow[]
+}
 export interface ActivityService {
   load(signal?: AbortSignal): Promise<ActivitySnapshot>
+  branchProgress(signal?: AbortSignal): Promise<BranchProgressSnapshot>
   detail(id: string, signal?: AbortSignal): Promise<ActivityDetail>
   impact(id: string, signal?: AbortSignal): Promise<ActivityImpact>
   create(input: ActivityInput, signal?: AbortSignal): Promise<{ identity: Identity; record: ActivityRecord; snapshot: ActivitySnapshot; replayed: boolean }>
@@ -242,6 +297,12 @@ export function canAllocateActivity(i: Identity, record?: Pick<ActivityRecord, '
   if (canCreateActivity(i)) return true
   if (!ready(i)) return false
   if (record) return record.allocations.some(a => canAllocateAreaId(i, a.areaId))
+  return i.grants.some(g => g.role === 'AREA_MANAGER' && g.scope.kind === 'area' && !!g.scope.id)
+}
+
+export function canReadBranchProgress(i: Identity): boolean {
+  if (canCreateActivity(i)) return true
+  if (!ready(i)) return false
   return i.grants.some(g => g.role === 'AREA_MANAGER' && g.scope.kind === 'area' && !!g.scope.id)
 }
 
@@ -816,4 +877,84 @@ export function mapBranchAllocated(value: unknown, identity: Identity, input: Br
     !i.branches.every(req => audit.branchAfter!.some(b => b.areaId === i.areaId && b.branchId === req.branchId && b.target === req.target && b.dueDate === req.dueDate))
   ) return fail()
   return { identity, record: r, detail, replayed: d.replayed }
+}
+
+export function mapBranchProgress(value: unknown, identity: Identity): BranchProgressSnapshot {
+  const d = value as BranchProgressSnapshot
+  if (!d || d.ownerId !== identity.id || d.complete !== true || !instant(d.generatedAt) || !canReadBranchProgress(identity) || !Array.isArray(d.areas) || !Array.isArray(d.branches) || !Array.isArray(d.records)) {
+    return fail()
+  }
+  const areaIds = new Set<string>()
+  for (const a of d.areas) {
+    if (!a || !text(a.id) || areaIds.has(a.id) || !text(a.name) || !['ACTIVE', 'ARCHIVED'].includes(a.state) || !canAllocateAreaId(identity, a.id)) return fail()
+    areaIds.add(a.id)
+  }
+  const branchIds = new Set<string>()
+  for (const b of d.branches) {
+    if (!b || !text(b.id) || branchIds.has(b.id) || !text(b.areaId) || !areaIds.has(b.areaId) || !text(b.name) || !['ACTIVE', 'ARCHIVED'].includes(b.state)) return fail()
+    branchIds.add(b.id)
+  }
+  const seenAreaAlloc = new Set<string>()
+  for (const r of d.records) {
+    if (
+      !r || !text(r.areaAllocationId) || seenAreaAlloc.has(r.areaAllocationId) ||
+      !text(r.activityId) || !text(r.activityCode) || !/^[A-Z0-9][A-Z0-9-]{1,19}$/.test(r.activityCode) || !text(r.activityTitle) ||
+      !activityStates.includes(r.activityState) || (!canCreateActivity(identity) && r.activityState === 'DRAFT') ||
+      !(r.projectId === null && r.projectName === null || (text(r.projectId) && text(r.projectName))) ||
+      !validProjectDate(r.startDate) || !validProjectDate(r.endDate) || r.startDate > r.endDate ||
+      !text(r.areaId) || !text(r.areaName) || !canAllocateAreaId(identity, r.areaId) ||
+      !Number.isSafeInteger(r.areaTarget) || r.areaTarget < 1 ||
+      !Number.isSafeInteger(r.placedTarget) || r.placedTarget < 0 || r.placedTarget > r.areaTarget ||
+      !Number.isSafeInteger(r.unplacedTarget) || r.unplacedTarget !== r.areaTarget - r.placedTarget ||
+      !Number.isSafeInteger(r.assignedTotal) || r.assignedTotal < 0 ||
+      !Number.isSafeInteger(r.submittedAttendance) || r.submittedAttendance < 0 ||
+      !Number.isSafeInteger(r.verifiedAttendance) || r.verifiedAttendance < 0 ||
+      !Number.isSafeInteger(r.pendingAttendance) || r.pendingAttendance < 0 ||
+      r.verifiedAttendance + r.pendingAttendance > r.submittedAttendance ||
+      !validProjectDate(r.dueDate) || r.dueDate < r.startDate || r.dueDate > r.endDate ||
+      !allocationStates.includes(r.state) ||
+      typeof r.needsBranchAllocation !== 'boolean' || !Array.isArray(r.branches) ||
+      r.needsBranchAllocation !== (r.branches.length === 0 && !['COMPLETED', 'CANCELLED'].includes(r.activityState)) ||
+      r.canAllocate !== (!['DRAFT', 'COMPLETED', 'CANCELLED'].includes(r.activityState) && canAllocateAreaId(identity, r.areaId))
+    ) return fail()
+    seenAreaAlloc.add(r.areaAllocationId)
+
+    const seenBranches = new Set<string>()
+    let placedSum = 0
+    let assignedSum = 0
+    let subSum = 0
+    let verSum = 0
+    let pendSum = 0
+    for (const b of r.branches) {
+      if (
+        !b || !text(b.allocationId) || !text(b.branchId) || seenBranches.has(b.branchId) || !text(b.branchName) ||
+        !['ACTIVE', 'ARCHIVED'].includes(b.branchState) ||
+        b.activityId !== r.activityId || b.activityCode !== r.activityCode || b.activityTitle !== r.activityTitle ||
+        b.activityState !== r.activityState || b.areaId !== r.areaId || b.areaName !== r.areaName ||
+        !Number.isSafeInteger(b.target) || b.target < 1 ||
+        !Number.isSafeInteger(b.assigned) || b.assigned < 0 || b.assigned > b.target ||
+        !Number.isSafeInteger(b.submittedAttendance) || b.submittedAttendance < 0 ||
+        !Number.isSafeInteger(b.verifiedAttendance) || b.verifiedAttendance < 0 ||
+        !Number.isSafeInteger(b.pendingAttendance) || b.pendingAttendance < 0 ||
+        b.verifiedAttendance + b.pendingAttendance > b.submittedAttendance ||
+        !Number.isSafeInteger(b.missingSupervisorCount) || b.missingSupervisorCount < 0 || b.missingSupervisorCount > b.assigned ||
+        !validProjectDate(b.dueDate) || b.dueDate < r.startDate || b.dueDate > r.dueDate ||
+        !allocationStates.includes(b.state)
+      ) return fail()
+      seenBranches.add(b.branchId)
+      placedSum += b.target
+      assignedSum += b.assigned
+      subSum += b.submittedAttendance
+      verSum += b.verifiedAttendance
+      pendSum += b.pendingAttendance
+    }
+    if (
+      placedSum !== r.placedTarget ||
+      assignedSum !== r.assignedTotal ||
+      subSum !== r.submittedAttendance ||
+      verSum !== r.verifiedAttendance ||
+      pendSum !== r.pendingAttendance
+    ) return fail()
+  }
+  return { ...d, identity }
 }

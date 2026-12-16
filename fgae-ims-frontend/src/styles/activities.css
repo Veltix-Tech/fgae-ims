@@ -1,7 +1,7 @@
 .activities-page .activity-columns,
 .activities-page .activity-row-summary {
   display: grid;
-  grid-template-columns: minmax(180px, 1.9fr) minmax(140px, 1.4fr) minmax(145px, 1.2fr) minmax(154px, 1.15fr) minmax(66px, 0.55fr) 116px;
+  grid-template-columns: minmax(175px, 1.9fr) minmax(130px, 1.3fr) minmax(115px, 1fr) 168px minmax(66px, 0.55fr) 114px;
   gap: 14px;
   align-items: center;
 }
@@ -62,7 +62,9 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
+  justify-self: start;
   gap: 6px;
+  max-width: 100%;
 }
 .activities-page .activity-badges .facility-status[data-state='COMPLETED'],
 .activities-page .activity-badges .facility-status[data-state='CANCELLED'],
@@ -76,7 +78,9 @@
 .activities-page .activity-followup-pill {
   display: inline-flex;
   align-items: center;
-  padding: 3px 9px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 4px 10px;
   border-radius: 999px;
   background: #FEF3C7;
   color: #92400E;
@@ -289,10 +293,9 @@
 @media (max-width: 1120px) and (min-width: 961px) {
   .activities-page .activity-columns,
   .activities-page .activity-row-summary {
-    grid-template-columns: minmax(150px, 1.8fr) minmax(110px, 1.2fr) minmax(120px, 1.1fr) minmax(136px, 1fr) minmax(56px, 0.5fr) 110px;
+    grid-template-columns: minmax(130px, 1.6fr) minmax(95px, 1.05fr) minmax(95px, 0.95fr) 164px minmax(54px, 0.5fr) 106px;
     gap: 10px;
   }
-  .activities-page .activity-followup-pill { white-space: normal; }
 }
 @media (max-width: 960px) {
   .activities-page .activity-columns { display: none; }

@@ -1,5 +1,6 @@
 import './styles/projects.css'
 import './styles/activities.css'
+import './styles/assignments.css'
 import './styles/volunteers.css'
 import './styles/review.css'
 import './styles/areas.css'
@@ -70,8 +71,14 @@ const activityPage = activityRoute
       ? (activityRoute[2] === 'edit' ? 'activities-edit' : activityRoute[2] === 'allocate' ? 'activities-allocate' : 'activities-detail')
       : activityRoute[2] ? undefined : 'activities-list')
   : undefined
-const page = projectPage ?? activityPage ?? volunteerPage ?? reviewPage ?? facilityPage ?? branchPage ?? areaPage ?? accessPage ?? portfolioPage ?? participantPage ?? managerPage ?? (window.location.pathname === '/workspaces/hr' ? 'hr' : window.location.pathname === '/workspaces/super-admin' ? 'overview' : window.location.pathname === '/account' ? 'account' : window.location.pathname === '/my-application/edit' ? 'corrections' : window.location.pathname === '/my-application' ? 'application' : window.location.pathname === '/register' ? 'register' : window.location.pathname === '/first-login' ? 'first' : window.location.pathname === '/reset-password' ? 'reset' : window.location.pathname === '/forgot-password' ? 'recovery' : 'sign-in')
-const protectedEntry = !projectPage && !activityPage && !volunteerPage && !reviewPage && !facilityPage && !branchPage && !areaPage && !accessPage && !portfolioPage && !participantPage && !managerPage && !['/', '/sign-in', '/forgot-password', '/reset-password', '/first-login', '/register', '/my-application', '/my-application/edit', '/account', '/workspaces/super-admin', '/workspaces/hr'].includes(window.location.pathname)
+const branchProgressPage = window.location.pathname === '/branch-progress' ? 'branch-progress' : undefined
+const assignmentPage = window.location.pathname === '/assignments'
+  ? 'assignments-list'
+  : window.location.pathname === '/assignments/new'
+    ? 'assignments-create'
+    : undefined
+const page = projectPage ?? activityPage ?? branchProgressPage ?? assignmentPage ?? volunteerPage ?? reviewPage ?? facilityPage ?? branchPage ?? areaPage ?? accessPage ?? portfolioPage ?? participantPage ?? managerPage ?? (window.location.pathname === '/workspaces/hr' ? 'hr' : window.location.pathname === '/workspaces/super-admin' ? 'overview' : window.location.pathname === '/account' ? 'account' : window.location.pathname === '/my-application/edit' ? 'corrections' : window.location.pathname === '/my-application' ? 'application' : window.location.pathname === '/register' ? 'register' : window.location.pathname === '/first-login' ? 'first' : window.location.pathname === '/reset-password' ? 'reset' : window.location.pathname === '/forgot-password' ? 'recovery' : 'sign-in')
+const protectedEntry = !projectPage && !activityPage && !branchProgressPage && !assignmentPage && !volunteerPage && !reviewPage && !facilityPage && !branchPage && !areaPage && !accessPage && !portfolioPage && !participantPage && !managerPage && !['/', '/sign-in', '/forgot-password', '/reset-password', '/first-login', '/register', '/my-application', '/my-application/edit', '/account', '/workspaces/super-admin', '/workspaces/hr'].includes(window.location.pathname)
 // C-AUTH-06: the email link carries a fragment token, consumed into memory and removed from history.
 const resetTokens = page === 'reset' ? new URLSearchParams(window.location.hash.slice(1)).getAll('token') : []
 const resetToken = resetTokens.length === 1 && resetTokens[0]!.length <= 2048 ? resetTokens[0]! : ''

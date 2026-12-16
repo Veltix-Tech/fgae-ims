@@ -1,4 +1,4 @@
-import { baseLocations, organizationActivities, readOrganization } from './organization-store'
+import { baseLocations, organizationActivities, organizationAssignments, readOrganization } from './organization-store'
 import type { WorkLocation, WorkRow, VolunteerRow } from '../services/contracts/manager-overview'
 import { accounts } from './identities'
 import { readRegisteredIdentities, readVolunteerMaintenance } from './credentials'
@@ -14,10 +14,10 @@ export const allocations = [
   { id: 'synthetic-work-outside', title: 'Branch B outreach', projectId: 'fictional-project-b', areaId: 'fictional-area-b', branchId: 'fictional-branch-b', state: 'ACTIVE' as const, dueAt: '2026-11-26T14:00:00Z', target: 1 },
 ]
 const seedIds = new Set(allocations.map(a => a.id))
-export function readAllocations() {
-  const storedIds = new Set((readOrganization().activities ?? []).map(a => a.id))
+export function readAllocations(data = readOrganization()) {
+  const storedIds = new Set((data.activities ?? []).map(a => a.id))
   const base = allocations.filter(a => !storedIds.has(a.id))
-  const dynamic = organizationActivities()
+  const dynamic = organizationActivities(data)
     .filter(a => (!seedIds.has(a.id) || storedIds.has(a.id)) && a.state !== 'DRAFT')
     .flatMap(a => a.allocations.flatMap(row => {
       const mappedState = (a.state === 'IN_PROGRESS' ? 'ACTIVE' : a.state === 'COMPLETED' ? 'COMPLETED' : a.state === 'CANCELLED' ? 'CANCELLED' : 'PLANNED') as 'PLANNED' | 'ACTIVE' | 'COMPLETED' | 'CANCELLED'
@@ -33,14 +33,19 @@ export const assignments = [
   { id: 'assignment-1', facilityId: 'synthetic-facility-a1', workId: 'synthetic-work-outreach', volunteerId: 'fictional-person-7', supervisorId: null },
   { id: 'assignment-2', facilityId: 'synthetic-facility-a3', workId: 'synthetic-work-completed', volunteerId: 'fictional-person-7', supervisorId: 'fictional-person-5' },
 ]
+export const seedAssignmentIds = new Set(assignments.map(a => a.id))
+export function readAssignments(data = readOrganization()) {
+  return organizationAssignments(data).map(a => ({ ...a, workId: a.branchAllocationId }))
+}
 export const attendance = [{ id: 'attendance-1', assignmentId: 'assignment-1', state: 'PENDING' }, { id: 'attendance-2', assignmentId: 'assignment-2', state: 'APPROVED' }]
 export function readWorkRows(level: 'area' | 'branch'): WorkRow[] {
+  const currentAssignments = readAssignments()
   return readAllocations().filter(row => level === 'area' || row.branchId).map(row => {
-    const assigned = assignments.filter(item => item.workId === row.id)
+    const assigned = currentAssignments.filter(item => item.workId === row.id && item.state !== 'TERMINATED')
     return {
       id: row.id, title: row.title, locationId: level === 'area' ? row.areaId : row.branchId!, state: row.state, dueAt: row.dueAt, target: row.target, assigned: assigned.length,
       attendancePending: attendance.filter(item => item.state === 'PENDING' && assigned.some(assignment => assignment.id === item.assignmentId)).length,
-      needsAllocation: !row.branchId && !['COMPLETED', 'CANCELLED'].includes(row.state), needsSupervisor: !['COMPLETED', 'CANCELLED'].includes(row.state) && assigned.some(item => !item.supervisorId),
+      needsAllocation: !row.branchId && !['COMPLETED', 'CANCELLED'].includes(row.state), needsSupervisor: !['COMPLETED', 'CANCELLED'].includes(row.state) && assigned.some(item => item.state === 'ACTIVE' && !item.supervisorId),
     }
   })
 }

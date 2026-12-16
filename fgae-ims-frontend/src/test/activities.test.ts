@@ -17,12 +17,14 @@ import {
   canCreateActivity,
   canEditActivity,
   canReadActivities,
+  canReadBranchProgress,
   mapActivities,
   mapActivityCreated,
   mapActivityDetail,
   mapActivityImpact,
   mapActivityUpdated,
   mapBranchAllocated,
+  mapBranchProgress,
   validateActivityEdit,
   validateActivityInput,
   validateBranchAllocation,
@@ -503,6 +505,64 @@ describe('activities and area allocations (ACT-01..04 & ALLOC-01)', () => {
     expect(mapActivityUpdated(await liveClient.organization(`/activities/${created.record.id}`, 'PUT', updateReq), actor, updateReq).record.title).toBe('Live parity activity')
     expect(mapBranchAllocated(await liveClient.organization(`/activities/${updated.record.id}/allocate`, 'PUT', allocInput), actor, allocInput).record.version).toBe(allocInput.version + 1)
     expect(fetcher).toHaveBeenLastCalledWith(`/api/activities/${updated.record.id}/allocate`, expect.objectContaining({ method: 'PUT', headers: expect.objectContaining({ 'Idempotency-Key': allocInput.idempotencyKey }) }))
+  })
+
+  it('enforces ALLOC-02 branch progress permissions, live target/attendance totals and DTO invariants', async () => {
+    const sa = await login()
+    const created = (await activityService.create(input({ code: 'ACT-BP-01', title: 'Branch progress tracker', state: 'OPEN' }))).record
+    await activityService.create(input({ code: 'ACT-BP-DRF', title: 'Draft hidden from area manager', state: 'DRAFT' }))
+
+    const saProgress = await activityService.branchProgress()
+    expect(saProgress.records.some(r => r.activityCode === 'ACT-BP-01' && r.needsBranchAllocation && r.unplacedTarget === 6)).toBe(true)
+    expect(saProgress.records.some(r => r.activityCode === 'ACT-BP-DRF')).toBe(true)
+    expect(canReadBranchProgress(sa)).toBe(true)
+
+    await login('area.manager@example.test')
+    const areaMgr = accounts.find(a => a.email === 'area.manager@example.test')!
+    expect(canReadBranchProgress(areaMgr)).toBe(true)
+    const amBefore = await activityService.branchProgress()
+    expect(amBefore.records.every(r => r.areaId === 'fictional-area-a')).toBe(true)
+    expect(amBefore.records.some(r => r.activityCode === 'ACT-BP-DRF')).toBe(false)
+
+    // Partial allocation: place 2 of 6 places -> needsBranchAllocation false, unplacedTarget 4
+    await activityService.allocate({
+      activityId: created.id,
+      version: created.version,
+      areaId: 'fictional-area-a',
+      branches: [{ branchId: 'fictional-branch-a', target: 2, dueDate: '2026-12-15' }],
+      reason: 'Initial partial branch placement',
+      idempotencyKey: crypto.randomUUID(),
+    })
+
+    const amAfter = await activityService.branchProgress()
+    const row = amAfter.records.find(r => r.activityId === created.id)!
+    expect(row).toMatchObject({
+      areaTarget: 6,
+      placedTarget: 2,
+      unplacedTarget: 4,
+      needsBranchAllocation: false,
+      canAllocate: true,
+    })
+    expect(row.branches).toHaveLength(1)
+    expect(row.branches[0]).toMatchObject({ branchId: 'fictional-branch-a', target: 2, assigned: 0 })
+
+    // Verify outreach activity separates submitted vs verified attendance on ALLOC-02
+    const outreachProg = amAfter.records.find(r => r.activityId === 'synthetic-work-outreach')!
+    expect(outreachProg).toMatchObject({ assignedTotal: 1, submittedAttendance: 1, pendingAttendance: 1, verifiedAttendance: 0 })
+
+    // Unauthorized roles denied
+    for (const email of ['branch.manager@example.test', 'volunteer.manager@example.test', 'project.manager@example.test', 'field.supervisor@example.test', 'finance.officer@example.test', 'volunteer@example.test', 'hr@example.test', 'member@example.test']) {
+      await login(email)
+      await expect(activityService.branchProgress()).rejects.toMatchObject({ code: 'FORBIDDEN' })
+    }
+
+    // Reject tampered DTO totals & verify live AuthClient endpoint
+    expect(() => mapBranchProgress({ ...amAfter, records: amAfter.records.map(r => r.activityId === created.id ? { ...r, unplacedTarget: 99 } : r) }, areaMgr)).toThrow()
+    expect(() => mapBranchProgress({ ...saProgress, ownerId: 'wrong' }, sa)).toThrow()
+
+    const fetcher = vi.fn(async () => new Response(JSON.stringify({ success: true, data: saProgress }), { status: 200, headers: { 'Content-Type': 'application/json' } }))
+    const liveClient = new AuthClient('/api', fetcher as unknown as typeof fetch)
+    expect(mapBranchProgress(await liveClient.organization('/branch-progress', 'GET'), sa).records.length).toBe(saProgress.records.length)
   })
 
   it('maintains English and Amharic activityCopy key parity without Ethiopic full stops', () => {

@@ -62,3 +62,4 @@ declare module '@volunteers-adapter' { export const volunteerService: import('./
 declare module '@projects-adapter' { export const projectService: import('./services/contracts/projects').ProjectService }
 
 declare module '@activities-adapter' { export const activityService: import('./services/contracts/activities').ActivityService }
+declare module '@assignments-adapter' { export const assignmentService: import('./services/contracts/assignments').AssignmentService }

@@ -11,6 +11,7 @@ import {
   mapActivityImpact,
   mapActivityUpdated,
   mapBranchAllocated,
+  mapBranchProgress,
   validateActivityEdit,
   validateActivityInput,
   validateBranchAllocation,
@@ -28,6 +29,10 @@ export const activityService: ActivityService = {
   async load(signal) {
     const i = await guard(signal)
     return mapActivities(await client.organization('/activities', 'GET', undefined, signal), i)
+  },
+  async branchProgress(signal) {
+    const i = await guard(signal)
+    return mapBranchProgress(await client.organization('/branch-progress', 'GET', undefined, signal), i)
   },
   async detail(id, signal) {
     const i = await guard(signal)

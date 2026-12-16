@@ -1,15 +1,31 @@
 import { organizationFacilities } from './organization-store'
 import type { AllowanceSummary, AssignmentSummary, AttendanceSummary, BudgetSummary, PaymentSummary } from '../services/contracts/participant-overview'
-import { allocations, assignments, attendance, readAllocations, readWorkLocations } from './operations'
+import { allocations, attendance, readAllocations, readAssignments, readWorkLocations, seedAssignmentIds } from './operations'
+import { readProfile, readRegisteredIdentities, readVolunteerMaintenance } from './credentials'
 import { accounts } from './identities'
 const placement = { branchId: 'fictional-branch-a', areaId: 'fictional-area-a', projectId: 'fictional-project-a' }
 export function participantAssignments(): AssignmentSummary[] {
   const currentWork = readAllocations()
-  return assignments.map(row => {
+  const users = [...accounts, ...readRegisteredIdentities()]
+  return readAssignments().map(row => {
     const work = (currentWork.find(item => item.id === row.workId) ?? allocations.find(item => item.id === row.workId))!
-    const endAt = work.dueAt
-    return { ...placement, id: row.id, title: work.title, place: organizationFacilities().find(f => f.id === row.facilityId)?.name ?? readWorkLocations().find(item => item.id === work.branchId)!.name, volunteerId: row.volunteerId, volunteerName: accounts.find(person => person.id === row.volunteerId)!.name, supervisorId: row.supervisorId,
-      startAt: work.state === 'COMPLETED' ? endAt.replace('14:00:00', '06:00:00') : '2026-11-17T06:00:00Z', endAt, state: work.state === 'COMPLETED' ? 'ENDED' : 'ACTIVE' }
+    const endAt = seedAssignmentIds.has(row.id) ? work.dueAt : `${row.endDate}T18:00:00+03:00`
+    const person = users.find(u => u.id === row.volunteerId)
+    const volunteerName = readVolunteerMaintenance(row.volunteerId)?.name ?? (person ? readProfile(person).name : row.volunteerId)
+    return {
+      branchId: row.branchId,
+      areaId: row.areaId,
+      projectId: work?.projectId || placement.projectId,
+      id: row.id,
+      title: work?.title ?? row.activityId,
+      place: organizationFacilities().find(f => f.id === row.facilityId)?.name ?? readWorkLocations().find(item => item.id === (row.branchId || work?.branchId))?.name ?? row.branchId,
+      volunteerId: row.volunteerId,
+      volunteerName,
+      supervisorId: row.supervisorId,
+      startAt: seedAssignmentIds.has(row.id) ? (work.state === 'COMPLETED' ? endAt.replace('14:00:00', '06:00:00') : '2026-11-17T06:00:00Z') : `${row.startDate}T06:00:00+03:00`,
+      endAt,
+      state: row.state === 'ACTIVE' && work?.state !== 'COMPLETED' && work?.state !== 'CANCELLED' ? 'ACTIVE' : 'ENDED',
+    }
   })
 }
 export function participantAttendance(): AttendanceSummary[] {

@@ -1,17 +1,19 @@
 import { authService } from './auth'
 import { directoryUsers } from './portfolio'
-import { assignments } from './operations'
+import { readAssignments } from './operations'
 import { participantAttendance } from './participant-records'
 import {
   lockedOrganization,
   organizationActivities,
   organizationAreas,
+  organizationAssignments,
   organizationBranches,
   organizationProjects,
   readOrganization,
   writeOrganization,
   type StoredActivity,
   type StoredActivityAllocation,
+  type StoredAssignment,
   type StoredBranchAllocation,
 } from './organization-store'
 import { AreaError } from '../services/contracts/areas'
@@ -26,12 +28,14 @@ import {
   canReadActivities,
   canReadActivityAllocation,
   canReadBranchAllocation,
+  canReadBranchProgress,
   mapActivities,
   mapActivityCreated,
   mapActivityDetail,
   mapActivityImpact,
   mapActivityUpdated,
   mapBranchAllocated,
+  mapBranchProgress,
   validateActivityEdit,
   validateActivityInput,
   validateBranchAllocation,
@@ -47,6 +51,8 @@ import {
   type ActivityService,
   type ActivitySnapshot,
   type BranchAllocationRecord,
+  type BranchProgressAreaRow,
+  type BranchProgressBranchRow,
 } from '../services/contracts/activities'
 import type { Identity } from '../services/contracts/auth'
 
@@ -72,6 +78,7 @@ function buildRecord(
   areaNameById: Map<string, string>,
   branchNameById: Map<string, string>,
   projectNameById: Map<string, string>,
+  allAssignments: ReturnType<typeof readAssignments>,
   attByAssignment: Map<string, ReturnType<typeof participantAttendance>[number][]>,
 ): ActivityRecord | null {
   if (!canCreateActivity(identity) && row.state === 'DRAFT') return null
@@ -80,7 +87,7 @@ function buildRecord(
     const rawBranches = normalizeBranches(alloc)
     const mappedBranches: BranchAllocationRecord[] = rawBranches
       .map(b => {
-        const linked = assignments.filter(a => a.workId === b.id)
+        const linked = allAssignments.filter(a => a.workId === b.id && a.state !== 'TERMINATED')
         const bAtt = linked.flatMap(a => attByAssignment.get(a.id) ?? [])
         return {
           id: b.id,
@@ -100,7 +107,7 @@ function buildRecord(
       })
       .filter(b => canReadBranchAllocation(identity, { projectId: row.projectId, state: row.state }, { areaId: alloc.areaId }, b))
 
-    const topLinked = assignments.filter(a => a.workId === alloc.id && !rawBranches.some(b => b.id === a.workId))
+    const topLinked = allAssignments.filter(a => a.workId === alloc.id && a.state !== 'TERMINATED' && !rawBranches.some(b => b.id === a.workId))
     const combinedVolunteers = [...new Set([...mappedBranches.flatMap(b => b.volunteerIds), ...topLinked.map(a => a.volunteerId)])]
     const combinedSupervisors = [...new Set([...mappedBranches.flatMap(b => b.supervisorIds), ...topLinked.map(a => a.supervisorId).filter((s): s is string => !!s)])]
 
@@ -186,8 +193,9 @@ function buildSnapshot(identity: Identity): ActivitySnapshot {
     attByAssignment.set(att.assignmentId, list)
   }
 
+  const allAssignments = readAssignments(store)
   const records = organizationActivities(store)
-    .map(row => buildRecord(row, identity, areaMap, branchMap, projectMap, attByAssignment))
+    .map(row => buildRecord(row, identity, areaMap, branchMap, projectMap, allAssignments, attByAssignment))
     .filter((r): r is ActivityRecord => !!r)
 
   const visibleAreaIds = new Set(records.flatMap(r => r.allocations.map(a => a.areaId)))
@@ -207,7 +215,13 @@ function buildSnapshot(identity: Identity): ActivitySnapshot {
   }, identity)
 }
 
-function computeImpact(row: StoredActivity, identity: Identity, scopeAreaFilter?: Set<string>): ActivityImpact {
+function computeImpact(
+  row: StoredActivity,
+  identity: Identity,
+  scopeAreaFilter?: Set<string>,
+  storeOverride?: ReturnType<typeof readOrganization>,
+): ActivityImpact {
+  const allAssignments = readAssignments(storeOverride)
   const attAll = participantAttendance()
   const areaImpacts: ActivityAreaImpact[] = []
   const branchImpacts: ActivityBranchImpact[] = []
@@ -229,16 +243,17 @@ function computeImpact(row: StoredActivity, identity: Identity, scopeAreaFilter?
 
     let areaAssigned = 0
     for (const b of branches) {
-      const bAssignments = assignments.filter(a => a.workId === b.id)
-      const bAtt = attAll.filter(item => bAssignments.some(a => a.id === item.assignmentId))
+      const bAssignments = allAssignments.filter(a => a.workId === b.id && a.state !== 'TERMINATED')
+      const allHistorical = allAssignments.filter(a => a.workId === b.id)
+      const bAtt = attAll.filter(item => allHistorical.some(a => a.id === item.assignmentId))
       const pending = bAtt.filter(item => item.verification === 'PENDING').length
       const verified = bAtt.filter(item => item.verification === 'VERIFIED').length
       const rejected = bAtt.filter(item => item.verification === 'REJECTED').length
 
       areaAssigned += bAssignments.length
-      totalAssignments += bAssignments.length
+      totalAssignments += allHistorical.length
       if (!['COMPLETED', 'CANCELLED'].includes(row.state) && b.state !== 'COMPLETED') {
-        activeAssignments += bAssignments.length
+        activeAssignments += bAssignments.filter(a => a.state === 'ACTIVE').length
       }
       submittedAttendance += bAtt.length
       pendingAttendance += pending
@@ -307,7 +322,8 @@ function buildDetail(id: string, identity: Identity, storeOverride?: ReturnType<
     attByAssignment.set(att.assignmentId, list)
   }
 
-  const record = buildRecord(row, identity, areaMap, branchMap, projectMap, attByAssignment)
+  const allAssignments = readAssignments(store)
+  const record = buildRecord(row, identity, areaMap, branchMap, projectMap, allAssignments, attByAssignment)
   if (!record) throw new AreaError('FORBIDDEN')
 
   const visibleAreaIds = new Set(record.allocations.map(a => a.areaId))
@@ -318,7 +334,7 @@ function buildDetail(id: string, identity: Identity, storeOverride?: ReturnType<
   const seenAssignmentIds = new Set<string>()
   for (const alloc of record.allocations) {
     for (const branch of alloc.branchAllocations ?? []) {
-      for (const a of assignments.filter(item => item.workId === branch.id)) {
+      for (const a of allAssignments.filter(item => item.workId === branch.id)) {
         const isSelfOnly = !canEditActivity(identity) && !identity.grants.some(g =>
           (g.role === 'AREA_MANAGER' && g.scope.kind === 'area' && g.scope.id === alloc.areaId) ||
           (g.role === 'BRANCH_MANAGER' && g.scope.kind === 'branch' && g.scope.id === branch.branchId) ||
@@ -339,7 +355,7 @@ function buildDetail(id: string, identity: Identity, storeOverride?: ReturnType<
           branchName: branch.branchName,
           supervisorId: a.supervisorId,
           supervisorName: a.supervisorId ? userMap.get(a.supervisorId) ?? a.supervisorId : null,
-          state: row.state === 'COMPLETED' || branch.state === 'COMPLETED' ? 'COMPLETED' : row.state === 'CANCELLED' ? 'TERMINATED' : 'ACTIVE',
+          state: a.state,
         })
       }
     }
@@ -348,7 +364,7 @@ function buildDetail(id: string, identity: Identity, storeOverride?: ReturnType<
   const attendance: ActivityAttendanceItem[] = attAll
     .filter(item => seenAssignmentIds.has(item.assignmentId))
     .map(item => {
-      const a = assignments.find(rowA => rowA.id === item.assignmentId)!
+      const a = allAssignments.find(rowA => rowA.id === item.assignmentId)!
       return {
         id: item.id,
         assignmentId: item.assignmentId,
@@ -362,7 +378,7 @@ function buildDetail(id: string, identity: Identity, storeOverride?: ReturnType<
       }
     })
 
-  const impact = computeImpact(row, identity, canEditActivity(identity) ? undefined : visibleAreaIds)
+  const impact = computeImpact(row, identity, canEditActivity(identity) ? undefined : visibleAreaIds, store)
   impact.areaAllocations = record.allocations.length
   if (!canEditActivity(identity)) {
     impact.activeAssignments = people.filter(p => p.state === 'ACTIVE').length
@@ -396,6 +412,108 @@ function buildDetail(id: string, identity: Identity, storeOverride?: ReturnType<
 export const activityService: ActivityService = {
   async load(signal) {
     return buildSnapshot(await guard(signal))
+  },
+
+  async branchProgress(signal) {
+    const identity = await guard(signal)
+    if (!canReadBranchProgress(identity)) throw new AreaError('FORBIDDEN')
+    const store = readOrganization()
+    const areas = organizationAreas(store)
+    const branches = organizationBranches(store)
+    const projects = organizationProjects(store)
+    const allAssignments = readAssignments(store)
+    const attAll = participantAttendance()
+    const areaMap = new Map(areas.map(a => [a.id, a]))
+    const branchMap = new Map(branches.map(b => [b.id, b]))
+    const projectMap = new Map(projects.map(p => [p.id, p.name]))
+
+    const records: BranchProgressAreaRow[] = organizationActivities(store)
+      .filter(a => canCreateActivity(identity) || a.state !== 'DRAFT')
+      .flatMap(act =>
+        act.allocations
+          .filter(alloc => canAllocateAreaId(identity, alloc.areaId))
+          .map(alloc => {
+            const rawBranches = normalizeBranches(alloc)
+            const branchRows: BranchProgressBranchRow[] = rawBranches.map(b => {
+              const linked = allAssignments.filter(a => a.workId === b.id && a.state !== 'TERMINATED')
+              const allBranchHist = allAssignments.filter(a => a.workId === b.id)
+              const bAtt = attAll.filter(item => allBranchHist.some(a => a.id === item.assignmentId))
+              const branchObj = branchMap.get(b.branchId)
+              return {
+                allocationId: b.id,
+                activityId: act.id,
+                activityCode: act.code,
+                activityTitle: act.title,
+                activityState: act.state,
+                areaId: alloc.areaId,
+                areaName: areaMap.get(alloc.areaId)?.name ?? alloc.areaId,
+                branchId: b.branchId,
+                branchName: branchObj?.name ?? b.branchId,
+                branchState: branchObj?.state ?? 'ACTIVE',
+                target: b.target,
+                assigned: linked.length,
+                submittedAttendance: bAtt.length,
+                verifiedAttendance: bAtt.filter(t => t.verification === 'VERIFIED').length,
+                pendingAttendance: bAtt.filter(t => t.verification === 'PENDING').length,
+                dueDate: b.dueDate,
+                state: b.state,
+                missingSupervisorCount: linked.filter(a => a.state === 'ACTIVE' && !a.supervisorId).length,
+              }
+            })
+            const placedTarget = branchRows.reduce((s, b) => s + b.target, 0)
+            const assignedTotal = branchRows.reduce((s, b) => s + b.assigned, 0)
+            const submittedAttendance = branchRows.reduce((s, b) => s + b.submittedAttendance, 0)
+            const verifiedAttendance = branchRows.reduce((s, b) => s + b.verifiedAttendance, 0)
+            const pendingAttendance = branchRows.reduce((s, b) => s + b.pendingAttendance, 0)
+            const areaState = branchRows.some(b => b.state === 'IN_PROGRESS')
+              ? 'IN_PROGRESS'
+              : branchRows.length && branchRows.every(b => b.state === 'COMPLETED')
+                ? 'COMPLETED'
+                : alloc.state
+            return {
+              areaAllocationId: alloc.id,
+              activityId: act.id,
+              activityCode: act.code,
+              activityTitle: act.title,
+              activityState: act.state,
+              projectId: act.projectId,
+              projectName: act.projectId ? projectMap.get(act.projectId) ?? act.projectId : null,
+              startDate: act.startDate,
+              endDate: act.endDate,
+              areaId: alloc.areaId,
+              areaName: areaMap.get(alloc.areaId)?.name ?? alloc.areaId,
+              areaTarget: alloc.target,
+              placedTarget,
+              unplacedTarget: alloc.target - placedTarget,
+              assignedTotal,
+              submittedAttendance,
+              verifiedAttendance,
+              pendingAttendance,
+              dueDate: alloc.dueDate,
+              state: areaState,
+              needsBranchAllocation: branchRows.length === 0 && !['COMPLETED', 'CANCELLED'].includes(act.state),
+              canAllocate: !['DRAFT', 'COMPLETED', 'CANCELLED'].includes(act.state) && canAllocateAreaId(identity, alloc.areaId),
+              branches: branchRows,
+            }
+          }),
+      )
+
+    const scopedAreas = areas
+      .filter(a => canAllocateAreaId(identity, a.id))
+      .map(a => ({ id: a.id, name: a.name, state: a.state }))
+    const scopedAreaSet = new Set(scopedAreas.map(a => a.id))
+    const scopedBranches = branches
+      .filter(b => scopedAreaSet.has(b.areaId))
+      .map(b => ({ id: b.id, areaId: b.areaId, name: b.name, state: b.state }))
+
+    return mapBranchProgress({
+      ownerId: identity.id,
+      complete: true,
+      generatedAt: new Date().toISOString(),
+      areas: scopedAreas,
+      branches: scopedBranches,
+      records,
+    }, identity)
   },
 
   async detail(id, signal) {
@@ -577,9 +695,35 @@ export const activityService: ActivityService = {
       if (!canEditActivity(current) || current.id !== identity.id) throw new AreaError('FORBIDDEN')
       signal?.throwIfAborted()
 
+      const nextAssignments: StoredAssignment[] | undefined =
+        next.state === 'CANCELLED' && old.state !== 'CANCELLED'
+          ? organizationAssignments(store).map(a =>
+              a.activityId === old.id && a.state === 'ACTIVE'
+                ? {
+                    ...a,
+                    state: 'TERMINATED',
+                    version: a.version + 1,
+                    updatedAt: at,
+                    history: [
+                      ...a.history,
+                      {
+                        id: crypto.randomUUID(),
+                        actorId: identity.id,
+                        actor: identity.name,
+                        at,
+                        action: 'TERMINATE',
+                        reason: next.reason,
+                      },
+                    ],
+                  }
+                : a,
+            )
+          : store.assignments
+
       const nextStore = {
         ...store,
         activities: [...(store.activities ?? []).filter(a => a.id !== old.id), updated],
+        ...(nextAssignments ? { assignments: nextAssignments } : {}),
       }
       const detail = buildDetail(updated.id, identity, nextStore)
       writeOrganization({

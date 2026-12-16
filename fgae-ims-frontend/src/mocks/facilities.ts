@@ -1,6 +1,6 @@
 import { authService } from './auth'
 import { branchService } from './branches'
-import { assignments, attendance, allocations } from './operations'
+import { readAssignments, attendance, readAllocations } from './operations'
 import { organizationAreas, organizationBranches, organizationFacilities, readOrganization, writeOrganization, lockedOrganization } from './organization-store'
 import { AreaError, canCreateArea, canReadAreas } from '../services/contracts/areas'
 import { facilityValues, mapFacilities, validateFacility, validateFacilityEdit, type Facility, type FacilityService, type FacilityInput, type FacilityEditInput, type FacilityImpact } from '../services/contracts/facilities'
@@ -13,10 +13,11 @@ async function guard(signal?: AbortSignal) {
 function impactFor(id: string, ownerId: string): FacilityImpact {
   const facility = organizationFacilities().find(f => f.id === id)
   if (!facility) throw new AreaError('NOT_FOUND')
-  const linked = assignments.filter(a => a.facilityId === id)
+  const allWork = readAllocations()
+  const linked = readAssignments().filter(a => a.facilityId === id && a.state !== 'TERMINATED')
   const records = attendance.filter(a => linked.some(w => w.id === a.assignmentId))
   return { ownerId, facilityId: id, version: facility.version,
-    activeAssignments: linked.filter(a => !['COMPLETED','CANCELLED'].includes(allocations.find(w => w.id === a.workId)?.state ?? 'ACTIVE')).length,
+    activeAssignments: linked.filter(a => a.state === 'ACTIVE' && !['COMPLETED','CANCELLED'].includes(allWork.find(w => w.id === a.workId)?.state ?? 'ACTIVE')).length,
     pendingAttendance: records.filter(a => a.state === 'PENDING').length, linkedRecords: linked.length + records.length }
 }
 async function save(input: FacilityInput | FacilityEditInput, editing: boolean, signal?: AbortSignal) {

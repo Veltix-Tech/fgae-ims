@@ -1,7 +1,7 @@
 import { authService } from './auth'
 import { organizationActivities, organizationProjects, readOrganization, writeOrganization, lockedOrganization } from './organization-store'
 import { projectSummaries, directoryUsers } from './portfolio'
-import { assignments } from './operations'
+import { readAssignments } from './operations'
 import { allowanceRecords, budgetRecords, participantAttendance, paymentRecords } from './participant-records'
 import { AreaError } from '../services/contracts/areas'
 import {
@@ -109,8 +109,9 @@ export const projectService: ProjectService = {
       name: users.find(u => u.id === pid)?.name ?? pid,
       workIds: record.summary.work.filter(w => w.volunteerIds.includes(pid)).map(w => w.id),
     }))
+    const allAssignments = readAssignments()
     const evidence = participantAttendance().flatMap(e => {
-      const a = assignments.find(a => a.id === e.assignmentId)
+      const a = allAssignments.find(a => a.id === e.assignmentId)
       return a && record.summary.work.some(w => w.id === a.workId)
         ? [{ id: e.id, workId: a.workId, volunteerId: a.volunteerId, date: e.date, attendance: e.attendance, verification: e.verification, available: e.evidence }]
         : []

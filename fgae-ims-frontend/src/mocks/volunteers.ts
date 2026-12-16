@@ -4,7 +4,7 @@ import {readApplication} from './application'
 import {readRegisteredIdentities,readVolunteerSeed,readVolunteerMaintenance,commitVolunteer} from './credentials'
 import {organizationBranches,organizationAreas,organizationFacilities,lockedOrganization} from './organization-store'
 import {membershipRecords,directoryUsers} from './portfolio'
-import {assignments,allocations,attendance} from './operations'
+import { readAssignments, readAllocations, attendance } from './operations'
 import {registrationConfig} from './registration'
 import {AreaError} from '../services/contracts/areas'
 import {canReadVolunteers,canEditVolunteers,canReadVolunteerBranch,canEditVolunteerBranch,validateVolunteer,mapVolunteers,mapVolunteerDetail,type VolunteerRecord,type VolunteerService,type VolunteerValues,type VolunteerSnapshot} from '../services/contracts/volunteers'
@@ -23,7 +23,7 @@ function project(r:VolunteerRecord,i:Identity){const branch=organizationBranches
  return {...r,applicationId:originalBranch&&canEditVolunteerBranch(i,originalBranch)?r.applicationId:null}
 }
 function snapshot(identity:Identity):VolunteerSnapshot{const branches=organizationBranches().filter(b=>canReadVolunteerBranch(identity,b));return mapVolunteers({identity,complete:true,records:fullRecords().flatMap(r=>{const row=project(r,identity);return row?[row]:[]}),branches,supervisors:supervisors().map(s=>({...s,branchIds:s.branchIds.filter(id=>branches.some(b=>b.id===id))})).filter(s=>s.branchIds.length),config:{...structuredClone(registrationConfig),documents:[],branches:registrationConfig.branches.filter(b=>branches.some(x=>x.id===b.id))}},identity)}
-function work(id:string){return assignments.filter(a=>a.volunteerId===id).flatMap(a=>{const w=allocations.find(w=>w.id===a.workId);if(!w?.branchId)return [];return [{id:a.id,title:w.title,state:w.state,at:w.dueAt,branchId:w.branchId,facility:organizationFacilities().find(f=>f.id===a.facilityId)?.name??null,supervisor:directoryUsers().find(u=>u.id===a.supervisorId)?.name??null,pendingAttendance:attendance.filter(t=>t.assignmentId===a.id&&t.state==='PENDING').length}]})}
+function work(id:string){const allWork=readAllocations();return readAssignments().filter(a=>a.volunteerId===id).flatMap(a=>{const w=allWork.find(w=>w.id===a.workId);if(!w?.branchId)return [];const state=a.state==='COMPLETED'||w.state==='COMPLETED'?'COMPLETED':a.state==='TERMINATED'||w.state==='CANCELLED'?'CANCELLED':w.state;return [{id:a.id,title:w.title,state,at:w.dueAt,branchId:w.branchId,facility:organizationFacilities().find(f=>f.id===a.facilityId)?.name??null,supervisor:directoryUsers().find(u=>u.id===a.supervisorId)?.name??null,pendingAttendance:attendance.filter(t=>t.assignmentId===a.id&&t.state==='PENDING').length}]})}
 const values=(r:VolunteerValues):VolunteerValues=>({name:r.name,branchId:r.branchId,supervisorId:r.supervisorId,state:r.state})
 export const volunteerService:VolunteerService={
  async load(signal){return snapshot(await guard(signal))},
