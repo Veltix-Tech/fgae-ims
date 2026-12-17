@@ -780,6 +780,847 @@ const openApiSpec = {
         },
       },
     },
+
+    "/api/finance/allowances": {
+      post: {
+        tags: ["Finance"],
+        summary: "Submit an allowance request",
+        security: [{ BearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["amount", "currency", "reason"],
+                properties: {
+                  amount: { type: "number", exclusiveMinimum: 0 },
+                  currency: { type: "string", minLength: 3, maxLength: 3 },
+                  reason: { type: "string", minLength: 5, maxLength: 1000 },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          "201": { description: "Allowance request submitted." },
+          "400": { description: "Invalid allowance request." },
+          "401": { description: "Authentication required." },
+          "403": { description: "Insufficient permission or scope." },
+        },
+      },
+    },
+    "/api/finance/allowances/finance-queue": {
+      get: {
+        tags: ["Finance"],
+        summary: "Get allowances awaiting Finance review",
+        security: [{ BearerAuth: [] }],
+        responses: {
+          "200": { description: "Finance allowance queue." },
+          "401": { description: "Authentication required." },
+          "403": { description: "Finance review permission required." },
+        },
+      },
+    },
+    "/api/finance/allowances/dashboard": {
+      get: {
+        tags: ["Finance"],
+        summary: "Get allowance dashboard",
+        security: [{ BearerAuth: [] }],
+        responses: {
+          "200": { description: "Allowance dashboard data." },
+          "401": { description: "Authentication required." },
+          "403": { description: "Finance report permission required." },
+        },
+      },
+    },
+    "/api/finance/allowances/{id}/forward": {
+      post: {
+        tags: ["Finance"],
+        summary: "Forward allowance to Finance",
+        security: [{ BearerAuth: [] }],
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: { type: "string" },
+          },
+        ],
+        responses: {
+          "200": { description: "Allowance forwarded." },
+          "401": { description: "Authentication required." },
+          "403": { description: "Insufficient permission or scope." },
+        },
+      },
+    },
+    "/api/finance/allowances/{id}/supervisor-reject": {
+      post: {
+        tags: ["Finance"],
+        summary: "Reject allowance as supervisor",
+        security: [{ BearerAuth: [] }],
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: { type: "string" },
+          },
+        ],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["reason"],
+                properties: {
+                  reason: { type: "string", minLength: 5, maxLength: 1000 },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          "200": { description: "Allowance rejected by supervisor." },
+          "400": { description: "A valid rejection reason is required." },
+          "401": { description: "Authentication required." },
+          "403": { description: "Insufficient permission or scope." },
+        },
+      },
+    },
+    "/api/finance/allowances/{id}/finance-approve": {
+      post: {
+        tags: ["Finance"],
+        summary: "Approve allowance as Finance",
+        security: [{ BearerAuth: [] }],
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: { type: "string" },
+          },
+        ],
+        responses: {
+          "200": { description: "Allowance approved by Finance." },
+          "401": { description: "Authentication required." },
+          "403": { description: "Finance review permission required." },
+        },
+      },
+    },
+    "/api/finance/allowances/{id}/finance-reject": {
+      post: {
+        tags: ["Finance"],
+        summary: "Reject allowance as Finance",
+        security: [{ BearerAuth: [] }],
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: { type: "string" },
+          },
+        ],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["reason"],
+                properties: {
+                  reason: { type: "string", minLength: 5, maxLength: 1000 },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          "200": { description: "Allowance rejected by Finance." },
+          "400": { description: "A valid rejection reason is required." },
+          "401": { description: "Authentication required." },
+          "403": { description: "Finance rejection permission required." },
+        },
+      },
+    },
+    "/api/finance/payments": {
+      get: {
+        tags: ["Finance"],
+        summary: "List registration payments",
+        security: [{ BearerAuth: [] }],
+        parameters: [
+          {
+            name: "page",
+            in: "query",
+            schema: { type: "integer", minimum: 1, default: 1 },
+          },
+          {
+            name: "limit",
+            in: "query",
+            schema: {
+              type: "integer",
+              minimum: 1,
+              maximum: 100,
+              default: 20,
+            },
+          },
+          {
+            name: "status",
+            in: "query",
+            schema: {
+              type: "string",
+              enum: [
+                "PENDING",
+                "PROCESSING",
+                "VERIFIED",
+                "FAILED",
+                "EXPIRED",
+                "UNKNOWN",
+              ],
+            },
+          },
+          {
+            name: "search",
+            in: "query",
+            schema: { type: "string", maxLength: 100 },
+          },
+          {
+            name: "from",
+            in: "query",
+            schema: { type: "string", format: "date-time" },
+          },
+          {
+            name: "to",
+            in: "query",
+            schema: { type: "string", format: "date-time" },
+          },
+        ],
+        responses: {
+          "200": {
+            description: "Registration payments and pagination data.",
+          },
+          "400": { description: "Invalid payment filters." },
+          "401": { description: "Authentication required." },
+          "403": { description: "Payment view permission required." },
+        },
+      },
+    },
+    "/api/finance/payments/dashboard": {
+      get: {
+        tags: ["Finance"],
+        summary: "Get payment dashboard",
+        security: [{ BearerAuth: [] }],
+        responses: {
+          "200": { description: "Payment dashboard data." },
+          "401": { description: "Authentication required." },
+          "403": { description: "Finance report permission required." },
+        },
+      },
+    },
+    "/api/finance/payments/{id}": {
+      get: {
+        tags: ["Finance"],
+        summary: "Get registration payment details",
+        security: [{ BearerAuth: [] }],
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: { type: "string" },
+          },
+        ],
+        responses: {
+          "200": { description: "Payment details." },
+          "400": { description: "Invalid payment ID." },
+          "401": { description: "Authentication required." },
+          "403": { description: "Payment view permission required." },
+          "404": { description: "Payment not found or outside scope." },
+        },
+      },
+    },
+
+    "/hr/dashboard": {
+      get: {
+        tags: ["HR"],
+        summary: "Get HR dashboard",
+        description:
+          "Returns area-scoped counts for staff, volunteers, applications, projects, and allowance requests.",
+        security: [{ BearerAuth: [] }],
+        responses: {
+          "200": {
+            description: "HR dashboard retrieved successfully",
+          },
+          "401": { description: "Authentication required" },
+          "403": { description: "HR access denied or no assigned area" },
+        },
+      },
+    },
+    "/hr/staff": {
+      get: {
+        tags: ["HR"],
+        summary: "List staff",
+        description:
+          "Returns paginated staff records within the HR user's organizational scope.",
+        security: [{ BearerAuth: [] }],
+        parameters: [
+          {
+            name: "page",
+            in: "query",
+            schema: { type: "integer", minimum: 1, default: 1 },
+          },
+          {
+            name: "limit",
+            in: "query",
+            schema: { type: "integer", minimum: 1, maximum: 100, default: 20 },
+          },
+          {
+            name: "search",
+            in: "query",
+            schema: { type: "string" },
+          },
+        ],
+        responses: {
+          "200": { description: "Staff retrieved successfully" },
+          "400": { description: "Invalid pagination parameters" },
+          "401": { description: "Authentication required" },
+          "403": { description: "HR access denied" },
+        },
+      },
+    },
+    "/hr/volunteers": {
+      get: {
+        tags: ["HR"],
+        summary: "List volunteers",
+        description:
+          "Returns paginated volunteer records within the HR user's organizational scope.",
+        security: [{ BearerAuth: [] }],
+        parameters: [
+          {
+            name: "page",
+            in: "query",
+            schema: { type: "integer", minimum: 1, default: 1 },
+          },
+          {
+            name: "limit",
+            in: "query",
+            schema: { type: "integer", minimum: 1, maximum: 100, default: 20 },
+          },
+          {
+            name: "search",
+            in: "query",
+            schema: { type: "string" },
+          },
+        ],
+        responses: {
+          "200": { description: "Volunteers retrieved successfully" },
+          "400": { description: "Invalid pagination parameters" },
+          "401": { description: "Authentication required" },
+          "403": { description: "HR access denied" },
+        },
+      },
+    },
+    "/hr/applications": {
+      get: {
+        tags: ["HR"],
+        summary: "List volunteer applications",
+        description:
+          "Returns paginated volunteer applications within the HR user's organizational scope.",
+        security: [{ BearerAuth: [] }],
+        parameters: [
+          {
+            name: "page",
+            in: "query",
+            schema: { type: "integer", minimum: 1, default: 1 },
+          },
+          {
+            name: "limit",
+            in: "query",
+            schema: { type: "integer", minimum: 1, maximum: 100, default: 20 },
+          },
+          {
+            name: "search",
+            in: "query",
+            schema: { type: "string" },
+          },
+        ],
+        responses: {
+          "200": { description: "Applications retrieved successfully" },
+          "400": { description: "Invalid pagination parameters" },
+          "401": { description: "Authentication required" },
+          "403": { description: "HR access denied" },
+        },
+      },
+    },
+    "/hr/projects": {
+      get: {
+        tags: ["HR"],
+        summary: "List projects",
+        description:
+          "Returns paginated projects within the HR user's organizational scope.",
+        security: [{ BearerAuth: [] }],
+        parameters: [
+          {
+            name: "page",
+            in: "query",
+            schema: { type: "integer", minimum: 1, default: 1 },
+          },
+          {
+            name: "limit",
+            in: "query",
+            schema: { type: "integer", minimum: 1, maximum: 100, default: 20 },
+          },
+          {
+            name: "search",
+            in: "query",
+            schema: { type: "string" },
+          },
+        ],
+        responses: {
+          "200": { description: "Projects retrieved successfully" },
+          "400": { description: "Invalid pagination parameters" },
+          "401": { description: "Authentication required" },
+          "403": { description: "HR access denied" },
+        },
+      },
+    },
+    "/hr/finance": {
+      get: {
+        tags: ["HR"],
+        summary: "Get HR finance overview",
+        description:
+          "Returns allowance request totals grouped by currency and status, within the HR user's organizational scope.",
+        security: [{ BearerAuth: [] }],
+        responses: {
+          "200": { description: "Finance overview retrieved successfully" },
+          "401": { description: "Authentication required" },
+          "403": { description: "HR access denied" },
+        },
+      },
+    },
+    "/hr/audit-logs": {
+      get: {
+        tags: ["HR"],
+        summary: "List audit logs",
+        description:
+          "Returns paginated audit logs within the HR user's organizational scope. Super Admin can view all logs.",
+        security: [{ BearerAuth: [] }],
+        parameters: [
+          {
+            name: "page",
+            in: "query",
+            schema: { type: "integer", minimum: 1, default: 1 },
+          },
+          {
+            name: "limit",
+            in: "query",
+            schema: { type: "integer", minimum: 1, maximum: 100, default: 20 },
+          },
+          {
+            name: "search",
+            in: "query",
+            schema: { type: "string" },
+          },
+        ],
+        responses: {
+          "200": { description: "Audit logs retrieved successfully" },
+          "400": { description: "Invalid pagination parameters" },
+          "401": { description: "Authentication required" },
+          "403": { description: "HR access denied" },
+        },
+      },
+    },
+
+    "/api/projects": {
+      get: {
+        tags: ["Projects"],
+        summary: "List projects",
+        security: [{ BearerAuth: [] }],
+        parameters: [
+          {
+            name: "page",
+            in: "query",
+            schema: { type: "integer", minimum: 1, default: 1 },
+          },
+          {
+            name: "limit",
+            in: "query",
+            schema: { type: "integer", minimum: 1, maximum: 100, default: 20 },
+          },
+          {
+            name: "status",
+            in: "query",
+            schema: {
+              type: "string",
+              enum: [
+                "DRAFT",
+                "SUBMITTED",
+                "APPROVED",
+                "REJECTED",
+                "ACTIVE",
+                "COMPLETED",
+                "CANCELLED",
+              ],
+            },
+          },
+          {
+            name: "areaId",
+            in: "query",
+            schema: { type: "string", format: "uuid" },
+          },
+          {
+            name: "programId",
+            in: "query",
+            schema: { type: "string", format: "uuid" },
+          },
+          {
+            name: "search",
+            in: "query",
+            schema: { type: "string", maxLength: 150 },
+          },
+        ],
+        responses: {
+          "200": { description: "Projects retrieved successfully" },
+          "400": { description: "Invalid query parameters" },
+          "401": { description: "Authentication required" },
+          "403": { description: "Insufficient permissions or scope" },
+        },
+      },
+      post: {
+        tags: ["Projects"],
+        summary: "Create a project with tasks",
+        security: [{ BearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["programId", "areaId", "name", "startDate", "tasks"],
+                properties: {
+                  programId: { type: "string", format: "uuid" },
+                  areaId: { type: "string", format: "uuid" },
+                  name: { type: "string", minLength: 2, maxLength: 150 },
+                  description: { type: "string", maxLength: 5000 },
+                  startDate: { type: "string", format: "date" },
+                  endDate: { type: "string", format: "date" },
+                  tasks: {
+                    type: "array",
+                    minItems: 1,
+                    maxItems: 100,
+                    items: {
+                      type: "object",
+                      required: ["title"],
+                      properties: {
+                        title: { type: "string", minLength: 2, maxLength: 150 },
+                        description: { type: "string", maxLength: 2000 },
+                        dueDate: { type: "string", format: "date" },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          "201": { description: "Project created successfully" },
+          "400": { description: "Invalid project data" },
+          "401": { description: "Authentication required" },
+          "403": { description: "Insufficient permissions or scope" },
+        },
+      },
+    },
+    "/api/projects/{projectId}": {
+      get: {
+        tags: ["Projects"],
+        summary: "Get project by ID",
+        security: [{ BearerAuth: [] }],
+        parameters: [
+          {
+            name: "projectId",
+            in: "path",
+            required: true,
+            schema: { type: "string", format: "uuid" },
+          },
+        ],
+        responses: {
+          "200": { description: "Project retrieved successfully" },
+          "400": { description: "Invalid project ID" },
+          "401": { description: "Authentication required" },
+          "403": { description: "Insufficient permissions or scope" },
+          "404": { description: "Project not found" },
+        },
+      },
+      patch: {
+        tags: ["Projects"],
+        summary: "Update a project",
+        security: [{ BearerAuth: [] }],
+        parameters: [
+          {
+            name: "projectId",
+            in: "path",
+            required: true,
+            schema: { type: "string", format: "uuid" },
+          },
+        ],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                minProperties: 1,
+                properties: {
+                  name: { type: "string", minLength: 2, maxLength: 150 },
+                  description: { type: "string", maxLength: 5000 },
+                  startDate: { type: "string", format: "date" },
+                  endDate: { type: "string", format: "date" },
+                  tasks: {
+                    type: "array",
+                    minItems: 1,
+                    maxItems: 100,
+                    items: {
+                      type: "object",
+                      required: ["title"],
+                      properties: {
+                        title: { type: "string", minLength: 2, maxLength: 150 },
+                        description: { type: "string", maxLength: 2000 },
+                        dueDate: { type: "string", format: "date" },
+                      },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          "200": { description: "Project updated successfully" },
+          "400": { description: "Invalid project data" },
+          "401": { description: "Authentication required" },
+          "403": { description: "Insufficient permissions or scope" },
+          "404": { description: "Project not found" },
+        },
+      },
+    },
+    "/api/projects/{projectId}/submit": {
+      post: {
+        tags: ["Projects"],
+        summary: "Submit a project for review",
+        security: [{ BearerAuth: [] }],
+        parameters: [
+          {
+            name: "projectId",
+            in: "path",
+            required: true,
+            schema: { type: "string", format: "uuid" },
+          },
+        ],
+        responses: {
+          "200": { description: "Project submitted successfully" },
+          "400": { description: "Invalid project state or ID" },
+          "401": { description: "Authentication required" },
+          "403": { description: "Insufficient permissions or scope" },
+          "404": { description: "Project not found" },
+        },
+      },
+    },
+    "/api/projects/{projectId}/approve": {
+      post: {
+        tags: ["Projects"],
+        summary: "Approve a project",
+        security: [{ BearerAuth: [] }],
+        parameters: [
+          {
+            name: "projectId",
+            in: "path",
+            required: true,
+            schema: { type: "string", format: "uuid" },
+          },
+        ],
+        responses: {
+          "200": { description: "Project approved successfully" },
+          "400": { description: "Invalid project state or ID" },
+          "401": { description: "Authentication required" },
+          "403": { description: "Insufficient permissions or scope" },
+          "404": { description: "Project not found" },
+        },
+      },
+    },
+    "/api/projects/{projectId}/reject": {
+      post: {
+        tags: ["Projects"],
+        summary: "Reject a project",
+        security: [{ BearerAuth: [] }],
+        parameters: [
+          {
+            name: "projectId",
+            in: "path",
+            required: true,
+            schema: { type: "string", format: "uuid" },
+          },
+        ],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["rejectionReason"],
+                properties: {
+                  rejectionReason: {
+                    type: "string",
+                    minLength: 5,
+                    maxLength: 1000,
+                  },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          "200": { description: "Project rejected successfully" },
+          "400": { description: "Invalid rejection reason or project state" },
+          "401": { description: "Authentication required" },
+          "403": { description: "Insufficient permissions or scope" },
+          "404": { description: "Project not found" },
+        },
+      },
+    },
+    "/api/task-assignments": {
+      get: {
+        tags: ["Task Assignments"],
+        summary: "List task assignments",
+        security: [{ BearerAuth: [] }],
+        parameters: [
+          {
+            name: "page",
+            in: "query",
+            schema: { type: "integer", minimum: 1, default: 1 },
+          },
+          {
+            name: "limit",
+            in: "query",
+            schema: { type: "integer", minimum: 1, maximum: 100, default: 20 },
+          },
+          {
+            name: "status",
+            in: "query",
+            schema: {
+              type: "string",
+              enum: ["PENDING", "IN_PROGRESS", "COMPLETED"],
+            },
+          },
+          {
+            name: "taskId",
+            in: "query",
+            schema: { type: "string", format: "uuid" },
+          },
+          {
+            name: "volunteerAssignmentId",
+            in: "query",
+            schema: { type: "string", format: "uuid" },
+          },
+        ],
+        responses: {
+          "200": { description: "Task assignments retrieved successfully" },
+          "400": { description: "Invalid query parameters" },
+          "401": { description: "Authentication required" },
+          "403": { description: "Insufficient permissions or scope" },
+        },
+      },
+      post: {
+        tags: ["Task Assignments"],
+        summary: "Assign a project task to a volunteer assignment",
+        security: [{ BearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["taskId", "volunteerAssignmentId"],
+                properties: {
+                  taskId: { type: "string", format: "uuid" },
+                  volunteerAssignmentId: { type: "string", format: "uuid" },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          "201": { description: "Task assigned successfully" },
+          "400": { description: "Invalid assignment data" },
+          "401": { description: "Authentication required" },
+          "403": { description: "Insufficient permissions or scope" },
+        },
+      },
+    },
+    "/api/task-assignments/{id}": {
+      get: {
+        tags: ["Task Assignments"],
+        summary: "Get task assignment by ID",
+        security: [{ BearerAuth: [] }],
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: { type: "string", format: "uuid" },
+          },
+        ],
+        responses: {
+          "200": { description: "Task assignment retrieved successfully" },
+          "400": { description: "Invalid task assignment ID" },
+          "401": { description: "Authentication required" },
+          "403": { description: "Insufficient permissions or scope" },
+          "404": { description: "Task assignment not found" },
+        },
+      },
+    },
+    "/api/task-assignments/{id}/status": {
+      patch: {
+        tags: ["Task Assignments"],
+        summary: "Update task assignment status",
+        description:
+          "Allows an authorized user to move a task assignment to IN_PROGRESS or COMPLETED.",
+        security: [{ BearerAuth: [] }],
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: { type: "string", format: "uuid" },
+          },
+        ],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["status"],
+                properties: {
+                  status: {
+                    type: "string",
+                    enum: ["IN_PROGRESS", "COMPLETED"],
+                  },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          "200": { description: "Task status updated successfully" },
+          "400": { description: "Invalid status or task assignment ID" },
+          "401": { description: "Authentication required" },
+          "403": { description: "Insufficient permissions or scope" },
+          "404": { description: "Task assignment not found" },
+        },
+      },
+    },
   },
   components: {
     securitySchemes: {
