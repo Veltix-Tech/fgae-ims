@@ -33,6 +33,7 @@ import hrRoutes from "./modules/hr/hr.routes.js";
 import { createFinanceRouter } from "./modules/finance/finance.routes.js";
 import { createFinanceService } from "./modules/finance/finance.service.js";
 import financePrismaRepository from "./modules/finance/finance.prisma.repository.js";
+import { paymentRoutes } from "./modules/finance/payment.routes.js";
 
 const app: Application = express();
 type RawBodyRequest = Request & { rawBody?: Buffer };
@@ -87,6 +88,7 @@ app.use(
   "/api/finance",
   createFinanceRouter(createFinanceService(financePrismaRepository)),
 );
+app.use("/api/finance/payments", paymentRoutes);
 
 // Health check
 app.get("/health", async (_req: Request, res: Response, next: NextFunction) => {
