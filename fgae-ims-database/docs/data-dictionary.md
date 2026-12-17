@@ -81,7 +81,7 @@ Marks used below:
 ### Allowances and payouts
 | Table | Purpose |
 |---|---|
-| `allowance_requests` | A volunteer's request for an allowance. Moves through SUBMITTED, then SUPERVISOR_REJECTED or FORWARDED_TO_FINANCE, then FINANCE_REJECTED or TRANSFER_PROCESSING, then PAID, TRANSFER_FAILED or TRANSFER_UNKNOWN. |
+| `allowance_requests` | A volunteer's request for an allowance. Moves through SUBMITTED, then SUPERVISOR_REJECTED or FORWARDED_TO_FINANCE, then FINANCE_REJECTED or FINANCE_APPROVED. After approval it can move to TRANSFER_PROCESSING, then PAID, TRANSFER_FAILED or TRANSFER_UNKNOWN. |
 | `allowance_reviews` | Append-only history of supervisor and Finance decisions on a request, with the reason for any rejection. |
 | `payment_provider_events` | Raw payment callbacks from the provider, kept for deduplication and checking authenticity. |
 | `allowance_disbursements` | The actual payout. A protected ledger. |
