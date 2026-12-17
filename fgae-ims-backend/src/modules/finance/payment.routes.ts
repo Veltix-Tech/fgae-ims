@@ -7,25 +7,35 @@ import { PERMISSIONS } from "../auth/permissions.js";
 import { createPaymentController } from "./payment.controller.js";
 import { createPaymentService } from "./payment.service.js";
 
-export const paymentRoutes = Router();
-const controller = createPaymentController(createPaymentService());
+type PaymentService = ReturnType<typeof createPaymentService>;
 
-paymentRoutes.use(authenticate);
+export const createPaymentRouter = (
+  service: PaymentService = createPaymentService(),
+) => {
+  const router = Router();
+  const controller = createPaymentController(service);
 
-paymentRoutes.get(
-  "/",
-  authorize(PERMISSIONS.FINANCE_TRANSACTION_VIEW, permissionChecker),
-  controller.listPayments,
-);
+  router.use(authenticate);
 
-paymentRoutes.get(
-  "/dashboard",
-  authorize(PERMISSIONS.FINANCE_REPORT_VIEW, permissionChecker),
-  controller.getPaymentDashboard,
-);
+  router.get(
+    "/",
+    authorize(PERMISSIONS.FINANCE_TRANSACTION_VIEW, permissionChecker),
+    controller.listPayments,
+  );
 
-paymentRoutes.get(
-  "/:id",
-  authorize(PERMISSIONS.FINANCE_TRANSACTION_VIEW, permissionChecker),
-  controller.getPayment,
-);
+  router.get(
+    "/dashboard",
+    authorize(PERMISSIONS.FINANCE_REPORT_VIEW, permissionChecker),
+    controller.getPaymentDashboard,
+  );
+
+  router.get(
+    "/:id",
+    authorize(PERMISSIONS.FINANCE_TRANSACTION_VIEW, permissionChecker),
+    controller.getPayment,
+  );
+
+  return router;
+};
+
+export const paymentRoutes = createPaymentRouter();

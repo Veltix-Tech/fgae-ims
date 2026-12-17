@@ -18,18 +18,15 @@ export const canUpdateTaskStatus = (
   currentStatus: TaskAssignmentStatus,
   nextStatus: TaskAssignmentStatus,
 ): boolean => {
-  if (currentStatus === TASK_ASSIGNMENT_STATUSES.COMPLETED) {
-    return false;
+  if (currentStatus === "PENDING") {
+    return nextStatus === "IN_PROGRESS";
   }
 
-  if (nextStatus === TASK_ASSIGNMENT_STATUSES.PENDING) {
-    return false;
+  if (currentStatus === "IN_PROGRESS") {
+    return nextStatus === "COMPLETED";
   }
 
-  return (
-    nextStatus === TASK_ASSIGNMENT_STATUSES.IN_PROGRESS ||
-    nextStatus === TASK_ASSIGNMENT_STATUSES.COMPLETED
-  );
+  return false;
 };
 
 export const canVolunteerUpdateTask = (

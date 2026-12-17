@@ -193,6 +193,7 @@ describe("Task Assignment Service", () => {
       expect(repository.updateStatus).toHaveBeenCalledWith("assignment-1", {
         status: "IN_PROGRESS",
         completedAt: null,
+        expectedStatus: "PENDING",
       });
     });
 
@@ -211,6 +212,11 @@ describe("Task Assignment Service", () => {
     it("sets completedAt when a volunteer completes a task", async () => {
       vi.mocked(loadAccessContext).mockResolvedValue(volunteerContext);
 
+      vi.mocked(repository.findById).mockResolvedValue({
+        ...assignment,
+        status: "IN_PROGRESS",
+      });
+
       await service.updateStatus("volunteer-1", "assignment-1", {
         status: "COMPLETED",
       });
@@ -219,6 +225,7 @@ describe("Task Assignment Service", () => {
         "assignment-1",
         expect.objectContaining({
           status: "COMPLETED",
+          expectedStatus: "IN_PROGRESS",
           completedAt: expect.any(Date),
         }),
       );

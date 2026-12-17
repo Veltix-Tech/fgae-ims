@@ -1,5 +1,18 @@
+import {
+  AllowanceStatus as DbAllowanceStatus,
+  AssignmentStatus,
+  Prisma,
+  ReviewAction,
+  ReviewStage,
+} from "@prisma/client";
+import type { PrismaClient } from "@prisma/client";
+
 import prisma from "../../config/db.js";
 import { loadAccessContext } from "../auth/accessService.js";
+import {
+  hasScopeAccess,
+  type UserAccessContext,
+} from "../auth/accessPolicy.js";
 import type {
   AllowanceRepository,
   AllowanceRequest,
@@ -18,71 +31,128 @@ const includeAllowance = {
     },
   },
   reviews: {
-    orderBy: { createdAt: "desc" as const },
+    orderBy: { createdAt: "desc" },
     take: 1,
   },
+} satisfies Prisma.AllowanceRequestInclude;
+
+type DbAllowance = Prisma.AllowanceRequestGetPayload<{
+  include: typeof includeAllowance;
+}>;
+
+type DbClient = PrismaClient | Prisma.TransactionClient;
+
+const APP_DATABASE_STATUSES: DbAllowanceStatus[] = [
+  DbAllowanceStatus.SUBMITTED,
+  DbAllowanceStatus.SUPERVISOR_REJECTED,
+  DbAllowanceStatus.FORWARDED_TO_FINANCE,
+  DbAllowanceStatus.FINANCE_APPROVED,
+  DbAllowanceStatus.FINANCE_REJECTED,
+];
+
+const toAppStatus = (status: DbAllowanceStatus): AllowanceStatus | null => {
+  switch (status) {
+    case DbAllowanceStatus.SUBMITTED:
+    case DbAllowanceStatus.SUPERVISOR_REJECTED:
+    case DbAllowanceStatus.FORWARDED_TO_FINANCE:
+    case DbAllowanceStatus.FINANCE_APPROVED:
+    case DbAllowanceStatus.FINANCE_REJECTED:
+      return status;
+    default:
+      return null;
+  }
 };
 
-type DbAllowance = any;
+const mapAllowance = (record: DbAllowance): AllowanceRequest | null => {
+  const status = toAppStatus(record.status);
 
-const mapAllowance = (record: DbAllowance): AllowanceRequest => ({
-  id: record.id,
-  volunteerId: record.volunteerId,
-  amount: Number(record.amount),
-  currency: record.currency,
-  reason: record.reason,
-  status: record.status as AllowanceStatus,
-  submittedAt: record.submittedAt,
-  reviewedById: record.reviews?.[0]?.reviewerId ?? null,
-  rejectionReason:
-    record.reviews?.[0]?.action === "REJECTED"
-      ? record.reviews[0].reason
-      : null,
-});
+  // Legacy transfer states are deliberately not exposed by this workflow.
+  if (!status) return null;
 
-const hasScope = (access: any, branch: any): boolean => {
-  if (!access || !branch) return false;
-  if (access.role === "SUPER_ADMIN") return true;
+  const latestReview = record.reviews[0];
 
-  return (
-    access.branchIds?.includes(branch.id) ||
-    access.areaIds?.includes(branch.areaId)
-  );
+  return {
+    id: record.id,
+    volunteerId: record.volunteerId,
+    amount: Number(record.amount),
+    currency: record.currency,
+    reason: record.reason,
+    status,
+    submittedAt: record.submittedAt,
+    reviewedById: latestReview?.reviewerId ?? null,
+    rejectionReason:
+      latestReview?.action === ReviewAction.REJECTED
+        ? latestReview.reason
+        : null,
+  };
 };
 
-const getAccess = async (actorId: string) => loadAccessContext(actorId);
+const hasBranchScope = (
+  access: UserAccessContext,
+  branch: { id: string; areaId: string } | null | undefined,
+): boolean => {
+  if (!branch) return false;
 
-const getRecord = async (id: string) =>
-  prisma.allowanceRequest.findUnique({
+  return hasScopeAccess(access, "BRANCH", branch.id, branch.areaId);
+};
+
+const getAccess = (actorId: string) => loadAccessContext(actorId);
+
+const getRecord = (client: DbClient, id: string) =>
+  client.allowanceRequest.findUnique({
     where: { id },
     include: includeAllowance,
   });
 
 const canReview = async (
+  client: DbClient,
   actorId: string,
   record: DbAllowance,
-  access: any,
+  access: UserAccessContext | null,
+  expectedStatus?: AllowanceStatus,
 ): Promise<boolean> => {
-  if (!access || !record) return false;
+  if (!access) return false;
 
   if (access.role === "SUPER_ADMIN") return true;
 
-  const branch = record.volunteer?.application?.preferredBranch;
-  if (!hasScope(access, branch)) return false;
+  // Supervisor-stage transitions require a Field Supervisor.
+  if (expectedStatus === "SUBMITTED" && access.role !== "FIELD_SUPERVISOR") {
+    return false;
+  }
 
-  if (access.role === "FINANCE_OFFICER") return true;
+  // Finance-stage transitions require a Finance Officer.
+  if (
+    expectedStatus === "FORWARDED_TO_FINANCE" &&
+    access.role !== "FINANCE_OFFICER"
+  ) {
+    return false;
+  }
+
+  if (access.role === "FINANCE_OFFICER") {
+    return hasBranchScope(
+      access,
+      record.volunteer.application?.preferredBranch,
+    );
+  }
 
   if (access.role === "FIELD_SUPERVISOR") {
-    const assignment = await prisma.volunteerAssignment.findFirst({
+    const assignment = await client.volunteerAssignment.findFirst({
       where: {
         volunteerId: record.volunteerId,
         supervisorId: actorId,
-        status: "ACTIVE",
+        status: AssignmentStatus.ACTIVE,
       },
-      select: { id: true },
+      select: {
+        branch: {
+          select: {
+            id: true,
+            areaId: true,
+          },
+        },
+      },
     });
 
-    return Boolean(assignment);
+    return assignment !== null && hasBranchScope(access, assignment.branch);
   }
 
   return false;
@@ -119,31 +189,39 @@ const repository: AllowanceRepository = {
       include: includeAllowance,
     });
 
-    return mapAllowance(created);
+    const mapped = mapAllowance(created);
+
+    if (!mapped) {
+      throw new Error("Created allowance has an unsupported status.");
+    }
+
+    return mapped;
   },
 
-  async findById(id: string) {
-    const record = await getRecord(id);
+  async findById(id) {
+    const record = await getRecord(prisma, id);
+
     return record ? mapAllowance(record) : null;
   },
 
-  async canAccessAllowance(actorId: string, allowanceId: string) {
+  async canAccessAllowance(actorId, allowanceId) {
     const [access, record] = await Promise.all([
       getAccess(actorId),
-      getRecord(allowanceId),
+      getRecord(prisma, allowanceId),
     ]);
 
     if (!access || !record) return false;
+
     if (access.role === "SUPER_ADMIN") return true;
 
     if (access.role === "VOLUNTEER" && record.requestedById === actorId) {
       return true;
     }
 
-    return canReview(actorId, record, access);
+    return canReview(prisma, actorId, record, access);
   },
 
-  async listForwardedForFinance(actorId: string) {
+  async listForwardedForFinance(actorId) {
     const access = await getAccess(actorId);
 
     if (!access || !["FINANCE_OFFICER", "SUPER_ADMIN"].includes(access.role)) {
@@ -151,7 +229,9 @@ const repository: AllowanceRepository = {
     }
 
     const records = await prisma.allowanceRequest.findMany({
-      where: { status: "FORWARDED_TO_FINANCE" },
+      where: {
+        status: DbAllowanceStatus.FORWARDED_TO_FINANCE,
+      },
       include: includeAllowance,
       orderBy: { submittedAt: "desc" },
     });
@@ -160,12 +240,13 @@ const repository: AllowanceRepository = {
       .filter(
         (record) =>
           access.role === "SUPER_ADMIN" ||
-          hasScope(access, record.volunteer.application.preferredBranch),
+          hasBranchScope(access, record.volunteer.application?.preferredBranch),
       )
-      .map(mapAllowance);
+      .map(mapAllowance)
+      .filter((record): record is AllowanceRequest => record !== null);
   },
 
-  async listForDashboard(actorId: string) {
+  async listForDashboard(actorId) {
     const access = await getAccess(actorId);
 
     if (!access || !["FINANCE_OFFICER", "SUPER_ADMIN"].includes(access.role)) {
@@ -173,6 +254,9 @@ const repository: AllowanceRepository = {
     }
 
     const records = await prisma.allowanceRequest.findMany({
+      where: {
+        status: { in: APP_DATABASE_STATUSES },
+      },
       include: includeAllowance,
       orderBy: { submittedAt: "desc" },
     });
@@ -181,44 +265,58 @@ const repository: AllowanceRepository = {
       .filter(
         (record) =>
           access.role === "SUPER_ADMIN" ||
-          hasScope(access, record.volunteer.application.preferredBranch),
+          hasBranchScope(access, record.volunteer.application?.preferredBranch),
       )
-      .map(mapAllowance);
+      .map(mapAllowance)
+      .filter((record): record is AllowanceRequest => record !== null);
   },
 
   async transitionStatus(input) {
+    // Load trusted access context as part of this transition operation.
     const access = await getAccess(input.actorId);
-    const record = await getRecord(input.id);
 
-    if (
-      !record ||
-      record.status !== input.expectedStatus ||
-      !(await canReview(input.actorId, record, access))
-    ) {
-      return null;
-    }
-
-    const supervisorAction =
-      input.nextStatus === "FORWARDED_TO_FINANCE" ||
-      input.nextStatus === "SUPERVISOR_REJECTED";
-
-    const stage = supervisorAction ? "FIELD_SUPERVISOR" : "FINANCE";
-    const action =
-      input.nextStatus === "FORWARDED_TO_FINANCE"
-        ? "FORWARDED"
-        : input.nextStatus === "SUPERVISOR_REJECTED" ||
-            input.nextStatus === "FINANCE_REJECTED"
-          ? "REJECTED"
-          : "APPROVED";
+    if (!access) return null;
 
     return prisma.$transaction(async (tx) => {
+      const record = await getRecord(tx, input.id);
+
+      if (
+        !record ||
+        record.status !== input.expectedStatus ||
+        !(await canReview(
+          tx,
+          input.actorId,
+          record,
+          access,
+          input.expectedStatus,
+        ))
+      ) {
+        return null;
+      }
+
+      const supervisorAction =
+        input.nextStatus === "FORWARDED_TO_FINANCE" ||
+        input.nextStatus === "SUPERVISOR_REJECTED";
+
+      const stage: ReviewStage = supervisorAction
+        ? ReviewStage.FIELD_SUPERVISOR
+        : ReviewStage.FINANCE;
+
+      const action: ReviewAction =
+        input.nextStatus === "FORWARDED_TO_FINANCE"
+          ? ReviewAction.FORWARDED
+          : input.nextStatus === "SUPERVISOR_REJECTED" ||
+              input.nextStatus === "FINANCE_REJECTED"
+            ? ReviewAction.REJECTED
+            : ReviewAction.APPROVED;
+
       const updated = await tx.allowanceRequest.updateMany({
         where: {
           id: input.id,
-          status: input.expectedStatus as never,
+          status: input.expectedStatus,
         },
         data: {
-          status: input.nextStatus as never,
+          status: input.nextStatus,
           version: { increment: 1 },
         },
       });
@@ -229,16 +327,16 @@ const repository: AllowanceRepository = {
         data: {
           allowanceRequestId: input.id,
           reviewerId: input.actorId,
-          stage: stage as never,
-          action: action as never,
-          reason: input.rejectionReason ?? null,
+          stage,
+          action,
+          reason:
+            action === ReviewAction.REJECTED
+              ? (input.rejectionReason ?? null)
+              : null,
         },
       });
 
-      const result = await tx.allowanceRequest.findUnique({
-        where: { id: input.id },
-        include: includeAllowance,
-      });
+      const result = await getRecord(tx, input.id);
 
       return result ? mapAllowance(result) : null;
     });

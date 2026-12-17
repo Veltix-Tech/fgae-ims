@@ -247,17 +247,40 @@ export const taskAssignmentPrismaRepository: TaskAssignmentRepository = {
 
   async updateStatus(
     id: string,
-    input: UpdateTaskAssignmentStatusInput & { completedAt: Date | null },
+    input: UpdateTaskAssignmentStatusInput & {
+      completedAt: Date | null;
+      expectedStatus: TaskAssignmentRecord["status"];
+    },
   ) {
-    const record = await prisma.taskAssignment.update({
-      where: { id },
-      data: {
-        status: input.status,
-        completedAt: input.completedAt,
-      },
-      include: assignmentInclude,
-    });
+    return prisma.$transaction(async (tx) => {
+      const result = await tx.taskAssignment.updateMany({
+        where: {
+          id,
+          status: input.expectedStatus,
+        },
+        data: {
+          status: input.status,
+          completedAt: input.completedAt,
+        },
+      });
 
-    return toRecord(record);
+      if (result.count === 0) {
+        throw new AppError(
+          "Task assignment status changed. Refresh and try again.",
+          409,
+        );
+      }
+
+      const record = await tx.taskAssignment.findUnique({
+        where: { id },
+        include: assignmentInclude,
+      });
+
+      if (!record) {
+        throw new AppError("Task assignment not found", 404);
+      }
+
+      return toRecord(record);
+    });
   },
 };

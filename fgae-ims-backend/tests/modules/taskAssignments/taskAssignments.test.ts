@@ -79,6 +79,14 @@ describe("Task assignment workflow", () => {
   it("prevents reopening a completed task", () => {
     expect(canUpdateTaskStatus("COMPLETED", "IN_PROGRESS")).toBe(false);
   });
+
+  it("prevents completing a task before it is started", () => {
+    expect(canUpdateTaskStatus("PENDING", "COMPLETED")).toBe(false);
+  });
+
+  it("prevents moving a completed task back to in progress", () => {
+    expect(canUpdateTaskStatus("COMPLETED", "IN_PROGRESS")).toBe(false);
+  });
 });
 
 describe("Task assignment ownership and scope rules", () => {

@@ -72,6 +72,7 @@ export interface TaskAssignmentRepository {
     id: string,
     input: UpdateTaskAssignmentStatusInput & {
       completedAt: Date | null;
+      expectedStatus: TaskAssignmentRecord["status"];
     },
   ): Promise<TaskAssignmentRecord>;
 }

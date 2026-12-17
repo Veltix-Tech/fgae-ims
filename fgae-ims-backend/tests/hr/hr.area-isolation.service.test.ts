@@ -22,9 +22,6 @@ vi.mock("../../src/config/db.js", () => ({
     allowanceRequest: {
       groupBy: vi.fn(),
     },
-    allowanceDisbursement: {
-      findMany: vi.fn(),
-    },
     auditLog: {
       count: vi.fn(),
       findMany: vi.fn(),
@@ -69,9 +66,6 @@ const db = prisma as unknown as {
   allowanceRequest: {
     groupBy: ReturnType<typeof vi.fn>;
   };
-  allowanceDisbursement: {
-    findMany: ReturnType<typeof vi.fn>;
-  };
   auditLog: {
     count: ReturnType<typeof vi.fn>;
     findMany: ReturnType<typeof vi.fn>;
@@ -107,7 +101,6 @@ describe("HR area isolation", () => {
     db.project.findMany.mockResolvedValue([] as never);
 
     db.allowanceRequest.groupBy.mockResolvedValue([] as never);
-    db.allowanceDisbursement.findMany.mockResolvedValue([] as never);
 
     db.auditLog.count.mockResolvedValue(0);
     db.auditLog.findMany.mockResolvedValue([] as never);
@@ -188,22 +181,6 @@ describe("HR area isolation", () => {
             assignments: {
               some: {
                 project: { is: { areaId: { in: ["area-1"] } } },
-              },
-            },
-          },
-        }),
-      }),
-    );
-
-    expect(db.allowanceDisbursement.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: expect.objectContaining({
-          allowanceRequest: {
-            is: {
-              volunteer: {
-                assignments: {
-                  some: { project: { is: { areaId: { in: ["area-1"] } } } },
-                },
               },
             },
           },

@@ -30,10 +30,10 @@ import { createProjectService } from "./modules/projects/projects.service.js";
 import { createProjectRoutes } from "./modules/projects/projects.routes.js";
 import hrRoutes from "./modules/hr/hr.routes.js";
 
-import { createFinanceRouter } from "./modules/finance/finance.routes.js";
-import { createFinanceService } from "./modules/finance/finance.service.js";
-import financePrismaRepository from "./modules/finance/finance.prisma.repository.js";
 import { paymentRoutes } from "./modules/finance/payment.routes.js";
+import financeRepository from "./modules/finance/finance.prisma.repository.js";
+import { createFinanceService } from "./modules/finance/finance.service.js";
+import { createFinanceRouter } from "./modules/finance/finance.routes.js";
 
 const app: Application = express();
 type RawBodyRequest = Request & { rawBody?: Buffer };
@@ -86,8 +86,9 @@ app.use(
 
 app.use(
   "/api/finance",
-  createFinanceRouter(createFinanceService(financePrismaRepository)),
+  createFinanceRouter(createFinanceService(financeRepository)),
 );
+
 app.use("/api/finance/payments", paymentRoutes);
 
 // Health check
