@@ -77,8 +77,133 @@ for (const locale of ['en', 'am'] as const) {
     await choose(page, 'attendance-flag-filter', 'location-issue')
     await expect(page.locator('.activity-list > li')).toHaveCount(1)
     await expect(page).toHaveURL(/flag=location-issue/)
+
+    // Inspect ATT-02 (/attendance/new), ATT-03 (/attendance/:id) and ATT-04 (/attendance/:id/edit) accessibility across widths
+    await page.goto('/attendance/new')
+    await expect(page.locator('#attendance-heading')).toHaveText(c.createHeading)
+    await responsive(page, `attendance-create-${locale}`)
+
+    await page.goto('/attendance/attendance-1')
+    await expect(page.locator('#attendance-heading')).toHaveText(c.detailHeading)
+    await responsive(page, `attendance-detail-${locale}`)
+
+    await page.goto('/attendance/attendance-1/edit')
+    await expect(page.locator('#attendance-heading')).toHaveText(c.editHeading)
+    await responsive(page, `attendance-edit-${locale}`)
   })
 }
+
+test('ATT-02, ATT-03 and ATT-04 complete J05 submit, denied location, reject, resubmit, approve and verified correction', async ({ page }) => {
+  test.setTimeout(180000)
+  const ac = assignmentCopy.en
+  const c = attendanceCopy.en
+
+  // Branch Manager assigns Field Supervisor Demo 6 to assignment-1 first
+  await login(page, 'branch.manager@example.test')
+  await page.goto('/assignments/assignment-1/edit')
+  await choose(page, 'assignment-edit-supervisor', 'fictional-person-5')
+  await page.locator('#assignment-edit-reason').fill('Route submitted clinic attendance to Demo 6')
+  await page.getByRole('button', { name: ac.saveEditButton, exact: true }).click()
+  await expect(page.getByRole('heading', { name: ac.editedHeading, exact: true })).toBeVisible()
+
+  // Volunteer signs in and opens ATT-02 via /attendance CTA, using mocked denied geolocation permission
+  await page.addInitScript(() => {
+    const geo = {
+      getCurrentPosition: (_ok: unknown, fail: (err: { code: number; message: string }) => void) =>
+        fail({ code: 1, message: 'User denied Geolocation' }),
+    }
+    Object.defineProperty(navigator, 'geolocation', { configurable: true, get: () => geo })
+  })
+  await login(page, 'volunteer@example.test')
+  await page.goto('/attendance')
+  await page.getByRole('link', { name: c.createAction, exact: true }).click()
+  await expect(page).toHaveURL(/\/attendance\/new$/)
+
+  // Duplicate date hint when selecting already-submitted 2026-11-17, then open date 2026-11-18
+  await page.locator('#att-date').fill('2026-11-17')
+  await expect(page.locator('.field-error')).toContainText(c.duplicateDateHint)
+  await page.locator('#att-date').fill('2026-11-18')
+  await page.locator('#att-location-check').click()
+  await expect(page.getByText(c.locDENIED)).toBeVisible()
+
+  // Denied location requires check-in note; verify validation error then fix + upload evidence PDF
+  await page.locator('#att-checkin').fill('08:30')
+  await page.locator('#att-checkout').fill('12:30')
+  await page.getByRole('button', { name: c.submitButton, exact: true }).click()
+  await expect(page.locator('#attendance-submit-error')).toContainText(c.locationNoteError)
+
+  await page.locator('#att-location-note').fill('Browser location denied; physical sign-in sheet attached.')
+  await page.locator('#att-evidence-file').setInputFiles({
+    name: 'outreach-log-nov18.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from('%PDF-1.4\n%test\n'),
+  })
+  await expect(page.locator('#att-evidence-label')).toHaveValue('outreach-log-nov18.pdf')
+  await page.locator('#att-notes').fill('Home health visits across kebele 03.')
+  await page.getByRole('button', { name: c.submitButton, exact: true }).click()
+  await expect(page.getByRole('heading', { name: c.submittedHeading, exact: true })).toBeVisible()
+
+  await page.getByRole('link', { name: c.openRecord, exact: true }).click()
+  await expect(page).toHaveURL(/\/attendance\/synthetic-attendance-/)
+  const newUrl = page.url()
+
+  // Field Supervisor signs in, opens the new ATT-03 detail page and rejects with required reason
+  await login(page, 'field.supervisor@example.test')
+  await page.goto(newUrl)
+  await page.getByRole('button', { name: c.rejectAction, exact: true }).click()
+  await page.locator('textarea[id^="att-reason-"]').fill('Please specify exact household visit completion time.')
+  await page.getByRole('button', { name: c.submitReject, exact: true }).click()
+  await expect(page.locator('.project-heading')).toContainText(c.REJECTED)
+
+  // Volunteer returns, sees rejection banner on ATT-03, clicks Correct and resubmit -> ATT-04
+  await login(page, 'volunteer@example.test')
+  await page.goto(newUrl)
+  await expect(page.locator('.activity-cancel-warning')).toContainText('Please specify exact household visit completion time.')
+  await page.getByRole('link', { name: c.resubmitAction, exact: true }).click()
+  await expect(page).toHaveURL(/\/edit$/)
+
+  // Dirty guard prompt when attempting to leave mid-correction
+  await page.locator('#att-edit-checkout').fill('13:15')
+  page.once('dialog', d => d.dismiss())
+  await page.getByRole('link', { name: c.cancelAction, exact: true }).click()
+  await expect(page).toHaveURL(/\/edit$/)
+
+  await page.locator('#attendance-correction-reason').fill('Updated checkout time to 13:15 per household register.')
+  await page.getByRole('button', { name: c.resubmitButton, exact: true }).click()
+  await expect(page.getByRole('heading', { name: c.updatedHeading, exact: true })).toBeVisible()
+
+  // Field Supervisor approves the resubmitted record directly on ATT-03, then Volunteer checks ATT-04 verified confirm
+  await login(page, 'field.supervisor@example.test')
+  await page.goto(newUrl)
+  await page.getByRole('button', { name: c.approveAction, exact: true }).click()
+  await expect(page.locator('.project-heading')).toContainText(c.VERIFIED)
+
+  await login(page, 'volunteer@example.test')
+  await page.goto(`${newUrl}/edit`)
+  await expect(page.locator('.activity-cancel-warning')).toContainText(c.verifiedCorrectionTitle)
+  await page.locator('#att-edit-notes').fill('Added final visit count note.')
+  await page.locator('#attendance-correction-reason').fill('Added total visit count.')
+  await page.getByRole('button', { name: c.saveEditButton, exact: true }).click()
+  await expect(page.locator('#attendance-edit-error')).toContainText(c.verifiedConfirmError)
+  await page.locator('#attendance-edit-confirm').check()
+  await page.getByRole('button', { name: c.saveEditButton, exact: true }).click()
+  await expect(page.getByRole('heading', { name: c.updatedHeading, exact: true })).toBeVisible()
+
+  // Denied roles cannot submit on ATT-02 or edit on ATT-04; returnTo recovers /attendance/new
+  await login(page, 'hr@example.test')
+  await page.goto('/attendance/new')
+  await expect(page.getByRole('alert')).toContainText(en.mgrDeniedNote)
+
+  await page.goto('/sign-in')
+  await page.getByRole('button', { name: en.signOut, exact: true }).click()
+  await page.goto('/attendance/new')
+  await page.getByRole('button', { name: en.resetSignIn, exact: true }).click()
+  await expect(page).toHaveURL(/\/sign-in\?returnTo=%2Fattendance%2Fnew/)
+  await page.locator('#email').fill('volunteer@example.test')
+  await page.locator('#password').fill('Demo-only-2026!')
+  await page.getByRole('button', { name: en.signIn, exact: true }).click()
+  await expect(page).toHaveURL(/\/attendance\/new$/)
+})
 
 test('J05 Field Supervisor attendance rejection, stale version conflict and read-only enforcement', async ({ page }) => {
   test.setTimeout(180000)
@@ -185,8 +310,97 @@ test('ATT-01 live adapter retries PATCH /volunteer-attendance/{id}/verify and su
 
   await page.route('**/auth/refresh', r => r.fulfill({ json: { success: true, data: { access_token: 'token' } } }))
   await page.route('**/auth/me', r => r.fulfill({ json: { success: true, data: actor } }))
+  // Live ATT-02 submit + retry keeping identical idempotency key, then ATT-04 update conflict recovery
+  await page.route('**/volunteer-attendance/context', r => {
+    if (r.request().isNavigationRequest()) return r.continue()
+    return r.fulfill({
+      json: {
+        success: true,
+        data: {
+          ownerId: actor.id,
+          generatedAt: '2026-12-06T14:20:00Z',
+          assignments: [
+            {
+              id: 'live-assign-1',
+              activityId: 'live-act-1',
+              activityCode: 'LIVE-ACT-1',
+              activityTitle: 'Live Clinic Outreach',
+              projectId: null,
+              projectName: null,
+              areaId: 'live-area-a',
+              areaName: 'Live Area A',
+              branchId: 'live-branch-a',
+              branchName: 'Live Branch A',
+              facilityId: 'live-fac-1',
+              facilityName: 'Live Clinic Room',
+              volunteerId: actor.id,
+              volunteerName: 'Live Volunteer',
+              supervisorId: 'live-sup-1',
+              supervisorName: 'Live Supervisor',
+              startDate: '2026-12-05',
+              endDate: '2026-12-20',
+              existingDates: ['2026-12-06'],
+            },
+          ],
+        },
+      },
+    })
+  })
+  let postAttempts = 0
+  const postKeys: string[] = []
   await page.route('**/volunteer-attendance', r => {
     if (r.request().isNavigationRequest()) return r.continue()
+    if (r.request().method() === 'POST') {
+      const body = r.request().postDataJSON()
+      postKeys.push(r.request().headers()['idempotency-key']!)
+      postAttempts++
+      if (postAttempts === 1) return r.fulfill({ status: 503, json: { code: 'UNAVAILABLE' } })
+      const created: AttendanceRecord = {
+        ...attRecord,
+        id: 'live-att-2',
+        volunteerId: actor.id,
+        volunteerName: 'Live Volunteer',
+        date: body.date,
+        checkInTime: body.checkInTime,
+        checkOutTime: body.checkOutTime,
+        attendance: body.attendance,
+        verification: 'PENDING',
+        evidence: body.evidence,
+        evidenceLabel: body.evidenceLabel,
+        locationState: body.locationState,
+        locationNote: body.locationNote,
+        notes: body.notes,
+        reviewedById: null,
+        reviewedByName: null,
+        reviewedAt: null,
+        decisionReason: null,
+        canReview: true,
+        version: 1,
+        submittedAt: '2026-12-07T13:00:00Z',
+        updatedAt: '2026-12-07T13:00:00Z',
+        history: [
+          { id: 'h-att-live-1', actorId: actor.id, actor: actor.display_name, at: '2026-12-07T13:00:00Z', action: 'SUBMIT', verification: 'PENDING', reason: body.notes || null },
+        ],
+      }
+      attRecord = created
+      return r.fulfill({
+        json: {
+          success: true,
+          data: {
+            record: created,
+            snapshot: {
+              ownerId: actor.id,
+              complete: true,
+              generatedAt: '2026-12-07T13:00:00Z',
+              variant: 'supervisor',
+              branches: [{ id: 'live-branch-a', areaId: 'live-area-a', name: 'Live Branch A' }],
+              records: [created],
+            },
+            replayed: false,
+          },
+        },
+      })
+    }
     if (loadFail) return r.fulfill({ status: 503, json: { code: 'UNAVAILABLE' } })
     return r.fulfill({
       json: {
@@ -198,6 +412,53 @@ test('ATT-01 live adapter retries PATCH /volunteer-attendance/{id}/verify and su
           variant: 'supervisor',
           branches: [{ id: 'live-branch-a', areaId: 'live-area-a', name: 'Live Branch A' }],
           records: [attRecord],
+        },
+      },
+    })
+  })
+  await page.route('**/volunteer-attendance/live-att-2', r => {
+    if (r.request().isNavigationRequest()) return r.continue()
+    if (r.request().method() === 'PUT') {
+      const body = r.request().postDataJSON()
+      attRecord = {
+        ...attRecord,
+        notes: body.notes,
+        version: attRecord.version + 1,
+        updatedAt: '2026-12-07T14:00:00Z',
+        history: [
+          ...attRecord.history,
+          { id: 'h-att-live-2', actorId: actor.id, actor: actor.display_name, at: '2026-12-07T14:00:00Z', action: 'CORRECT', verification: 'PENDING', reason: body.correctionReason || null },
+        ],
+      }
+      return r.fulfill({
+        json: {
+          success: true,
+          data: {
+            record: attRecord,
+            snapshot: {
+              ownerId: actor.id,
+              complete: true,
+              generatedAt: '2026-12-07T14:00:00Z',
+              variant: 'supervisor',
+              branches: [{ id: 'live-branch-a', areaId: 'live-area-a', name: 'Live Branch A' }],
+              records: [attRecord],
+            },
+            replayed: false,
+          },
+        },
+      })
+    }
+    return r.fulfill({
+      json: {
+        success: true,
+        data: {
+          ownerId: actor.id,
+          generatedAt: '2026-12-07T13:05:00Z',
+          record: attRecord,
+          startDate: '2026-12-05',
+          endDate: '2026-12-20',
+          existingDates: ['2026-12-06'],
+          canEdit: true,
         },
       },
     })
@@ -262,5 +523,23 @@ test('ATT-01 live adapter retries PATCH /volunteer-attendance/{id}/verify and su
   expect(keys[0]).toBeTruthy()
   expect(keys[1]).toBe(keys[0])
   expect(keys[2]).toBe(keys[0])
+  // Verify live ATT-02 POST /volunteer-attendance retry keeping same idempotency key and ATT-04 PUT update
+  actor.role_grants.push({ role: 'SUPER_ADMIN', scope: { kind: 'global', id: '*' } })
+  await page.goto('http://127.0.0.1:5174/attendance/new')
+  await page.locator('#att-date').fill('2026-12-07')
+  await page.locator('#att-notes').fill('Live follow-up outreach.')
+  await page.getByRole('button', { name: c.submitButton, exact: true }).click()
+  await expect(page.locator('#attendance-submit-error')).toContainText(en.mgrUnavailable)
+  await page.getByRole('button', { name: c.submitButton, exact: true }).click()
+  await expect(page.getByRole('heading', { name: c.submittedHeading, exact: true })).toBeVisible()
+  expect(postKeys[0]).toBeTruthy()
+  expect(postKeys[1]).toBe(postKeys[0])
+
+  await page.getByRole('link', { name: c.openRecord, exact: true }).click()
+  await expect(page.locator('#attendance-heading')).toHaveText(c.detailHeading)
+  await page.getByRole('link', { name: c.editRecordAction, exact: true }).click()
+  await page.locator('#att-edit-notes').fill('Live follow-up outreach updated.')
+  await page.getByRole('button', { name: c.saveEditButton, exact: true }).click()
+  await expect(page.getByRole('heading', { name: c.updatedHeading, exact: true })).toBeVisible()
   expect(await page.evaluate(() => Object.keys(localStorage).some(k => k.startsWith('fgae.synthetic')))).toBe(false)
 })

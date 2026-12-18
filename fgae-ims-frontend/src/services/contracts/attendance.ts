@@ -84,6 +84,77 @@ export interface AttendanceSnapshot {
   records: AttendanceRecord[]
 }
 
+export interface AttendanceAssignmentOption {
+  id: string
+  activityId: string
+  activityCode: string
+  activityTitle: string
+  projectId: string | null
+  projectName: string | null
+  areaId: string
+  areaName: string
+  branchId: string
+  branchName: string
+  facilityId: string | null
+  facilityName: string | null
+  volunteerId: string
+  volunteerName: string
+  supervisorId: string | null
+  supervisorName: string | null
+  startDate: string
+  endDate: string
+  existingDates: string[]
+}
+
+export interface AttendanceSubmissionContext {
+  identity: Identity
+  ownerId: string
+  generatedAt: string
+  assignments: AttendanceAssignmentOption[]
+}
+
+export interface AttendanceDetail {
+  identity: Identity
+  ownerId: string
+  generatedAt: string
+  record: AttendanceRecord
+  startDate: string
+  endDate: string
+  existingDates: string[]
+  canEdit: boolean
+}
+
+export interface SubmitAttendanceInput {
+  assignmentId: string
+  date: string
+  attendance: AttendanceStatus
+  checkInTime: string | null
+  checkOutTime: string | null
+  evidence: boolean
+  evidenceLabel: string | null
+  locationState: AttendanceLocationState
+  locationNote: string | null
+  notes: string
+  idempotencyKey: string
+}
+
+export interface CorrectAttendanceInput {
+  id: string
+  version: number
+  date: string
+  attendance: AttendanceStatus
+  checkInTime: string | null
+  checkOutTime: string | null
+  evidence: boolean
+  evidenceLabel: string | null
+  locationState: AttendanceLocationState
+  locationNote: string | null
+  notes: string
+  correctionReason: string
+  verifiedCorrectionConfirmed: boolean
+  idempotencyKey: string
+}
+
 export interface VerifyAttendanceInput {
   id: string
   version: number
@@ -94,6 +165,16 @@ export interface VerifyAttendanceInput {
 
 export interface AttendanceService {
   load(signal?: AbortSignal): Promise<AttendanceSnapshot>
+  submissionContext(signal?: AbortSignal): Promise<AttendanceSubmissionContext>
+  detail(id: string, signal?: AbortSignal): Promise<AttendanceDetail>
+  submit(
+    input: SubmitAttendanceInput,
+    signal?: AbortSignal,
+  ): Promise<{ identity: Identity; record: AttendanceRecord; snapshot: AttendanceSnapshot; replayed: boolean }>
+  update(
+    input: CorrectAttendanceInput,
+    signal?: AbortSignal,
+  ): Promise<{ identity: Identity; record: AttendanceRecord; snapshot: AttendanceSnapshot; replayed: boolean }>
   verify(
     input: VerifyAttendanceInput,
     signal?: AbortSignal,
@@ -153,6 +234,21 @@ export function canVerifyAttendanceRecord(
   )
 }
 
+export function canSubmitAttendance(i: Identity): boolean {
+  if (canCreateArea(i)) return true
+  if (!ready(i)) return false
+  return i.grants.some(g => g.role === 'VOLUNTEER' && g.scope.kind === 'self' && g.scope.id === i.id)
+}
+
+export function canEditAttendanceRecord(
+  i: Identity,
+  r: Pick<AttendanceRecord, 'volunteerId' | 'assignmentState'>,
+): boolean {
+  if (!canSubmitAttendance(i) || r.assignmentState === 'TERMINATED') return false
+  if (canCreateArea(i)) return true
+  return r.volunteerId === i.id
+}
+
 export function attendanceVariant(i: Identity): AttendanceVariant {
   if (canCreateArea(i)) return 'global'
   if (i.grants.some(g => g.role === 'FIELD_SUPERVISOR' && g.scope.kind === 'supervision' && g.scope.id === i.id)) return 'supervisor'
@@ -186,6 +282,217 @@ export function attendanceVerifyBlocked(
     if (canCreateArea(identity) && record.assignmentSupervisorId !== identity.id) return 'overrideReasonRequired'
   }
   return null
+}
+
+export type SubmitBlockCode =
+  | 'forbidden'
+  | 'missingAssignment'
+  | 'dateBounds'
+  | 'duplicateDate'
+  | 'invalidTimes'
+  | 'absentReasonRequired'
+  | 'locationNoteRequired'
+  | 'evidenceLabelRequired'
+  | null
+
+export type CorrectBlockCode =
+  | SubmitBlockCode
+  | 'terminatedAssignment'
+  | 'noChange'
+  | 'correctionReasonRequired'
+  | 'verifiedConfirmRequired'
+  | null
+
+const locationNeedsReason = (state: AttendanceLocationState) =>
+  state === 'DENIED' || state === 'TIMEOUT' || state === 'UNAVAILABLE' || state === 'LOW_ACCURACY'
+
+const trimmedOrNull = (value: string | null) => {
+  const s = (value ?? '').trim()
+  return s ? s : null
+}
+
+export function attendanceSubmitBlocked(
+  input: Omit<SubmitAttendanceInput, 'idempotencyKey'>,
+  assignment: Pick<AttendanceAssignmentOption, 'volunteerId' | 'startDate' | 'endDate' | 'existingDates'> | undefined,
+  identity: Identity,
+): SubmitBlockCode {
+  if (!canSubmitAttendance(identity)) return 'forbidden'
+  if (!assignment) return 'missingAssignment'
+  if (!canCreateArea(identity) && assignment.volunteerId !== identity.id) return 'forbidden'
+  if (!validProjectDate(input.date) || input.date < assignment.startDate || input.date > assignment.endDate) return 'dateBounds'
+  if (assignment.existingDates.includes(input.date)) return 'duplicateDate'
+
+  const checkIn = trimmedOrNull(input.checkInTime)
+  const checkOut = trimmedOrNull(input.checkOutTime)
+  if (input.attendance === 'PRESENT' || input.attendance === 'LATE') {
+    if (!hhmm(checkIn) || !hhmm(checkOut) || !checkIn || !checkOut || checkIn >= checkOut) return 'invalidTimes'
+  } else {
+    if ((checkIn && !checkOut) || (!checkIn && checkOut)) return 'invalidTimes'
+    if (checkIn && checkOut && (!hhmm(checkIn) || !hhmm(checkOut) || checkIn >= checkOut)) return 'invalidTimes'
+    if (input.notes.trim().length < 5) return 'absentReasonRequired'
+  }
+
+  if (locationNeedsReason(input.locationState) && (input.locationNote ?? '').trim().length < 5) return 'locationNoteRequired'
+  if (input.evidence && !(input.evidenceLabel ?? '').trim()) return 'evidenceLabelRequired'
+  return null
+}
+
+export function attendanceCorrectBlocked(
+  input: Omit<CorrectAttendanceInput, 'idempotencyKey'>,
+  old: AttendanceRecord,
+  context: { startDate: string; endDate: string; existingDates: string[]; identity: Identity },
+): CorrectBlockCode {
+  if (!canEditAttendanceRecord(context.identity, old)) return 'forbidden'
+  if (old.assignmentState === 'TERMINATED') return 'terminatedAssignment'
+  if (!validProjectDate(input.date) || input.date < context.startDate || input.date > context.endDate) return 'dateBounds'
+  if (context.existingDates.includes(input.date)) return 'duplicateDate'
+
+  const checkIn = trimmedOrNull(input.checkInTime)
+  const checkOut = trimmedOrNull(input.checkOutTime)
+  if (input.attendance === 'PRESENT' || input.attendance === 'LATE') {
+    if (!hhmm(checkIn) || !hhmm(checkOut) || !checkIn || !checkOut || checkIn >= checkOut) return 'invalidTimes'
+  } else {
+    if ((checkIn && !checkOut) || (!checkIn && checkOut)) return 'invalidTimes'
+    if (checkIn && checkOut && (!hhmm(checkIn) || !hhmm(checkOut) || checkIn >= checkOut)) return 'invalidTimes'
+    if (input.notes.trim().length < 5) return 'absentReasonRequired'
+  }
+
+  if (locationNeedsReason(input.locationState) && (input.locationNote ?? '').trim().length < 5) return 'locationNoteRequired'
+  if (input.evidence && !(input.evidenceLabel ?? '').trim()) return 'evidenceLabelRequired'
+
+  const sameData =
+    input.date === old.date &&
+    input.attendance === old.attendance &&
+    checkIn === old.checkInTime &&
+    checkOut === old.checkOutTime &&
+    input.evidence === old.evidence &&
+    (input.evidence ? trimmedOrNull(input.evidenceLabel) : null) === old.evidenceLabel &&
+    input.locationState === old.locationState &&
+    trimmedOrNull(input.locationNote) === trimmedOrNull(old.locationNote) &&
+    input.notes.trim() === old.notes.trim()
+
+  if (old.verification !== 'PENDING' && input.correctionReason.trim().length < 5) return 'correctionReasonRequired'
+  if (old.verification === 'VERIFIED' && !input.verifiedCorrectionConfirmed) return 'verifiedConfirmRequired'
+  if (sameData && old.verification !== 'REJECTED') return 'noChange'
+  return null
+}
+
+export function normalizeSubmitAttendance(input: SubmitAttendanceInput): SubmitAttendanceInput {
+  const evidence = Boolean(input.evidence)
+  return {
+    assignmentId: input.assignmentId.trim(),
+    date: input.date.trim(),
+    attendance: input.attendance,
+    checkInTime: trimmedOrNull(input.checkInTime),
+    checkOutTime: trimmedOrNull(input.checkOutTime),
+    evidence,
+    evidenceLabel: evidence ? trimmedOrNull(input.evidenceLabel) : null,
+    locationState: input.locationState,
+    locationNote: trimmedOrNull(input.locationNote),
+    notes: input.notes.trim(),
+    idempotencyKey: input.idempotencyKey,
+  }
+}
+
+export function normalizeCorrectAttendance(input: CorrectAttendanceInput): CorrectAttendanceInput {
+  const evidence = Boolean(input.evidence)
+  return {
+    id: input.id.trim(),
+    version: input.version,
+    date: input.date.trim(),
+    attendance: input.attendance,
+    checkInTime: trimmedOrNull(input.checkInTime),
+    checkOutTime: trimmedOrNull(input.checkOutTime),
+    evidence,
+    evidenceLabel: evidence ? trimmedOrNull(input.evidenceLabel) : null,
+    locationState: input.locationState,
+    locationNote: trimmedOrNull(input.locationNote),
+    notes: input.notes.trim(),
+    correctionReason: input.correctionReason.trim(),
+    verifiedCorrectionConfirmed: Boolean(input.verifiedCorrectionConfirmed),
+    idempotencyKey: input.idempotencyKey,
+  }
+}
+
+export function validateSubmitAttendance(
+  input: SubmitAttendanceInput,
+  context?: { assignment: AttendanceAssignmentOption | undefined; identity: Identity },
+): SubmitAttendanceInput {
+  if (hasPiiKey(input)) throw new AreaError('VALIDATION')
+  const n = normalizeSubmitAttendance(input)
+  if (
+    !n.assignmentId ||
+    !validProjectDate(n.date) ||
+    !attendanceStatuses.includes(n.attendance) ||
+    !attendanceLocationStates.includes(n.locationState) ||
+    !hhmm(n.checkInTime) || !hhmm(n.checkOutTime) ||
+    (n.evidenceLabel && n.evidenceLabel.length > 120) ||
+    (n.locationNote && n.locationNote.length > 500) ||
+    n.notes.length > 500 ||
+    !n.idempotencyKey || n.idempotencyKey.length > 100
+  ) throw new AreaError('VALIDATION')
+
+  if (n.attendance === 'PRESENT' || n.attendance === 'LATE') {
+    if (!n.checkInTime || !n.checkOutTime || n.checkInTime >= n.checkOutTime) throw new AreaError('VALIDATION')
+  } else {
+    if ((n.checkInTime && !n.checkOutTime) || (!n.checkInTime && n.checkOutTime)) throw new AreaError('VALIDATION')
+    if (n.checkInTime && n.checkOutTime && n.checkInTime >= n.checkOutTime) throw new AreaError('VALIDATION')
+    if (n.notes.length < 5) throw new AreaError('VALIDATION')
+  }
+  if (locationNeedsReason(n.locationState) && (n.locationNote ?? '').length < 5) throw new AreaError('VALIDATION')
+  if (n.evidence && !n.evidenceLabel) throw new AreaError('VALIDATION')
+
+  if (context) {
+    const blocked = attendanceSubmitBlocked(n, context.assignment, context.identity)
+    if (blocked === 'forbidden') throw new AreaError('FORBIDDEN')
+    if (blocked === 'duplicateDate') throw new AreaError('CONFLICT')
+    if (blocked) throw new AreaError('VALIDATION')
+  }
+  return n
+}
+
+export function validateCorrectAttendance(
+  input: CorrectAttendanceInput,
+  context?: { old: AttendanceRecord; startDate: string; endDate: string; existingDates: string[]; identity: Identity },
+): CorrectAttendanceInput {
+  if (hasPiiKey(input)) throw new AreaError('VALIDATION')
+  const n = normalizeCorrectAttendance(input)
+  if (
+    !n.id ||
+    !Number.isSafeInteger(n.version) || n.version < 1 ||
+    !validProjectDate(n.date) ||
+    !attendanceStatuses.includes(n.attendance) ||
+    !attendanceLocationStates.includes(n.locationState) ||
+    !hhmm(n.checkInTime) || !hhmm(n.checkOutTime) ||
+    (n.evidenceLabel && n.evidenceLabel.length > 120) ||
+    (n.locationNote && n.locationNote.length > 500) ||
+    n.notes.length > 500 ||
+    n.correctionReason.length > 500 ||
+    !n.idempotencyKey || n.idempotencyKey.length > 100
+  ) throw new AreaError('VALIDATION')
+
+  if (n.attendance === 'PRESENT' || n.attendance === 'LATE') {
+    if (!n.checkInTime || !n.checkOutTime || n.checkInTime >= n.checkOutTime) throw new AreaError('VALIDATION')
+  } else {
+    if ((n.checkInTime && !n.checkOutTime) || (!n.checkInTime && n.checkOutTime)) throw new AreaError('VALIDATION')
+    if (n.checkInTime && n.checkOutTime && n.checkInTime >= n.checkOutTime) throw new AreaError('VALIDATION')
+    if (n.notes.length < 5) throw new AreaError('VALIDATION')
+  }
+  if (locationNeedsReason(n.locationState) && (n.locationNote ?? '').length < 5) throw new AreaError('VALIDATION')
+  if (n.evidence && !n.evidenceLabel) throw new AreaError('VALIDATION')
+
+  if (context) {
+    const blocked = attendanceCorrectBlocked(n, context.old, {
+      startDate: context.startDate,
+      endDate: context.endDate,
+      existingDates: context.existingDates,
+      identity: context.identity,
+    })
+    if (blocked === 'forbidden') throw new AreaError('FORBIDDEN')
+    if (blocked === 'duplicateDate' || blocked === 'terminatedAssignment') throw new AreaError('CONFLICT')
+    if (blocked) throw new AreaError('VALIDATION')
+  }
+  return n
 }
 
 export function normalizeVerifyAttendance(input: VerifyAttendanceInput): VerifyAttendanceInput {
@@ -309,6 +616,76 @@ export function mapAttendanceVerified(value: unknown, identity: Identity, input:
     !canVerifyAttendanceRecord(identity, r) ||
     !last || last.actorId !== identity.id || last.verification !== n.decision ||
     last.action !== (n.decision === 'VERIFIED' ? 'VERIFY' : 'REJECT') ||
+    !snapshot.records.some(row => row.id === r.id)
+  ) return fail()
+  return { identity, record: r, snapshot, replayed: d.replayed }
+}
+
+export function mapAttendanceSubmissionContext(value: unknown, identity: Identity): AttendanceSubmissionContext {
+  const d = value as AttendanceSubmissionContext
+  if (!d || d.ownerId !== identity.id || !instant(d.generatedAt) || !canSubmitAttendance(identity) || !Array.isArray(d.assignments)) return fail()
+  const seen = new Set<string>()
+  for (const a of d.assignments) {
+    if (
+      !a || hasPiiKey(a) || !text(a.id) || seen.has(a.id) || !text(a.activityId) ||
+      !/^[A-Z0-9][A-Z0-9-]{1,19}$/.test(a.activityCode) || !text(a.activityTitle) ||
+      !(a.projectId === null && a.projectName === null || (text(a.projectId) && text(a.projectName))) ||
+      !text(a.areaId) || !text(a.areaName) || !text(a.branchId) || !text(a.branchName) ||
+      !(a.facilityId === null && a.facilityName === null || (text(a.facilityId) && text(a.facilityName))) ||
+      !text(a.volunteerId) || !text(a.volunteerName) ||
+      !(a.supervisorId === null && a.supervisorName === null || (text(a.supervisorId) && text(a.supervisorName))) ||
+      !validProjectDate(a.startDate) || !validProjectDate(a.endDate) || a.startDate > a.endDate ||
+      !Array.isArray(a.existingDates) || a.existingDates.some(day => !validProjectDate(day)) ||
+      (!canCreateArea(identity) && a.volunteerId !== identity.id)
+    ) return fail()
+    seen.add(a.id)
+  }
+  return { ...d, identity }
+}
+
+export function mapAttendanceDetail(value: unknown, identity: Identity, id: string): AttendanceDetail {
+  const d = value as AttendanceDetail
+  if (
+    !d || d.ownerId !== identity.id || !instant(d.generatedAt) ||
+    !d.record || d.record.id !== id || !validateRecord(d.record, identity) ||
+    !validProjectDate(d.startDate) || !validProjectDate(d.endDate) || d.startDate > d.endDate ||
+    !Array.isArray(d.existingDates) || d.existingDates.some(day => !validProjectDate(day)) ||
+    d.canEdit !== canEditAttendanceRecord(identity, d.record)
+  ) return fail()
+  return { ...d, identity }
+}
+
+export function mapAttendanceSubmitted(value: unknown, identity: Identity, input: SubmitAttendanceInput) {
+  const d = value as { record: AttendanceRecord; snapshot: AttendanceSnapshot; replayed: boolean }
+  const n = validateSubmitAttendance(input)
+  if (!d || typeof d.replayed !== 'boolean') return fail()
+  const snapshot = mapAttendance(d.snapshot, identity)
+  const r = d.record
+  const last = r?.history.at(-1)
+  if (
+    !r || !validateRecord(r, identity) ||
+    r.assignmentId !== n.assignmentId || r.date !== n.date ||
+    r.attendance !== n.attendance || r.verification !== 'PENDING' ||
+    r.version !== 1 || r.reviewedById !== null ||
+    !last || last.action !== 'SUBMIT' || last.verification !== 'PENDING' ||
+    !snapshot.records.some(row => row.id === r.id)
+  ) return fail()
+  return { identity, record: r, snapshot, replayed: d.replayed }
+}
+
+export function mapAttendanceCorrected(value: unknown, identity: Identity, input: CorrectAttendanceInput) {
+  const d = value as { record: AttendanceRecord; snapshot: AttendanceSnapshot; replayed: boolean }
+  const n = validateCorrectAttendance(input)
+  if (!d || typeof d.replayed !== 'boolean') return fail()
+  const snapshot = mapAttendance(d.snapshot, identity)
+  const r = d.record
+  const last = r?.history.at(-1)
+  if (
+    !r || !validateRecord(r, identity) ||
+    r.id !== n.id || r.date !== n.date ||
+    r.attendance !== n.attendance || r.verification !== 'PENDING' ||
+    r.version !== n.version + 1 || r.reviewedById !== null ||
+    !last || (last.action !== 'RESUBMIT' && last.action !== 'CORRECT') || last.verification !== 'PENDING' ||
     !snapshot.records.some(row => row.id === r.id)
   ) return fail()
   return { identity, record: r, snapshot, replayed: d.replayed }

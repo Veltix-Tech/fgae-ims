@@ -1,9 +1,9 @@
 import { Accordion } from '../../components/Accordion'
 import { useLocale } from '../../i18n/locale'
 import { canReadActivities } from '../../services/contracts/activities'
-import { canReadAreas } from '../../services/contracts/areas'
+import { canCreateArea, canReadAreas } from '../../services/contracts/areas'
 import { canManageAssignment, type AssignmentDetail } from '../../services/contracts/assignments'
-import { canReadAttendance } from '../../services/contracts/attendance'
+import { canReadAttendance, canSubmitAttendance } from '../../services/contracts/attendance'
 import { canReadProjectRecord } from '../../services/contracts/projects'
 import { canReadVolunteerBranch } from '../../services/contracts/volunteers'
 import { projectDate } from '../projects/Projects'
@@ -17,6 +17,7 @@ export function AssignmentDetails({ detail }: { detail: AssignmentDetail }) {
   const imp = detail.impact
   const canEdit = canManageAssignment(detail.identity, r.branchId) && r.state === 'ACTIVE'
   const canAtt = canReadAttendance(detail.identity)
+  const canSubmitOwn = canSubmitAttendance(detail.identity) && r.state === 'ACTIVE' && (canCreateArea(detail.identity) || r.volunteerId === detail.identity.id)
   const canVolunteer = canReadVolunteerBranch(detail.identity, { id: r.branchId, areaId: r.areaId, name: r.branchName, state: 'ACTIVE' })
   const number = (n: number) => new Intl.NumberFormat(locale).format(n)
 
@@ -38,14 +39,22 @@ export function AssignmentDetails({ detail }: { detail: AssignmentDetail }) {
           </div>
           <p className="field-hint">{r.activityCode} · {r.branchName}</p>
         </div>
-        {(canEdit || canAtt) && (
+        {(canEdit || canAtt || canSubmitOwn) && (
           <div className="activity-detail-actions">
             {canAtt && (
               <a
-                className={canEdit ? 'secondary action-link' : 'primary action-link directory-create'}
+                className={canEdit || canSubmitOwn ? 'secondary action-link' : 'primary action-link directory-create'}
                 href={`/attendance?assignment=${encodeURIComponent(r.id)}`}
               >
                 {c.viewAttendanceLink}
+              </a>
+            )}
+            {canSubmitOwn && (
+              <a
+                className={canEdit ? 'secondary action-link' : 'primary action-link directory-create'}
+                href={`/attendance/new?assignment=${encodeURIComponent(r.id)}`}
+              >
+                {c.submitAttendanceLink}
               </a>
             )}
             {canEdit && (
@@ -126,7 +135,15 @@ export function AssignmentDetails({ detail }: { detail: AssignmentDetail }) {
               <li key={item.id}>
                 <div className="assignment-att-head">
                   <div>
-                    <strong><time dateTime={item.date}>{projectDate(item.date, locale)}</time></strong>
+                    <strong>
+                      <a
+                        className="text-link"
+                        href={`/attendance/${encodeURIComponent(item.id)}`}
+                        aria-label={`${c.viewAttendanceLink}: ${r.volunteerName} (${projectDate(item.date, locale)})`}
+                      >
+                        <time dateTime={item.date}>{projectDate(item.date, locale)}</time>
+                      </a>
+                    </strong>
                     <span className="field-hint">
                       {' · '}
                       {item.checkInTime && item.checkOutTime ? `${item.checkInTime} – ${item.checkOutTime}` : c.noTimes}

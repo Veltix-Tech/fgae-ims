@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useState } from 'react'
 import { attendanceService } from '@attendance-adapter'
 import {
   ArrowClockwiseIcon,
@@ -14,44 +14,73 @@ import { Button } from '../../components/Button'
 import { DirectoryToolbar } from '../../components/DirectoryToolbar'
 import { SessionNotice } from '../../components/SessionNotice'
 import { useLocale } from '../../i18n/locale'
-import { organizationError, useOrganizationSession } from '../organization/useOrganizationSession'
+import { useOrganizationSession } from '../organization/useOrganizationSession'
 import { projectDate } from '../projects/Projects'
 import { canReadActivities } from '../../services/contracts/activities'
-import { canCreateArea } from '../../services/contracts/areas'
 import { canReadAssignments } from '../../services/contracts/assignments'
 import {
   attendanceStatuses,
-  attendanceVerifyBlocked,
+  canEditAttendanceRecord,
   canReadAttendance,
+  canSubmitAttendance,
   verificationStatuses,
-  verifyReasonRequired,
+  type AttendanceDetail,
   type AttendanceRecord,
   type AttendanceSnapshot,
+  type AttendanceSubmissionContext,
 } from '../../services/contracts/attendance'
-import type { TranslationKey } from '../../i18n/locales/en/auth'
+import { AttendanceCreate } from './AttendanceCreate'
+import { AttendanceDetails } from './AttendanceDetails'
+import { AttendanceEdit } from './AttendanceEdit'
+import { AttendanceHistoryList, AttendanceInlineReviewForm, useAttendanceReview } from './AttendanceShared'
 import { attendanceCopy } from './copy'
+import { useEffect, useRef } from 'react'
 
-const auditLabel = {
-  SUBMIT: 'auditSUBMIT',
-  VERIFY: 'auditVERIFY',
-  REJECT: 'auditREJECT',
-  RESUBMIT: 'auditRESUBMIT',
-  CORRECT: 'auditCORRECT',
-} as const
-
-export function Attendance() {
+export function Attendance({ id, mode = 'list' }: { id?: string; mode?: 'list' | 'create' | 'detail' | 'edit' }) {
   const { locale, t } = useLocale()
   const c = attendanceCopy[locale]
-  const loader = useCallback((signal: AbortSignal) => attendanceService.load(signal), [])
-  const { data, busy, error, load } = useOrganizationSession<AttendanceSnapshot>(loader, canReadAttendance)
-  const [override, setOverride] = useState<AttendanceSnapshot | null>(null)
-  const snapshot = data && override && override.ownerId === data.ownerId && override.generatedAt >= data.generatedAt ? override : data
+  const create = mode === 'create'
+  const editing = mode === 'edit' && !!id
+  const viewingDetail = mode === 'detail' && !!id
+
+  const loader = useCallback((signal: AbortSignal) => {
+    if (create) return attendanceService.submissionContext(signal)
+    if (id && (editing || viewingDetail)) return attendanceService.detail(id, signal)
+    return attendanceService.load(signal)
+  }, [create, editing, id, viewingDetail])
+
+  const gate = create ? canSubmitAttendance : canReadAttendance
+  const { data, busy, error, load } = useOrganizationSession<AttendanceSnapshot | AttendanceSubmissionContext | AttendanceDetail>(loader, gate)
+  const [overrideSnapshot, setOverrideSnapshot] = useState<AttendanceSnapshot | null>(null)
+  const [overrideDetail, setOverrideDetail] = useState<AttendanceDetail | null>(null)
+
+  const snapshot = data && 'records' in data
+    ? (overrideSnapshot && overrideSnapshot.ownerId === data.ownerId && overrideSnapshot.generatedAt >= data.generatedAt ? overrideSnapshot : data)
+    : null
+  const detail = data && 'record' in data
+    ? (overrideDetail && overrideDetail.record.id === data.record.id && overrideDetail.record.version >= data.record.version ? overrideDetail : data)
+    : null
+
   const reload = useCallback(async () => {
-    setOverride(null)
+    setOverrideSnapshot(null)
+    setOverrideDetail(null)
     await load()
   }, [load])
 
+  const backHref = editing && id ? `/attendance/${encodeURIComponent(id)}` : '/attendance'
+  const backText = editing && id ? c.backRecord : c.backAttendance
+  const headingText = create
+    ? c.createHeading
+    : editing
+      ? (detail?.record.verification === 'REJECTED' ? c.resubmitHeading : c.editHeading)
+      : viewingDetail
+        ? c.detailHeading
+        : c.title
+
   const subtitle = (() => {
+    if (create) return c.createIntro
+    if (editing) return c.editIntro
+    if (viewingDetail) return c.detailIntro
     if (!snapshot) return c.introSupervisor
     switch (snapshot.variant) {
       case 'global': return c.introGlobal
@@ -66,10 +95,11 @@ export function Attendance() {
 
   return (
     <section className="workspace-page areas-page review-page projects-page activities-page assignments-page attendance-page motion-enter" aria-labelledby="attendance-heading">
+      {mode !== 'list' && <a className="text-link" href={backHref}>{backText}</a>}
       <div className="application-heading">
         <div>
           <p className="eyebrow">{c.title}</p>
-          <h1 id="attendance-heading">{c.title}</h1>
+          <h1 id="attendance-heading">{headingText}</h1>
           <p className="form-subtitle">{subtitle}</p>
         </div>
       </div>
@@ -80,7 +110,12 @@ export function Attendance() {
           <Button className="secondary" onClick={() => void reload()}>{t('appRetry')}</Button>
         </div>
       )}
-      {!error && snapshot && <Directory data={snapshot} setData={setOverride} reload={reload} />}
+      {!error && data && (
+        create ? <AttendanceCreate context={data as AttendanceSubmissionContext} reload={reload} />
+          : editing && detail ? <AttendanceEdit key={`${detail.record.id}:${detail.record.version}`} detail={detail} reload={reload} />
+            : viewingDetail && detail ? <AttendanceDetails detail={detail} onUpdated={setOverrideDetail} reload={reload} />
+              : snapshot ? <Directory data={snapshot} setData={setOverrideSnapshot} reload={reload} /> : null
+      )}
     </section>
   )
 }
@@ -99,101 +134,16 @@ function AttendanceRow({
   const { locale, t } = useLocale()
   const c = attendanceCopy[locale]
   const [detailsOpen, setDetailsOpen] = useState(false)
-  const [actionMode, setActionMode] = useState<'VERIFIED' | 'REJECTED' | null>(null)
-  const [reason, setReason] = useState('')
-  const [saving, setSaving] = useState(false)
-  const [notice, setNotice] = useState<string | null>(null)
-  const [err, setErr] = useState<{ key: TranslationKey | 'reason' | 'overrideReason' | 'stale' | 'notPending'; staleConflict: boolean } | null>(null)
-
-  const flight = useRef(false)
-  const operation = useRef<{ payload: string; key: string } | null>(null)
-  const reasonRef = useRef<HTMLTextAreaElement>(null)
-  const errRef = useRef<HTMLDivElement>(null)
   const number = (n: number) => new Intl.NumberFormat(locale).format(n)
   const detailsPanelId = `attendance-detail-${r.id}-panel`
+  const canEdit = canEditAttendanceRecord(identity, r)
 
-  const needsOverrideReason = canCreateArea(identity) && r.assignmentSupervisorId !== identity.id
-
-  async function executeDecision(decision: 'VERIFIED' | 'REJECTED', inputReason: string) {
-    if (flight.current) return
-
-    const blocked = attendanceVerifyBlocked({ decision, reason: inputReason }, r, identity)
-    if (blocked === 'forbidden') {
-      setErr({ key: 'mgrDeniedNote', staleConflict: false })
-      requestAnimationFrame(() => errRef.current?.focus({ preventScroll: true }))
-      return
-    }
-    if (blocked === 'notPending') {
-      setActionMode(decision)
-      setErr({ key: 'notPending', staleConflict: true })
-      requestAnimationFrame(() => errRef.current?.focus({ preventScroll: true }))
-      return
-    }
-    if (blocked === 'reasonRequired' || blocked === 'overrideReasonRequired') {
-      setActionMode(decision)
-      setErr({ key: blocked === 'overrideReasonRequired' ? 'overrideReason' : 'reason', staleConflict: false })
-      requestAnimationFrame(() => reasonRef.current?.focus({ preventScroll: true }))
-      return
-    }
-
-    const body = { id: r.id, version: r.version, decision, reason: inputReason.trim() }
-    const payload = JSON.stringify(body)
-    if (operation.current?.payload !== payload) operation.current = { payload, key: crypto.randomUUID() }
-
-    flight.current = true
-    setSaving(true)
-    setErr(null)
-    setNotice(null)
-    try {
-      const result = await attendanceService.verify({ ...body, idempotencyKey: operation.current.key })
-      onUpdated(result.snapshot)
-      setActionMode(null)
-      setReason('')
-      setNotice(c.decisionSaved)
-    } catch (failure) {
-      const code = failure instanceof Error && 'code' in failure ? String(failure.code) : ''
-      if (code === 'CONFLICT') {
-        setErr({ key: 'stale', staleConflict: true })
-      } else {
-        setErr({ key: organizationError(failure), staleConflict: false })
-      }
-      requestAnimationFrame(() => errRef.current?.focus({ preventScroll: true }))
-    } finally {
-      flight.current = false
-      setSaving(false)
-    }
-  }
-
-  function handleDirectApprove() {
-    if (verifyReasonRequired('VERIFIED', r, identity)) {
-      setActionMode('VERIFIED')
-      setErr(null)
-      setNotice(null)
-      requestAnimationFrame(() => reasonRef.current?.focus({ preventScroll: true }))
-      return
-    }
-    void executeDecision('VERIFIED', reason)
-  }
-
-  function handleOpenReject() {
-    setActionMode('REJECTED')
-    setErr(null)
-    setNotice(null)
-    requestAnimationFrame(() => reasonRef.current?.focus({ preventScroll: true }))
-  }
-
-  function submitInlineForm(e: FormEvent) {
-    e.preventDefault()
-    if (!actionMode) return
-    void executeDecision(actionMode, reason)
-  }
-
-  const errorMessage = err
-    ? err.key === 'reason' ? c.reasonRequiredError
-      : err.key === 'overrideReason' ? c.overrideReasonError
-        : err.key === 'stale' || err.key === 'notPending' ? c.staleConflictError
-          : t(err.key)
-    : null
+  const review = useAttendanceReview({
+    record: r,
+    identity,
+    onVerified: ({ snapshot }) => onUpdated(snapshot),
+  })
+  const errorMessage = review.reviewErrorMessage(locale, t)
 
   return (
     <li>
@@ -227,7 +177,13 @@ function AttendanceRow({
         </div>
         <p className="activity-dates-cell">
           <span className="area-mobile-label">{c.dateCol}: </span>
-          {projectDate(r.date, locale)}
+          <a
+            className="text-link"
+            href={`/attendance/${encodeURIComponent(r.id)}`}
+            aria-label={`${c.openRecord}: ${r.volunteerName} · ${r.activityTitle} (${projectDate(r.date, locale)})`}
+          >
+            {projectDate(r.date, locale)}
+          </a>
           <span className="field-hint attendance-hours-line">
             {r.checkInTime && r.checkOutTime ? `${r.checkInTime} – ${r.checkOutTime}` : c.noTimes}
           </span>
@@ -249,18 +205,18 @@ function AttendanceRow({
             <>
               <Button
                 className="primary attendance-row-btn"
-                disabled={saving}
+                disabled={review.saving}
                 aria-label={`${c.approveAction}: ${r.volunteerName} · ${projectDate(r.date, locale)}`}
-                onClick={handleDirectApprove}
+                onClick={() => review.handleDirectApprove(c.decisionSaved)}
               >
-                {saving && !actionMode ? c.savingDecision : c.approveAction}
+                {review.saving && !review.actionMode ? c.savingDecision : c.approveAction}
               </Button>
               <Button
                 className="secondary attendance-row-btn"
-                disabled={saving}
+                disabled={review.saving}
                 aria-label={`${c.rejectAction}: ${r.volunteerName} · ${projectDate(r.date, locale)}`}
-                aria-expanded={actionMode === 'REJECTED'}
-                onClick={handleOpenReject}
+                aria-expanded={review.actionMode === 'REJECTED'}
+                onClick={review.handleOpenReject}
               >
                 {c.rejectAction}
               </Button>
@@ -279,78 +235,45 @@ function AttendanceRow({
         </div>
       </div>
 
-      {notice && !actionMode && (
-        <div className="feedback attendance-inline-feedback" role="status"><p>{notice}</p></div>
+      {review.notice && !review.actionMode && (
+        <div className="feedback attendance-inline-feedback" role="status"><p>{review.notice}</p></div>
       )}
 
-      {!actionMode && errorMessage && (
-        <div id={`att-err-${r.id}`} ref={errRef} className="feedback error attendance-inline-feedback" role="alert" tabIndex={-1}>
+      {!review.actionMode && errorMessage && (
+        <div id={`att-err-${r.id}`} className="feedback error attendance-inline-feedback" role="alert" tabIndex={-1}>
           <p>{errorMessage}</p>
-          {err?.staleConflict && (
-            <Button className="secondary" disabled={saving} onClick={() => void reload()}>
+          {review.err?.staleConflict && (
+            <Button className="secondary" disabled={review.saving} onClick={() => void reload()}>
               {c.refresh}
             </Button>
           )}
         </div>
       )}
 
-      {actionMode && r.canReview && (
-        <form className="attendance-quick-review" onSubmit={submitInlineForm} noValidate aria-busy={saving}>
-          <div className="attendance-quick-head">
-            <h3>{actionMode === 'REJECTED' ? c.rejectHeading : c.approveHeading} — {r.volunteerName}</h3>
-            {actionMode === 'VERIFIED' && needsOverrideReason && (
-              <p id={`att-override-${r.id}`} className="field-hint">{c.overrideWarning}</p>
-            )}
-          </div>
-
-          {errorMessage && (
-            <div id={`att-err-${r.id}`} ref={errRef} className="feedback error" role="alert" tabIndex={-1}>
-              <p>{errorMessage}</p>
-              {err?.staleConflict && (
-                <Button className="secondary" disabled={saving} onClick={() => void reload()}>
-                  {c.refresh}
-                </Button>
-              )}
-            </div>
-          )}
-
-          <div className="field">
-            <label htmlFor={`att-reason-${r.id}`}>{c.reviewReasonLabel}</label>
-            <p id={`att-reason-hint-${r.id}`} className="field-hint">
-              {verifyReasonRequired(actionMode, r, identity) ? c.reviewReasonRequiredHint : c.reviewReasonOptionalHint}
-            </p>
-            <textarea
-              id={`att-reason-${r.id}`}
-              ref={reasonRef}
-              rows={2}
-              maxLength={500}
-              required={verifyReasonRequired(actionMode, r, identity)}
-              aria-invalid={err?.key === 'reason' || err?.key === 'overrideReason' ? true : undefined}
-              aria-describedby={needsOverrideReason && actionMode === 'VERIFIED' ? `att-override-${r.id} att-reason-hint-${r.id}` : `att-reason-hint-${r.id}`}
-              disabled={saving}
-              value={reason}
-              onChange={e => { setReason(e.target.value); setErr(null) }}
-            />
-          </div>
-
-          <div className="review-actions">
-            <Button
-              className="secondary"
-              disabled={saving}
-              onClick={() => { setActionMode(null); setErr(null); setReason('') }}
-            >
-              {c.cancelAction}
-            </Button>
-            <Button type="submit" className="primary" disabled={saving}>
-              {saving ? <><span className="spinner" aria-hidden="true" />{c.savingDecision}</> : actionMode === 'REJECTED' ? c.submitReject : c.submitApprove}
-            </Button>
-          </div>
-        </form>
-      )}
+      <AttendanceInlineReviewForm record={r} identity={identity} review={review} reload={reload} />
 
       <div id={detailsPanelId} className="accordion-panel" data-open={detailsOpen} aria-hidden={!detailsOpen} inert={!detailsOpen}>
         <div className="accordion-content">
           <div className="activity-detail-drawer" role="region" aria-label={c.detailsRegion}>
+            <div className="activity-detail-actions">
+              <a
+                className="secondary action-link"
+                href={`/attendance/${encodeURIComponent(r.id)}`}
+                aria-label={`${c.detailHeading}: ${r.volunteerName} · ${projectDate(r.date, locale)}`}
+              >
+                {c.openRecord}
+              </a>
+              {canEdit && (
+                <a
+                  className={r.verification === 'REJECTED' ? 'primary action-link' : 'secondary action-link'}
+                  href={`/attendance/${encodeURIComponent(r.id)}/edit`}
+                  aria-label={`${r.verification === 'REJECTED' ? c.resubmitAction : c.editRecordAction}: ${r.volunteerName} · ${projectDate(r.date, locale)}`}
+                >
+                  {r.verification === 'REJECTED' ? c.resubmitAction : r.verification === 'VERIFIED' ? c.correctApprovedAction : c.editRecordAction}
+                </a>
+              )}
+            </div>
+
             <dl className="review-facts">
               <div><dt>{c.workDateLabel}</dt><dd>{projectDate(r.date, locale)}</dd></div>
               <div><dt>{c.timesLabel}</dt><dd>{r.checkInTime && r.checkOutTime ? `${r.checkInTime} – ${r.checkOutTime}` : c.noTimes}</dd></div>
@@ -376,23 +299,7 @@ function AttendanceRow({
             </dl>
 
             <h4 className="activity-allocations-heading">{c.historyHeading}</h4>
-            {r.history.length ? (
-              <ul className="project-history-list">
-                {[...r.history].reverse().map(entry => (
-                  <li key={entry.id}>
-                    <div className="project-history-head">
-                      <div>
-                        <strong>{c[auditLabel[entry.action]]}</strong>
-                        {' · '}
-                        <span>{entry.actor}{entry.override ? ` (${c.adminOverrideTag})` : ''}</span>
-                      </div>
-                      <time dateTime={entry.at}>{projectDate(entry.at, locale)}</time>
-                    </div>
-                    {entry.reason && <p>{entry.reason}</p>}
-                  </li>
-                ))}
-              </ul>
-            ) : <p className="field-hint">{c.noHistory}</p>}
+            <AttendanceHistoryList history={r.history} />
           </div>
         </div>
       </div>
@@ -478,6 +385,9 @@ function Directory({
     <section className="application-card area-directory">
       <DirectoryToolbar>
         <h2>{c.title}</h2>
+        {canSubmitAttendance(data.identity) && (
+          <a className="primary action-link directory-create" href="/attendance/new">{c.createAction}</a>
+        )}
       </DirectoryToolbar>
 
       <dl className="review-facts activity-metrics">

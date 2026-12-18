@@ -109,6 +109,7 @@ export const en = {
   assignmentsNav: 'Assignments', assignmentsTitle: 'Assignments · FGAE IMS', assignmentCreateTitle: 'Schedule assignment · FGAE IMS',
   assignmentDetailTitle: 'Assignment details · FGAE IMS', assignmentEditTitle: 'Edit assignment · FGAE IMS',
   attendanceNav: 'Attendance', attendanceTitle: 'Attendance · FGAE IMS',
+  attendanceCreateTitle: 'Submit attendance · FGAE IMS', attendanceDetailTitle: 'Attendance details · FGAE IMS', attendanceEditTitle: 'Correct attendance · FGAE IMS',
   SUPER_ADMIN: 'Super Admin', HR: 'HR', AREA_MANAGER: 'Area Manager', BRANCH_MANAGER: 'Branch Manager',
   VOLUNTEER_MANAGER: 'Volunteer Manager', FIELD_SUPERVISOR: 'Field Supervisor', FINANCE_OFFICER: 'Finance Officer',
   VOLUNTEER: 'Volunteer', PROJECT_MANAGER: 'Project Manager', MEMBER: 'Member',
