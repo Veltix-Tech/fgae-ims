@@ -9,6 +9,8 @@ import {
   lockedOrganization,
   organizationActivities,
   organizationAreas,
+  organizationAssignments,
+  organizationAttendance,
   organizationBranches,
   organizationConflictPolicy,
   organizationFacilities,
@@ -22,22 +24,33 @@ import {
 } from './organization-store'
 import { AreaError } from '../services/contracts/areas'
 import {
+  assignmentValues,
   assignmentVariant,
+  canManageAssignment,
   canReadAssignmentRecord,
   canReadAssignments,
   canScheduleAssignments,
   canScheduleBranch,
   mapAssignmentCreated,
+  mapAssignmentDetail,
+  mapAssignmentImpact,
   mapAssignments,
+  mapAssignmentUpdated,
+  validateAssignmentEdit,
   validateAssignmentInput,
+  type AssignmentAttendanceItem,
   type AssignmentBranchOption,
+  type AssignmentDetail,
   type AssignmentFacilityOption,
+  type AssignmentImpact,
   type AssignmentRecord,
   type AssignmentService,
   type AssignmentSnapshot,
   type AssignmentSupervisorOption,
+  type AssignmentValues,
   type AssignmentVolunteerOption,
   type AssignmentWorkOption,
+  type VolunteerActiveAssignmentWindow,
 } from '../services/contracts/assignments'
 import type { Identity } from '../services/contracts/auth'
 
@@ -135,7 +148,7 @@ function buildSnapshot(identity: Identity, storeOverride?: ReturnType<typeof rea
   const activities = organizationActivities(store)
   const allAssignments = readAssignments(store)
   const facilities = organizationFacilities(store)
-  const attAll = participantAttendance()
+  const attAll = participantAttendance(store)
 
   const areaMap = new Map(areas.map(a => [a.id, a]))
   const branchMap = new Map(branches.map(b => [b.id, b]))
@@ -144,15 +157,22 @@ function buildSnapshot(identity: Identity, storeOverride?: ReturnType<typeof rea
   const activityMap = new Map(activities.map(a => [a.id, a]))
   const facilityNameMap = new Map(facilities.map(f => [f.id, f.name]))
   const userNameMap = new Map(directoryUsers().map(u => [u.id, u.name]))
+  for (const person of [...accounts, ...readRegisteredIdentities()]) {
+    const maint = readVolunteerMaintenance(person.id)
+    if (maint?.name) userNameMap.set(person.id, maint.name)
+    else if (!userNameMap.has(person.id)) userNameMap.set(person.id, readApplication(person)?.fields.fullName ?? person.name)
+  }
 
   const records: AssignmentRecord[] = allAssignments
     .map((a): AssignmentRecord | null => {
+      const histSups = [...new Set(a.historicalSupervisorIds ?? [])]
       if (!canReadAssignmentRecord(identity, {
         areaId: a.areaId,
         branchId: a.branchId,
         projectId: activityMap.get(a.activityId)?.projectId ?? null,
         volunteerId: a.volunteerId,
         supervisorId: a.supervisorId,
+        historicalSupervisorIds: histSups,
       })) return null
 
       const act = activityMap.get(a.activityId)
@@ -181,6 +201,7 @@ function buildSnapshot(identity: Identity, storeOverride?: ReturnType<typeof rea
         volunteerName: userNameMap.get(a.volunteerId) ?? a.volunteerId,
         supervisorId: a.supervisorId,
         supervisorName: a.supervisorId ? userNameMap.get(a.supervisorId) ?? a.supervisorId : null,
+        historicalSupervisorIds: histSups,
         startDate: a.startDate,
         endDate: a.endDate,
         state: a.state,
@@ -270,9 +291,186 @@ function buildSnapshot(identity: Identity, storeOverride?: ReturnType<typeof rea
   }, identity)
 }
 
+function buildDetail(id: string, identity: Identity, storeOverride?: ReturnType<typeof readOrganization>): AssignmentDetail {
+  const store = storeOverride ?? readOrganization()
+  const allAssignments = organizationAssignments(store)
+  const raw = allAssignments.find(a => a.id === id)
+  if (!raw) throw new AreaError('NOT_FOUND')
+
+  const activities = organizationActivities(store)
+  const activity = activities.find(act => act.id === raw.activityId)
+  if (!activity) throw new AreaError('NOT_FOUND')
+
+  const areas = organizationAreas(store)
+  const branches = organizationBranches(store)
+  const projects = organizationProjects(store)
+  const facilities = organizationFacilities(store)
+  const areaNameMap = new Map(areas.map(a => [a.id, a.name]))
+  const branchNameMap = new Map(branches.map(b => [b.id, b.name]))
+  const projectMap = new Map(projects.map(p => [p.id, p.name]))
+  const facilityNameMap = new Map(facilities.map(f => [f.id, f.name]))
+  const activityMap = new Map(activities.map(a => [a.id, a]))
+
+  const userNameMap = new Map(directoryUsers().map(u => [u.id, u.name]))
+  for (const person of [...accounts, ...readRegisteredIdentities()]) {
+    const maint = readVolunteerMaintenance(person.id)
+    if (maint?.name) userNameMap.set(person.id, maint.name)
+    else if (!userNameMap.has(person.id)) userNameMap.set(person.id, readApplication(person)?.fields.fullName ?? person.name)
+  }
+
+  const histSups = [...new Set(raw.historicalSupervisorIds ?? [])]
+  if (!canReadAssignmentRecord(identity, {
+    areaId: raw.areaId,
+    branchId: raw.branchId,
+    projectId: activity.projectId,
+    volunteerId: raw.volunteerId,
+    supervisorId: raw.supervisorId,
+    historicalSupervisorIds: histSups,
+  })) throw new AreaError('FORBIDDEN')
+
+  const storedAtt = organizationAttendance(store)
+    .filter(item => item.assignmentId === raw.id)
+    .sort((a, b) => b.date.localeCompare(a.date) || b.submittedAt.localeCompare(a.submittedAt))
+
+  const volunteerName = userNameMap.get(raw.volunteerId) ?? raw.volunteerId
+  const attendance: AssignmentAttendanceItem[] = storedAtt.map(item => ({
+    id: item.id,
+    assignmentId: item.assignmentId,
+    volunteerId: raw.volunteerId,
+    volunteerName,
+    date: item.date,
+    checkInTime: item.checkInTime,
+    checkOutTime: item.checkOutTime,
+    attendance: item.attendance,
+    verification: item.verification,
+    evidence: item.evidence,
+    evidenceLabel: item.evidenceLabel,
+    locationState: item.locationState,
+    locationNote: item.locationNote,
+    notes: item.notes,
+    assignedSupervisorId: item.assignedSupervisorId,
+    assignedSupervisorName: item.assignedSupervisorId ? userNameMap.get(item.assignedSupervisorId) ?? item.assignedSupervisorId : null,
+    reviewedById: item.reviewedById,
+    reviewedByName: item.reviewedByName,
+    reviewedAt: item.reviewedAt,
+    decisionReason: item.decisionReason,
+    overrideByAdmin: item.overrideByAdmin,
+    version: item.version,
+    submittedAt: item.submittedAt,
+    updatedAt: item.updatedAt,
+  }))
+
+  const pendingAttendance = attendance.filter(t => t.verification === 'PENDING').length
+  const verifiedAttendance = attendance.filter(t => t.verification === 'VERIFIED').length
+  const rejectedAttendance = attendance.filter(t => t.verification === 'REJECTED').length
+
+  const record: AssignmentRecord = {
+    id: raw.id,
+    activityId: raw.activityId,
+    activityCode: activity.code,
+    activityTitle: activity.title,
+    projectId: activity.projectId,
+    projectName: activity.projectId ? projectMap.get(activity.projectId) ?? activity.projectId : null,
+    areaAllocationId: raw.areaAllocationId,
+    areaId: raw.areaId,
+    areaName: areaNameMap.get(raw.areaId) ?? raw.areaId,
+    branchAllocationId: raw.branchAllocationId,
+    branchId: raw.branchId,
+    branchName: branchNameMap.get(raw.branchId) ?? raw.branchId,
+    facilityId: raw.facilityId,
+    facilityName: raw.facilityId ? facilityNameMap.get(raw.facilityId) ?? raw.facilityId : null,
+    volunteerId: raw.volunteerId,
+    volunteerName,
+    supervisorId: raw.supervisorId,
+    supervisorName: raw.supervisorId ? userNameMap.get(raw.supervisorId) ?? raw.supervisorId : null,
+    historicalSupervisorIds: histSups,
+    startDate: raw.startDate,
+    endDate: raw.endDate,
+    state: raw.state,
+    conflictAcknowledged: raw.conflictAcknowledged,
+    submittedAttendance: attendance.length,
+    pendingAttendance,
+    verifiedAttendance,
+    rejectedAttendance,
+    needsSupervisor: raw.state === 'ACTIVE' && raw.supervisorId === null,
+    version: raw.version,
+    createdAt: raw.createdAt,
+    updatedAt: raw.updatedAt,
+    history: raw.history,
+  }
+
+  const areaAlloc = activity.allocations.find(a => a.id === raw.areaAllocationId || a.areaId === raw.areaId)
+  const branchAlloc = areaAlloc ? normalizeBranches(areaAlloc).find(b => b.id === raw.branchAllocationId) : undefined
+  const branchAssigned = allAssignments.filter(a => a.branchAllocationId === raw.branchAllocationId && a.state !== 'TERMINATED').length
+  const canManage = canManageAssignment(identity, raw.branchId)
+  const activeConflicts: VolunteerActiveAssignmentWindow[] = canManage
+    ? allAssignments
+        .filter(a => a.id !== raw.id && a.volunteerId === raw.volunteerId && a.state === 'ACTIVE')
+        .map(a => ({
+          id: a.id,
+          allocationId: a.branchAllocationId,
+          activityTitle: activityMap.get(a.activityId)?.title ?? a.activityId,
+          branchName: branchNameMap.get(a.branchId) ?? a.branchId,
+          startDate: a.startDate,
+          endDate: a.endDate,
+        }))
+    : []
+
+  const impact: AssignmentImpact = {
+    ownerId: identity.id,
+    assignmentId: raw.id,
+    version: raw.version,
+    branchTarget: Math.max(1, branchAlloc?.target ?? areaAlloc?.target ?? 1),
+    branchAssigned,
+    activityStartDate: activity.startDate,
+    branchDueDate: branchAlloc?.dueDate ?? areaAlloc?.dueDate ?? activity.endDate,
+    activityState: activity.state,
+    branchState: branchAlloc?.state ?? areaAlloc?.state ?? 'ASSIGNED',
+    submittedAttendance: attendance.length,
+    pendingAttendance,
+    verifiedAttendance,
+    rejectedAttendance,
+    activeConflicts,
+  }
+
+  const supervisors = canManage
+    ? eligibleSupervisors(identity, store).filter(s => s.branchIds.includes(raw.branchId))
+    : []
+  const branchFacilities = canManage
+    ? facilities
+        .filter(f => f.branchId === raw.branchId)
+        .map(f => ({ id: f.id, branchId: f.branchId, name: f.name, state: f.state }))
+    : []
+
+  return mapAssignmentDetail({
+    identity,
+    ownerId: identity.id,
+    complete: true,
+    generatedAt: new Date().toISOString(),
+    conflictPolicy: organizationConflictPolicy(store),
+    record,
+    impact,
+    attendance,
+    supervisors,
+    facilities: branchFacilities,
+  }, identity, id)
+}
+
 export const assignmentService: AssignmentService = {
   async load(signal) {
     return buildSnapshot(await guard(signal))
+  },
+
+  async detail(id, signal) {
+    const identity = await guard(signal)
+    return buildDetail(id, identity)
+  },
+
+  async impact(id, signal) {
+    const identity = await guard(signal)
+    const detail = buildDetail(id, identity)
+    if (!canManageAssignment(identity, detail.record.branchId)) throw new AreaError('FORBIDDEN')
+    return mapAssignmentImpact(detail.impact, identity, id)
   },
 
   async create(input, signal) {
@@ -313,6 +511,7 @@ export const assignmentService: AssignmentService = {
         facilityId: next.facilityId,
         volunteerId: next.volunteerId,
         supervisorId: next.supervisorId,
+        historicalSupervisorIds: [],
         startDate: next.startDate,
         endDate: next.endDate,
         state: 'ACTIVE',
@@ -338,7 +537,7 @@ export const assignmentService: AssignmentService = {
 
       const nextStore = {
         ...store,
-        assignments: [...(store.assignments ?? []), stored],
+        assignments: [...organizationAssignments(store), stored],
       }
       const nextSnapshot = buildSnapshot(identity, nextStore)
       const record = nextSnapshot.records.find(r => r.id === id)!
@@ -348,6 +547,109 @@ export const assignmentService: AssignmentService = {
         assignmentReceipts: { ...store.assignmentReceipts, [idempotencyKey]: { actor: identity.id, payload, id, result } },
       })
       return mapAssignmentCreated(result, identity, next)
+    })
+  },
+
+  async update(input, signal) {
+    return lockedOrganization(async () => {
+      const identity = await guard(signal)
+      const pre = validateAssignmentEdit(input)
+      const { idempotencyKey, ...rest } = pre
+      const payload = JSON.stringify({ kind: 'update', ...rest })
+      const store = readOrganization()
+      const receipt = store.assignmentReceipts?.[idempotencyKey]
+      if (receipt) {
+        if (receipt.actor !== identity.id || receipt.payload !== payload || !receipt.result) throw new AreaError('CONFLICT')
+        return mapAssignmentUpdated({ ...(receipt.result as { detail: AssignmentDetail }), replayed: true }, identity, pre)
+      }
+
+      const oldDetail = buildDetail(pre.id, identity, store)
+      if (!canManageAssignment(identity, oldDetail.record.branchId)) throw new AreaError('FORBIDDEN')
+      if (oldDetail.record.version !== pre.version) throw new AreaError('CONFLICT')
+
+      const next = validateAssignmentEdit(pre, {
+        identity,
+        conflictPolicy: oldDetail.conflictPolicy,
+        old: oldDetail.record,
+        impact: oldDetail.impact,
+        supervisors: oldDetail.supervisors,
+        facilities: oldDetail.facilities,
+      })
+
+      const allAssignments = organizationAssignments(store)
+      const oldStored = allAssignments.find(a => a.id === next.id)!
+      const facNameMap = new Map(oldDetail.facilities.map(f => [f.id, f.name]))
+      const supNameMap = new Map(oldDetail.supervisors.map(s => [s.id, s.name]))
+      const at = new Date().toISOString()
+
+      const historicalSupervisorIds = [...new Set([
+        ...(oldStored.historicalSupervisorIds ?? []),
+        ...(oldStored.supervisorId && (next.supervisorId !== oldStored.supervisorId || next.state !== 'ACTIVE') ? [oldStored.supervisorId] : []),
+      ])]
+
+      const before = assignmentValues(oldDetail.record)
+      const after: AssignmentValues = {
+        facilityId: next.facilityId,
+        facilityName: next.facilityId ? facNameMap.get(next.facilityId) ?? oldDetail.record.facilityName : null,
+        supervisorId: next.supervisorId,
+        supervisorName: next.supervisorId ? supNameMap.get(next.supervisorId) ?? oldDetail.record.supervisorName : null,
+        startDate: next.startDate,
+        endDate: next.endDate,
+        state: next.state,
+      }
+      const action = next.state === 'COMPLETED' ? 'COMPLETE' : next.state === 'TERMINATED' ? 'TERMINATE' : 'UPDATE'
+
+      const updatedStored: StoredAssignment = {
+        ...oldStored,
+        facilityId: next.facilityId,
+        supervisorId: next.supervisorId,
+        historicalSupervisorIds,
+        startDate: next.startDate,
+        endDate: next.endDate,
+        state: next.state,
+        conflictAcknowledged: next.state === 'ACTIVE' ? (next.conflictAcknowledged || oldStored.conflictAcknowledged) : oldStored.conflictAcknowledged,
+        version: oldStored.version + 1,
+        updatedAt: at,
+        history: [
+          ...oldStored.history,
+          {
+            id: crypto.randomUUID(),
+            actorId: identity.id,
+            actor: identity.name,
+            at,
+            action,
+            reason: next.reason,
+            before,
+            after,
+          },
+        ],
+      }
+
+      // Preserve verified/rejected reviewer ownership; only re-route still-pending attendance to the new active supervisor.
+      const nextAttendance = next.supervisorId !== oldStored.supervisorId
+        ? organizationAttendance(store).map(item =>
+            item.assignmentId === oldStored.id && item.verification === 'PENDING'
+              ? { ...item, assignedSupervisorId: next.supervisorId }
+              : item,
+          )
+        : store.attendance
+
+      const current = await guard(signal)
+      if (current.id !== identity.id || !canManageAssignment(current, oldDetail.record.branchId)) throw new AreaError('FORBIDDEN')
+      signal?.throwIfAborted()
+
+      const nextStore = {
+        ...store,
+        assignments: allAssignments.map(a => a.id === oldStored.id ? updatedStored : a),
+        ...(nextAttendance ? { attendance: nextAttendance } : {}),
+      }
+      const detail = buildDetail(oldStored.id, identity, nextStore)
+      const result = { detail, replayed: false }
+      writeOrganization({
+        ...nextStore,
+        assignmentReceipts: { ...store.assignmentReceipts, [idempotencyKey]: { actor: identity.id, payload, id: oldStored.id, result } },
+      })
+      return mapAssignmentUpdated(result, identity, next)
     })
   },
 }

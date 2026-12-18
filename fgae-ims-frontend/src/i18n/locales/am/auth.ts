@@ -108,6 +108,8 @@ export const am: Record<TranslationKey, string> = {
   reviewNav: 'የማመልከቻ ግምገማ', staffNav: 'በጎ ፈቃደኛ ይመዝግቡ',
   branchProgressNav: 'የቅርንጫፍ አፈጻጸም', branchProgressTitle: 'የቅርንጫፍ አፈጻጸም · FGAE IMS',
   assignmentsNav: 'ስምሪቶች', assignmentsTitle: 'ስምሪቶች · FGAE IMS', assignmentCreateTitle: 'ስምሪት ይመድቡ · FGAE IMS',
+  assignmentDetailTitle: 'የስምሪት ዝርዝር · FGAE IMS', assignmentEditTitle: 'ስምሪት ያስተካክሉ · FGAE IMS',
+  attendanceNav: 'ክትትል', attendanceTitle: 'ክትትል · FGAE IMS',
   SUPER_ADMIN: 'ዋና አስተዳዳሪ', HR: 'የሰው ኃይል', AREA_MANAGER: 'የክልል ሥራ አስኪያጅ', BRANCH_MANAGER: 'የቅርንጫፍ ሥራ አስኪያጅ',
   VOLUNTEER_MANAGER: 'የበጎ ፈቃደኞች አስተዳዳሪ', FIELD_SUPERVISOR: 'የመስክ ተቆጣጣሪ', FINANCE_OFFICER: 'የፋይናንስ ኦፊሰር',
   VOLUNTEER: 'በጎ ፈቃደኛ', PROJECT_MANAGER: 'የፕሮጀክት ሥራ አስኪያጅ', MEMBER: 'አባል',

@@ -1,4 +1,4 @@
-import { baseLocations, organizationActivities, organizationAssignments, readOrganization } from './organization-store'
+import { baseLocations, organizationActivities, organizationAssignments, organizationAttendance, readOrganization } from './organization-store'
 import type { WorkLocation, WorkRow, VolunteerRow } from '../services/contracts/manager-overview'
 import { accounts } from './identities'
 import { readRegisteredIdentities, readVolunteerMaintenance } from './credentials'
@@ -38,13 +38,17 @@ export function readAssignments(data = readOrganization()) {
   return organizationAssignments(data).map(a => ({ ...a, workId: a.branchAllocationId }))
 }
 export const attendance = [{ id: 'attendance-1', assignmentId: 'assignment-1', state: 'PENDING' }, { id: 'attendance-2', assignmentId: 'assignment-2', state: 'APPROVED' }]
+export function readAttendance(data = readOrganization()) {
+  return organizationAttendance(data)
+}
 export function readWorkRows(level: 'area' | 'branch'): WorkRow[] {
   const currentAssignments = readAssignments()
+  const currentAttendance = readAttendance()
   return readAllocations().filter(row => level === 'area' || row.branchId).map(row => {
     const assigned = currentAssignments.filter(item => item.workId === row.id && item.state !== 'TERMINATED')
     return {
       id: row.id, title: row.title, locationId: level === 'area' ? row.areaId : row.branchId!, state: row.state, dueAt: row.dueAt, target: row.target, assigned: assigned.length,
-      attendancePending: attendance.filter(item => item.state === 'PENDING' && assigned.some(assignment => assignment.id === item.assignmentId)).length,
+      attendancePending: currentAttendance.filter(item => item.verification === 'PENDING' && assigned.some(assignment => assignment.id === item.assignmentId)).length,
       needsAllocation: !row.branchId && !['COMPLETED', 'CANCELLED'].includes(row.state), needsSupervisor: !['COMPLETED', 'CANCELLED'].includes(row.state) && assigned.some(item => item.state === 'ACTIVE' && !item.supervisorId),
     }
   })

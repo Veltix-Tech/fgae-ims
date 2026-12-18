@@ -21,35 +21,61 @@ import { canReadActivities } from '../../services/contracts/activities'
 import { canReadProjectRecord } from '../../services/contracts/projects'
 import {
   assignmentStates,
+  canManageAssignment,
   canReadAssignments,
   canScheduleAssignments,
+  type AssignmentDetail,
   type AssignmentRecord,
   type AssignmentSnapshot,
 } from '../../services/contracts/assignments'
+import { canReadAttendance } from '../../services/contracts/attendance'
+import { AssignmentDetails } from './AssignmentDetails'
+import { AssignmentEdit } from './AssignmentEdit'
 import { AssignmentEditor } from './AssignmentEditor'
+import { AssignmentHistoryList } from './AssignmentShared'
 import { assignmentCopy } from './copy'
 
-const auditLabel = {
-  CREATE: 'auditCREATE',
-  UPDATE: 'auditUPDATE',
-  COMPLETE: 'auditCOMPLETE',
-  TERMINATE: 'auditTERMINATE',
-} as const
-
-export function Assignments({ mode = 'list' }: { mode?: 'list' | 'create' }) {
+export function Assignments({ id, mode = 'list' }: { id?: string; mode?: 'list' | 'create' | 'detail' | 'edit' }) {
   const { locale, t } = useLocale()
   const c = assignmentCopy[locale]
   const create = mode === 'create'
-  const loader = useCallback(async (signal: AbortSignal) => {
-    const s = await assignmentService.load(signal)
-    if (create && !canScheduleAssignments(s.identity)) throw new AreaError('FORBIDDEN')
-    return s
-  }, [create])
-  const { data, busy, error, load } = useOrganizationSession<AssignmentSnapshot>(loader, canReadAssignments)
+  const editing = mode === 'edit'
+  const viewingDetail = mode === 'detail'
+  const loader = useCallback(async (signal: AbortSignal): Promise<AssignmentSnapshot | AssignmentDetail> => {
+    if (create) {
+      const s = await assignmentService.load(signal)
+      if (!canScheduleAssignments(s.identity)) throw new AreaError('FORBIDDEN')
+      return s
+    }
+    if (id && editing) {
+      const detail = await assignmentService.detail(id, signal)
+      if (!canManageAssignment(detail.identity, detail.record.branchId)) throw new AreaError('FORBIDDEN')
+      const impact = await assignmentService.impact(id, signal)
+      if (impact.version !== detail.record.version) throw new AreaError('CONFLICT')
+      return { ...detail, impact }
+    }
+    if (id && viewingDetail) {
+      return assignmentService.detail(id, signal)
+    }
+    return assignmentService.load(signal)
+  }, [id, create, editing, viewingDetail])
+  const { data, busy, error, load } = useOrganizationSession<AssignmentSnapshot | AssignmentDetail>(loader, canReadAssignments)
+
+  const backHref = editing && id ? `/assignments/${encodeURIComponent(id)}` : '/assignments'
+  const backText = editing && id ? c.backAssignment : c.back
+  const headingText = create
+    ? c.createHeading
+    : editing
+      ? c.editHeading
+      : viewingDetail
+        ? c.detailHeading
+        : c.title
 
   const subtitle = (() => {
     if (create) return c.createIntro
-    if (!data) return c.introBranch
+    if (editing) return c.editIntro
+    if (viewingDetail) return c.detailIntro
+    if (!data || !('variant' in data)) return c.introBranch
     switch (data.variant) {
       case 'global': return c.introGlobal
       case 'branch': return c.introBranch
@@ -63,11 +89,11 @@ export function Assignments({ mode = 'list' }: { mode?: 'list' | 'create' }) {
 
   return (
     <section className="workspace-page areas-page review-page projects-page activities-page assignments-page motion-enter" aria-labelledby="assignments-heading">
-      {create && <a className="text-link" href="/assignments">{c.back}</a>}
+      {mode !== 'list' && <a className="text-link" href={backHref}>{backText}</a>}
       <div className="application-heading">
         <div>
           <p className="eyebrow">{c.title}</p>
-          <h1 id="assignments-heading">{create ? c.createHeading : c.title}</h1>
+          <h1 id="assignments-heading">{headingText}</h1>
           <p className="form-subtitle">{subtitle}</p>
         </div>
       </div>
@@ -79,7 +105,10 @@ export function Assignments({ mode = 'list' }: { mode?: 'list' | 'create' }) {
         </div>
       )}
       {data && (
-        create ? <AssignmentEditor snapshot={data} reload={load} /> : <Directory data={data} reload={load} />
+        create ? <AssignmentEditor snapshot={data as AssignmentSnapshot} reload={load} />
+          : editing ? <AssignmentEdit key={`${(data as AssignmentDetail).record.id}:${(data as AssignmentDetail).record.version}`} detail={data as AssignmentDetail} reload={load} />
+            : viewingDetail ? <AssignmentDetails detail={data as AssignmentDetail} />
+              : <Directory data={data as AssignmentSnapshot} reload={load} />
       )}
     </section>
   )
@@ -92,13 +121,24 @@ function AssignmentRow({ record: r, identity }: { record: AssignmentRecord; iden
   const number = (n: number) => new Intl.NumberFormat(locale).format(n)
   const panelId = `assignment-detail-${r.id}-panel`
 
+  const canManage = canManageAssignment(identity, r.branchId) && r.state === 'ACTIVE'
+  const canAtt = canReadAttendance(identity)
+
   return (
     <li>
       <div className="activity-row-summary assignment-row-summary">
         <div className="area-identity">
           <span className="area-symbol"><UsersThreeIcon size={21} aria-hidden="true" /></span>
           <div>
-            <h3>{r.volunteerName}</h3>
+            <h3>
+              <a
+                className="activity-title-link"
+                href={`/assignments/${encodeURIComponent(r.id)}`}
+                aria-label={`${r.volunteerName} — ${r.activityTitle}`}
+              >
+                {r.volunteerName}
+              </a>
+            </h3>
             <span className="facility-code">{r.activityCode}</span>
           </div>
         </div>
@@ -139,6 +179,33 @@ function AssignmentRow({ record: r, identity }: { record: AssignmentRecord; iden
       <div id={panelId} className="accordion-panel" data-open={open} aria-hidden={!open} inert={!open}>
         <div className="accordion-content">
           <div className="activity-detail-drawer" role="region" aria-label={c.detailsRegion}>
+            <div className="activity-detail-actions">
+              <a
+                className="secondary action-link"
+                href={`/assignments/${encodeURIComponent(r.id)}`}
+                aria-label={`${c.viewDetailsLink}: ${r.volunteerName} · ${r.activityTitle}`}
+              >
+                {c.viewDetailsLink}
+              </a>
+              {canAtt && (
+                <a
+                  className="secondary action-link"
+                  href={`/attendance?assignment=${encodeURIComponent(r.id)}`}
+                  aria-label={`${c.viewAttendanceLink}: ${r.volunteerName} · ${r.activityTitle}`}
+                >
+                  {c.viewAttendanceLink}
+                </a>
+              )}
+              {canManage && (
+                <a
+                  className="primary action-link"
+                  href={`/assignments/${encodeURIComponent(r.id)}/edit`}
+                  aria-label={`${c.editAction}: ${r.volunteerName} · ${r.activityTitle}`}
+                >
+                  {c.editAction}
+                </a>
+              )}
+            </div>
             <dl className="review-facts">
               <div><dt>{c.supervisorLabel}</dt><dd>{r.supervisorName ?? c.noSupervisor}</dd></div>
               <div><dt>{c.branchLabel}</dt><dd>{r.branchName}</dd></div>
@@ -161,22 +228,7 @@ function AssignmentRow({ record: r, identity }: { record: AssignmentRecord; iden
             </dl>
 
             <h4 className="activity-allocations-heading">{c.historyHeading}</h4>
-            {r.history.length ? (
-              <ul className="project-history-list">
-                {[...r.history].reverse().map(entry => (
-                  <li key={entry.id}>
-                    <div className="project-history-head">
-                      <div>
-                        <strong>{c[auditLabel[entry.action]]}</strong>
-                        <span>{entry.actor}</span>
-                      </div>
-                      <time dateTime={entry.at}>{projectDate(entry.at, locale)}</time>
-                    </div>
-                    {entry.reason && <p>{entry.reason}</p>}
-                  </li>
-                ))}
-              </ul>
-            ) : <p className="field-hint">{c.noHistory}</p>}
+            <AssignmentHistoryList history={r.history} showDiffs={false} />
           </div>
         </div>
       </div>

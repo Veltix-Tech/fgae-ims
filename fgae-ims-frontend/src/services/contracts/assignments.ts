@@ -12,6 +12,16 @@ export type ConflictPolicy = typeof conflictPolicies[number]
 export const assignmentVariants = ['global', 'branch', 'area', 'volunteer_manager', 'project', 'supervisor', 'volunteer'] as const
 export type AssignmentVariant = typeof assignmentVariants[number]
 
+export interface AssignmentValues {
+  facilityId: string | null
+  facilityName: string | null
+  supervisorId: string | null
+  supervisorName: string | null
+  startDate: string
+  endDate: string
+  state: AssignmentState
+}
+
 export interface AssignmentHistoryEntry {
   id: string
   actorId: string
@@ -19,6 +29,8 @@ export interface AssignmentHistoryEntry {
   at: string
   action: 'CREATE' | 'UPDATE' | 'COMPLETE' | 'TERMINATE'
   reason: string | null
+  before?: AssignmentValues
+  after?: AssignmentValues
 }
 
 export interface AssignmentRecord {
@@ -40,6 +52,7 @@ export interface AssignmentRecord {
   volunteerName: string
   supervisorId: string | null
   supervisorName: string | null
+  historicalSupervisorIds: string[]
   startDate: string
   endDate: string
   state: AssignmentState
@@ -140,9 +153,82 @@ export interface AssignmentInput {
   idempotencyKey: string
 }
 
+export interface AssignmentEditInput {
+  id: string
+  version: number
+  supervisorId: string | null
+  facilityId: string | null
+  startDate: string
+  endDate: string
+  state: AssignmentState
+  conflictAcknowledged: boolean
+  reason: string
+  idempotencyKey: string
+}
+
+export interface AssignmentAttendanceItem {
+  id: string
+  assignmentId: string
+  volunteerId: string
+  volunteerName: string
+  date: string
+  checkInTime: string | null
+  checkOutTime: string | null
+  attendance: 'PRESENT' | 'ABSENT' | 'LATE' | 'EXCUSED'
+  verification: 'PENDING' | 'VERIFIED' | 'REJECTED'
+  evidence: boolean
+  evidenceLabel: string | null
+  locationState: 'CAPTURED' | 'DENIED' | 'TIMEOUT' | 'UNAVAILABLE' | 'LOW_ACCURACY' | 'NOT_REQUESTED'
+  locationNote: string | null
+  notes: string
+  assignedSupervisorId: string | null
+  assignedSupervisorName: string | null
+  reviewedById: string | null
+  reviewedByName: string | null
+  reviewedAt: string | null
+  decisionReason: string | null
+  overrideByAdmin: boolean
+  version: number
+  submittedAt: string
+  updatedAt: string
+}
+
+export interface AssignmentImpact {
+  ownerId: string
+  assignmentId: string
+  version: number
+  branchTarget: number
+  branchAssigned: number
+  activityStartDate: string
+  branchDueDate: string
+  activityState: ActivityState
+  branchState: AllocationState
+  submittedAttendance: number
+  pendingAttendance: number
+  verifiedAttendance: number
+  rejectedAttendance: number
+  activeConflicts: VolunteerActiveAssignmentWindow[]
+}
+
+export interface AssignmentDetail {
+  identity: Identity
+  ownerId: string
+  complete: true
+  generatedAt: string
+  conflictPolicy: ConflictPolicy
+  record: AssignmentRecord
+  impact: AssignmentImpact
+  attendance: AssignmentAttendanceItem[]
+  supervisors: AssignmentSupervisorOption[]
+  facilities: AssignmentFacilityOption[]
+}
+
 export interface AssignmentService {
   load(signal?: AbortSignal): Promise<AssignmentSnapshot>
+  detail(id: string, signal?: AbortSignal): Promise<AssignmentDetail>
+  impact(id: string, signal?: AbortSignal): Promise<AssignmentImpact>
   create(input: AssignmentInput, signal?: AbortSignal): Promise<{ identity: Identity; record: AssignmentRecord; snapshot: AssignmentSnapshot; replayed: boolean }>
+  update(input: AssignmentEditInput, signal?: AbortSignal): Promise<{ detail: AssignmentDetail; replayed: boolean }>
 }
 
 const ready = (i: Identity) => i.accountState === 'ACTIVE' && !i.mustChangePassword
@@ -177,7 +263,7 @@ export function canReadAssignments(i: Identity): boolean {
 
 export function canReadAssignmentRecord(
   i: Identity,
-  r: Pick<AssignmentRecord, 'areaId' | 'branchId' | 'projectId' | 'volunteerId' | 'supervisorId'>,
+  r: Pick<AssignmentRecord, 'areaId' | 'branchId' | 'projectId' | 'volunteerId' | 'supervisorId'> & { historicalSupervisorIds?: readonly string[] },
 ): boolean {
   if (canCreateArea(i)) return true
   if (!ready(i)) return false
@@ -190,8 +276,13 @@ export function canReadAssignmentRecord(
       (g.scope.kind === 'branch' && g.scope.id === r.branchId)
     )) ||
     (g.role === 'PROJECT_MANAGER' && g.scope.kind === 'project' && !!r.projectId && g.scope.id === r.projectId) ||
-    (g.role === 'FIELD_SUPERVISOR' && g.scope.kind === 'supervision' && g.scope.id === i.id && r.supervisorId === i.id) ||
+    (g.role === 'FIELD_SUPERVISOR' && g.scope.kind === 'supervision' && g.scope.id === i.id &&
+      (r.supervisorId === i.id || (r.historicalSupervisorIds?.includes(i.id) ?? false))) ||
     (g.role === 'VOLUNTEER' && g.scope.kind === 'self' && g.scope.id === i.id && r.volunteerId === i.id))
+}
+
+export function canManageAssignment(i: Identity, branchId: string): boolean {
+  return canScheduleBranch(i, branchId)
 }
 
 export function assignmentVariant(i: Identity): AssignmentVariant {
@@ -209,16 +300,145 @@ export function detectAssignmentConflicts(
   allocationId: string,
   startDate: string,
   endDate: string,
+  excludeAssignmentId?: string,
 ): { duplicate: boolean; overlaps: VolunteerActiveAssignmentWindow[] } {
   if (!volunteer || !text(allocationId)) return { duplicate: false, overlaps: [] }
-  const duplicate = volunteer.activeAssignments.some(a => a.allocationId === allocationId)
+  const others = excludeAssignmentId
+    ? volunteer.activeAssignments.filter(a => a.id !== excludeAssignmentId)
+    : volunteer.activeAssignments
+  const duplicate = others.some(a => a.allocationId === allocationId)
   if (!validProjectDate(startDate) || !validProjectDate(endDate) || startDate > endDate) {
     return { duplicate, overlaps: [] }
   }
-  const overlaps = volunteer.activeAssignments.filter(
+  const overlaps = others.filter(
     a => a.allocationId !== allocationId && a.startDate <= endDate && startDate <= a.endDate,
   )
   return { duplicate, overlaps }
+}
+
+export type AssignmentEditBlockCode =
+  | 'forbidden'
+  | 'alreadyEnded'
+  | 'noChange'
+  | 'invalidDates'
+  | 'dateBounds'
+  | 'invalidSupervisor'
+  | 'invalidFacility'
+  | 'completePending'
+  | 'conflictBlocked'
+  | 'conflictAck'
+  | null
+
+export const assignmentValues = (
+  r: Pick<AssignmentValues, 'facilityId' | 'facilityName' | 'supervisorId' | 'supervisorName' | 'startDate' | 'endDate' | 'state'>,
+): AssignmentValues => ({
+  facilityId: r.facilityId,
+  facilityName: r.facilityName,
+  supervisorId: r.supervisorId,
+  supervisorName: r.supervisorName,
+  startDate: r.startDate,
+  endDate: r.endDate,
+  state: r.state,
+})
+
+export function assignmentEditBlocked(
+  old: AssignmentRecord,
+  input: Pick<AssignmentEditInput, 'facilityId' | 'supervisorId' | 'startDate' | 'endDate' | 'state' | 'conflictAcknowledged'>,
+  context: {
+    identity: Identity
+    conflictPolicy: ConflictPolicy
+    impact: AssignmentImpact
+    supervisors: AssignmentSupervisorOption[]
+    facilities: AssignmentFacilityOption[]
+  },
+): AssignmentEditBlockCode {
+  if (!canManageAssignment(context.identity, old.branchId)) return 'forbidden'
+  if (old.state !== 'ACTIVE') return 'alreadyEnded'
+
+  const normFac = input.facilityId?.trim() || null
+  const normSup = input.supervisorId?.trim() || null
+  if (
+    normFac === old.facilityId &&
+    normSup === old.supervisorId &&
+    input.startDate === old.startDate &&
+    input.endDate === old.endDate &&
+    input.state === old.state
+  ) return 'noChange'
+
+  if (!validProjectDate(input.startDate) || !validProjectDate(input.endDate) || input.startDate > input.endDate) return 'invalidDates'
+  if (input.startDate < context.impact.activityStartDate || input.endDate > context.impact.branchDueDate) return 'dateBounds'
+
+  if (normSup !== null && normSup !== old.supervisorId) {
+    const sup = context.supervisors.find(s => s.id === normSup)
+    if (!sup || !sup.branchIds.includes(old.branchId)) return 'invalidSupervisor'
+  }
+  if (normFac !== null && normFac !== old.facilityId) {
+    const fac = context.facilities.find(f => f.id === normFac)
+    if (!fac || fac.branchId !== old.branchId || fac.state !== 'ACTIVE') return 'invalidFacility'
+  }
+  if (input.state === 'COMPLETED' && context.impact.pendingAttendance > 0) return 'completePending'
+
+  if (input.state === 'ACTIVE') {
+    const overlaps = context.impact.activeConflicts.filter(
+      a => a.id !== old.id && a.startDate <= input.endDate && input.startDate <= a.endDate,
+    )
+    if (overlaps.length) {
+      if (context.conflictPolicy === 'BLOCK') return 'conflictBlocked'
+      if (!input.conflictAcknowledged) return 'conflictAck'
+    }
+  }
+  return null
+}
+
+export function normalizeAssignmentEditInput(input: AssignmentEditInput): AssignmentEditInput {
+  return {
+    id: input.id.trim(),
+    version: input.version,
+    supervisorId: input.supervisorId && input.supervisorId.trim() ? input.supervisorId.trim() : null,
+    facilityId: input.facilityId && input.facilityId.trim() ? input.facilityId.trim() : null,
+    startDate: input.startDate,
+    endDate: input.endDate,
+    state: input.state,
+    conflictAcknowledged: Boolean(input.conflictAcknowledged),
+    reason: input.reason.trim(),
+    idempotencyKey: input.idempotencyKey,
+  }
+}
+
+export function validateAssignmentEdit(
+  input: AssignmentEditInput,
+  context?: {
+    identity: Identity
+    conflictPolicy: ConflictPolicy
+    old: AssignmentRecord
+    impact: AssignmentImpact
+    supervisors: AssignmentSupervisorOption[]
+    facilities: AssignmentFacilityOption[]
+  },
+): AssignmentEditInput {
+  const n = normalizeAssignmentEditInput(input)
+  if (
+    !n.id ||
+    !Number.isSafeInteger(n.version) || n.version < 1 ||
+    !assignmentStates.includes(n.state) ||
+    !validProjectDate(n.startDate) ||
+    !validProjectDate(n.endDate) ||
+    n.startDate > n.endDate ||
+    n.reason.length < 5 ||
+    n.reason.length > 500 ||
+    !n.idempotencyKey ||
+    n.idempotencyKey.length > 100
+  ) throw new AreaError('VALIDATION')
+
+  if (context) {
+    const blocked = assignmentEditBlocked(context.old, n, context)
+    if (blocked === 'forbidden') throw new AreaError('FORBIDDEN')
+    if (blocked === 'noChange' || blocked === 'invalidDates' || blocked === 'dateBounds' || blocked === 'invalidSupervisor' || blocked === 'invalidFacility' || blocked === 'conflictAck') {
+      throw new AreaError('VALIDATION')
+    }
+    if (blocked) throw new AreaError('IMPACT_BLOCKED')
+  }
+  return n
 }
 
 export type AssignmentBlockCode =
@@ -327,6 +547,17 @@ export function validateAssignmentInput(
   return n
 }
 
+function validateAssignmentValues(v: unknown): boolean {
+  if (!v || typeof v !== 'object') return false
+  const val = v as AssignmentValues
+  return (
+    (val.facilityId === null && val.facilityName === null || (text(val.facilityId) && text(val.facilityName))) &&
+    (val.supervisorId === null && val.supervisorName === null || (text(val.supervisorId) && text(val.supervisorName))) &&
+    validProjectDate(val.startDate) && validProjectDate(val.endDate) && val.startDate <= val.endDate &&
+    assignmentStates.includes(val.state)
+  )
+}
+
 function validateRecord(r: AssignmentRecord, identity: Identity): boolean {
   if (
     !r || hasPiiKey(r) || !text(r.id) || !text(r.activityId) || !text(r.activityCode) || !/^[A-Z0-9][A-Z0-9-]{1,19}$/.test(r.activityCode) || !text(r.activityTitle) ||
@@ -336,6 +567,8 @@ function validateRecord(r: AssignmentRecord, identity: Identity): boolean {
     !(r.facilityId === null && r.facilityName === null || (text(r.facilityId) && text(r.facilityName))) ||
     !text(r.volunteerId) || !text(r.volunteerName) ||
     !(r.supervisorId === null && r.supervisorName === null || (text(r.supervisorId) && text(r.supervisorName))) ||
+    !Array.isArray(r.historicalSupervisorIds) || r.historicalSupervisorIds.some(s => !text(s)) ||
+    new Set(r.historicalSupervisorIds).size !== r.historicalSupervisorIds.length ||
     !validProjectDate(r.startDate) || !validProjectDate(r.endDate) || r.startDate > r.endDate ||
     !assignmentStates.includes(r.state) ||
     typeof r.conflictAcknowledged !== 'boolean' ||
@@ -357,7 +590,9 @@ function validateRecord(r: AssignmentRecord, identity: Identity): boolean {
       !h || !text(h.id) || seenHist.has(h.id) || !text(h.actorId) || !text(h.actor) ||
       !instant(h.at) || Date.parse(h.at) < Date.parse(prev) || Date.parse(h.at) > Date.parse(r.updatedAt) ||
       !['CREATE', 'UPDATE', 'COMPLETE', 'TERMINATE'].includes(h.action) ||
-      !(h.reason === null || typeof h.reason === 'string')
+      !(h.reason === null || typeof h.reason === 'string') ||
+      (h.action === 'CREATE' && (h.before !== undefined || h.after !== undefined)) ||
+      !((h.before === undefined && h.after === undefined) || (validateAssignmentValues(h.before) && validateAssignmentValues(h.after)))
     ) return false
     seenHist.add(h.id)
     prev = h.at
@@ -442,6 +677,111 @@ export function mapAssignments(value: unknown, identity: Identity): AssignmentSn
   return { ...d, identity }
 }
 
+function validateConflictWindows(windows: VolunteerActiveAssignmentWindow[]): boolean {
+  const seen = new Set<string>()
+  for (const a of windows) {
+    if (
+      !a || !text(a.id) || seen.has(a.id) || !text(a.allocationId) || !text(a.activityTitle) ||
+      !text(a.branchName) || !validProjectDate(a.startDate) || !validProjectDate(a.endDate) || a.startDate > a.endDate
+    ) return false
+    seen.add(a.id)
+  }
+  return true
+}
+
+export function mapAssignmentImpact(value: unknown, identity: Identity, expectedId: string): AssignmentImpact {
+  const d = value as AssignmentImpact
+  if (
+    !d || d.ownerId !== identity.id || !text(d.assignmentId) || d.assignmentId !== expectedId ||
+    !Number.isSafeInteger(d.version) || d.version < 1 ||
+    !Number.isSafeInteger(d.branchTarget) || d.branchTarget < 1 ||
+    !Number.isSafeInteger(d.branchAssigned) || d.branchAssigned < 0 ||
+    !validProjectDate(d.activityStartDate) || !validProjectDate(d.branchDueDate) || d.activityStartDate > d.branchDueDate ||
+    !activityStates.includes(d.activityState) || !allocationStates.includes(d.branchState) ||
+    !Number.isSafeInteger(d.submittedAttendance) || d.submittedAttendance < 0 ||
+    !Number.isSafeInteger(d.pendingAttendance) || d.pendingAttendance < 0 ||
+    !Number.isSafeInteger(d.verifiedAttendance) || d.verifiedAttendance < 0 ||
+    !Number.isSafeInteger(d.rejectedAttendance) || d.rejectedAttendance < 0 ||
+    d.pendingAttendance + d.verifiedAttendance + d.rejectedAttendance > d.submittedAttendance ||
+    !Array.isArray(d.activeConflicts) || !validateConflictWindows(d.activeConflicts)
+  ) return fail()
+  return d
+}
+
+const hhmm = (v: unknown) => v === null || (typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v))
+
+function validateAttendanceItem(item: AssignmentAttendanceItem, r: AssignmentRecord): boolean {
+  if (
+    !item || hasPiiKey(item) || !text(item.id) || item.assignmentId !== r.id || item.volunteerId !== r.volunteerId ||
+    !text(item.volunteerName) || !validProjectDate(item.date) ||
+    !hhmm(item.checkInTime) || !hhmm(item.checkOutTime) ||
+    !['PRESENT', 'ABSENT', 'LATE', 'EXCUSED'].includes(item.attendance) ||
+    !['PENDING', 'VERIFIED', 'REJECTED'].includes(item.verification) ||
+    typeof item.evidence !== 'boolean' || !(item.evidenceLabel === null || text(item.evidenceLabel)) ||
+    !['CAPTURED', 'DENIED', 'TIMEOUT', 'UNAVAILABLE', 'LOW_ACCURACY', 'NOT_REQUESTED'].includes(item.locationState) ||
+    !(item.locationNote === null || typeof item.locationNote === 'string') ||
+    typeof item.notes !== 'string' ||
+    !(item.assignedSupervisorId === null && item.assignedSupervisorName === null || (text(item.assignedSupervisorId) && text(item.assignedSupervisorName))) ||
+    !(item.reviewedById === null && item.reviewedByName === null && item.reviewedAt === null || (text(item.reviewedById) && text(item.reviewedByName) && instant(item.reviewedAt))) ||
+    !(item.decisionReason === null || typeof item.decisionReason === 'string') ||
+    typeof item.overrideByAdmin !== 'boolean' ||
+    !Number.isSafeInteger(item.version) || item.version < 1 ||
+    !instant(item.submittedAt) || !instant(item.updatedAt) || Date.parse(item.updatedAt) < Date.parse(item.submittedAt)
+  ) return false
+  if (item.checkInTime && item.checkOutTime && item.checkInTime >= item.checkOutTime) return false
+  return true
+}
+
+export function mapAssignmentDetail(value: unknown, identity: Identity, expectedId: string): AssignmentDetail {
+  const d = value as AssignmentDetail
+  if (
+    !d || d.ownerId !== identity.id || d.complete !== true || !instant(d.generatedAt) ||
+    !canReadAssignments(identity) || !conflictPolicies.includes(d.conflictPolicy) ||
+    !d.record || d.record.id !== expectedId || !validateRecord(d.record, identity) ||
+    !Array.isArray(d.attendance) || !Array.isArray(d.supervisors) || !Array.isArray(d.facilities)
+  ) return fail()
+
+  const impact = mapAssignmentImpact(d.impact, identity, expectedId)
+  if (
+    impact.version !== d.record.version ||
+    impact.submittedAttendance !== d.record.submittedAttendance ||
+    impact.pendingAttendance !== d.record.pendingAttendance ||
+    impact.verifiedAttendance !== d.record.verifiedAttendance ||
+    impact.rejectedAttendance !== d.record.rejectedAttendance
+  ) return fail()
+
+  const seenAtt = new Set<string>()
+  for (const item of d.attendance) {
+    if (seenAtt.has(item.id) || !validateAttendanceItem(item, d.record)) return fail()
+    seenAtt.add(item.id)
+  }
+  if (
+    d.attendance.length !== impact.submittedAttendance ||
+    d.attendance.filter(a => a.verification === 'PENDING').length !== impact.pendingAttendance ||
+    d.attendance.filter(a => a.verification === 'VERIFIED').length !== impact.verifiedAttendance ||
+    d.attendance.filter(a => a.verification === 'REJECTED').length !== impact.rejectedAttendance
+  ) return fail()
+
+  const canManage = canManageAssignment(identity, d.record.branchId)
+  if (!canManage && (d.supervisors.length || d.facilities.length || impact.activeConflicts.length)) return fail()
+
+  const seenSup = new Set<string>()
+  for (const s of d.supervisors) {
+    if (
+      !s || hasPiiKey(s) || !text(s.id) || seenSup.has(s.id) || !text(s.name) ||
+      !Array.isArray(s.branchIds) || !s.branchIds.includes(d.record.branchId)
+    ) return fail()
+    seenSup.add(s.id)
+  }
+  const seenFac = new Set<string>()
+  for (const f of d.facilities) {
+    if (!f || !text(f.id) || seenFac.has(f.id) || f.branchId !== d.record.branchId || !text(f.name) || !['ACTIVE', 'ARCHIVED'].includes(f.state)) return fail()
+    seenFac.add(f.id)
+  }
+
+  return { ...d, identity, impact }
+}
+
 export function mapAssignmentCreated(value: unknown, identity: Identity, input: AssignmentInput) {
   const d = value as { record: AssignmentRecord; snapshot: AssignmentSnapshot; replayed: boolean }
   const i = validateAssignmentInput(input)
@@ -459,4 +799,26 @@ export function mapAssignmentCreated(value: unknown, identity: Identity, input: 
     !canScheduleBranch(identity, r.branchId)
   ) return fail()
   return { identity, record: r, snapshot: s, replayed: d.replayed }
+}
+
+export function mapAssignmentUpdated(value: unknown, identity: Identity, input: AssignmentEditInput): { detail: AssignmentDetail; replayed: boolean } {
+  const d = value as { detail: AssignmentDetail; replayed: boolean }
+  const n = validateAssignmentEdit(input)
+  if (!d || typeof d.replayed !== 'boolean') return fail()
+  const detail = mapAssignmentDetail(d.detail, identity, n.id)
+  const r = detail.record
+  const last = r.history.at(-1)
+  const expectedAction = n.state === 'COMPLETED' ? 'COMPLETE' : n.state === 'TERMINATED' ? 'TERMINATE' : 'UPDATE'
+  if (
+    !canManageAssignment(identity, r.branchId) ||
+    r.facilityId !== n.facilityId ||
+    r.supervisorId !== n.supervisorId ||
+    r.startDate !== n.startDate ||
+    r.endDate !== n.endDate ||
+    r.state !== n.state ||
+    r.version !== n.version + 1 ||
+    !last || last.actorId !== identity.id || last.action !== expectedAction || last.reason !== n.reason ||
+    !last.before || !last.after
+  ) return fail()
+  return { detail, replayed: d.replayed }
 }

@@ -5,6 +5,7 @@ import type { Branch } from '../services/contracts/branches'
 import type { WorkLocation } from '../services/contracts/manager-overview'
 import type { ActivityHistoryEntry, ActivityState, AllocationState } from '../services/contracts/activities'
 import type { AssignmentHistoryEntry, AssignmentState, ConflictPolicy } from '../services/contracts/assignments'
+import type { AttendanceHistoryEntry, AttendanceLocationState, AttendanceStatus, VerificationStatus } from '../services/contracts/attendance'
 
 export const organizationKey = 'fgae.synthetic.areas.v1'
 export const baseLocations: WorkLocation[] = [
@@ -64,6 +65,7 @@ export interface StoredAssignment {
   facilityId: string | null
   volunteerId: string
   supervisorId: string | null
+  historicalSupervisorIds?: string[]
   startDate: string
   endDate: string
   state: AssignmentState
@@ -79,6 +81,36 @@ export interface StoredAssignmentReceipt {
   id: string
   result?: unknown
 }
+export interface StoredAttendance {
+  id: string
+  assignmentId: string
+  date: string
+  checkInTime: string | null
+  checkOutTime: string | null
+  attendance: AttendanceStatus
+  verification: VerificationStatus
+  evidence: boolean
+  evidenceLabel: string | null
+  locationState: AttendanceLocationState
+  locationNote: string | null
+  notes: string
+  assignedSupervisorId: string | null
+  reviewedById: string | null
+  reviewedByName: string | null
+  reviewedAt: string | null
+  decisionReason: string | null
+  overrideByAdmin: boolean
+  version: number
+  submittedAt: string
+  updatedAt: string
+  history: AttendanceHistoryEntry[]
+}
+export interface StoredAttendanceReceipt {
+  actor: string
+  payload: string
+  id: string
+  result?: unknown
+}
 export interface OrganizationStore {
   projects?: ProjectMetadata[]
   projectReceipts?: Record<string, { actor: string; payload: string; record: ProjectMetadata }>
@@ -87,6 +119,8 @@ export interface OrganizationStore {
   assignments?: StoredAssignment[]
   assignmentReceipts?: Record<string, StoredAssignmentReceipt>
   assignmentConflictPolicy?: ConflictPolicy
+  attendance?: StoredAttendance[]
+  attendanceReceipts?: Record<string, StoredAttendanceReceipt>
   areas: Area[]
   branches?: Branch[]
   facilities?: Facility[]
@@ -102,6 +136,7 @@ export function readOrganization(): OrganizationStore {
       (d.projects !== undefined && !Array.isArray(d.projects)) ||
       (d.activities !== undefined && !Array.isArray(d.activities)) ||
       (d.assignments !== undefined && !Array.isArray(d.assignments)) ||
+      (d.attendance !== undefined && !Array.isArray(d.attendance)) ||
       !Array.isArray(d.areas) ||
       !d.receipts || typeof d.receipts !== 'object' ||
       (d.branches !== undefined && !Array.isArray(d.branches)) ||
@@ -289,4 +324,88 @@ export function organizationAssignments(data = readOrganization()): StoredAssign
 
 export function organizationConflictPolicy(data = readOrganization()): ConflictPolicy {
   return data.assignmentConflictPolicy === 'BLOCK' ? 'BLOCK' : 'WARN_ALLOW'
+}
+
+const seedAttendance: StoredAttendance[] = [
+  {
+    id: 'attendance-1',
+    assignmentId: 'assignment-1',
+    date: '2026-11-17',
+    checkInTime: '08:30',
+    checkOutTime: '12:45',
+    attendance: 'PRESENT',
+    verification: 'PENDING',
+    evidence: true,
+    evidenceLabel: 'Outreach sign-in sheet',
+    locationState: 'DENIED',
+    locationNote: 'Submitted without automatic location check; clinic sign-in sheet attached.',
+    notes: 'Completed household health referrals at Demo branch A service point.',
+    assignedSupervisorId: null,
+    reviewedById: null,
+    reviewedByName: null,
+    reviewedAt: null,
+    decisionReason: null,
+    overrideByAdmin: false,
+    version: 1,
+    submittedAt: '2026-11-17T12:50:00Z',
+    updatedAt: '2026-11-17T12:50:00Z',
+    history: [
+      {
+        id: 'att-hist-1',
+        actorId: 'fictional-person-7',
+        actor: 'Demo 8',
+        at: '2026-11-17T12:50:00Z',
+        action: 'SUBMIT',
+        verification: 'PENDING',
+        reason: 'Clinic sign-in sheet attached.',
+      },
+    ],
+  },
+  {
+    id: 'attendance-2',
+    assignmentId: 'assignment-2',
+    date: '2026-11-12',
+    checkInTime: '08:00',
+    checkOutTime: '14:00',
+    attendance: 'PRESENT',
+    verification: 'VERIFIED',
+    evidence: true,
+    evidenceLabel: 'Orientation register',
+    locationState: 'CAPTURED',
+    locationNote: 'Checked in at Demo branch A training room.',
+    notes: 'Attended complete volunteer orientation.',
+    assignedSupervisorId: 'fictional-person-5',
+    reviewedById: 'fictional-person-5',
+    reviewedByName: 'Demo 6',
+    reviewedAt: '2026-11-12T15:00:00Z',
+    decisionReason: 'Confirmed against Demo branch A orientation register.',
+    overrideByAdmin: false,
+    version: 1,
+    submittedAt: '2026-11-12T14:15:00Z',
+    updatedAt: '2026-11-12T15:00:00Z',
+    history: [
+      {
+        id: 'att-hist-2',
+        actorId: 'fictional-person-7',
+        actor: 'Demo 8',
+        at: '2026-11-12T14:15:00Z',
+        action: 'SUBMIT',
+        verification: 'PENDING',
+        reason: null,
+      },
+      {
+        id: 'att-hist-3',
+        actorId: 'fictional-person-5',
+        actor: 'Demo 6',
+        at: '2026-11-12T15:00:00Z',
+        action: 'VERIFY',
+        verification: 'VERIFIED',
+        reason: 'Confirmed against Demo branch A orientation register.',
+      },
+    ],
+  },
+]
+
+export function organizationAttendance(data = readOrganization()): StoredAttendance[] {
+  return [...new Map([...seedAttendance, ...(data.attendance ?? [])].map(a => [a.id, a])).values()]
 }

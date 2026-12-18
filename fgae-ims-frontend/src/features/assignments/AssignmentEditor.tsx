@@ -18,6 +18,7 @@ import {
   type AssignmentSnapshot,
 } from '../../services/contracts/assignments'
 import type { TranslationKey } from '../../i18n/locales/en/auth'
+import { OverlapWarningPanel, useUnsavedGuard } from './AssignmentShared'
 import { assignmentCopy } from './copy'
 
 type FormError = TranslationKey | 'invalidForm' | 'impactBlocked' | 'duplicateBlocked' | AssignmentBlockCode
@@ -73,22 +74,9 @@ export function AssignmentEditor({ snapshot, reload }: { snapshot: AssignmentSna
     review
   )
 
+  useUnsavedGuard(dirty, leave)
   useEffect(() => () => request.current?.abort(), [])
   useEffect(() => { if (error) feedback.current?.focus({ preventScroll: true }) }, [error])
-  useEffect(() => {
-    if (!dirty) return
-    const before = (e: BeforeUnloadEvent) => { if (!leave.current) { e.preventDefault(); e.returnValue = '' } }
-    const click = (e: MouseEvent) => {
-      if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return
-      const a = (e.target as HTMLElement).closest<HTMLAnchorElement>('a[href]')
-      if (!a || (a.hash && a.pathname === location.pathname)) return
-      if (window.confirm(t('orgUnsaved'))) leave.current = true
-      else e.preventDefault()
-    }
-    window.addEventListener('beforeunload', before)
-    document.addEventListener('click', click)
-    return () => { window.removeEventListener('beforeunload', before); document.removeEventListener('click', click) }
-  }, [dirty, t])
 
   const selectWork = (nextAllocId: string) => {
     setAllocationId(nextAllocId)
@@ -248,7 +236,8 @@ export function AssignmentEditor({ snapshot, reload }: { snapshot: AssignmentSna
           <div><dt>{c.datesCol}</dt><dd>{projectDate(saved.startDate, locale)} – {projectDate(saved.endDate, locale)}</dd></div>
         </dl>
         <div className="access-actions">
-          <a className="primary action-link project-open" href="/assignments">{c.back}</a>
+          <a className="primary action-link project-open" href={`/assignments/${encodeURIComponent(saved.id)}`}>{c.openAssignment}</a>
+          <a className="secondary action-link" href="/assignments">{c.back}</a>
           {canReadActivities(snapshot.identity) && (
             <a className="secondary action-link" href={`/activities/${encodeURIComponent(saved.activityId)}`}>{c.openActivity}</a>
           )}
@@ -384,32 +373,15 @@ export function AssignmentEditor({ snapshot, reload }: { snapshot: AssignmentSna
                 <div className="feedback error" role="alert"><p>{c.duplicateWarning}</p></div>
               )}
 
-              {!conflictCheck.duplicate && conflictCheck.overlaps.length > 0 && (
-                <div className="activity-cancel-warning" role="region" aria-label={c.conflictTitle}>
-                  <h3>{c.conflictTitle}</h3>
-                  <p>{c.conflictIntro}</p>
-                  <ul className="assignment-conflict-list">
-                    {conflictCheck.overlaps.map(item => (
-                      <li key={item.id}>
-                        <strong>{item.activityTitle}</strong> · {item.branchName} ({projectDate(item.startDate, locale)} – {projectDate(item.endDate, locale)})
-                      </li>
-                    ))}
-                  </ul>
-                  {snapshot.conflictPolicy === 'BLOCK' ? (
-                    <p className="feedback error" role="status">{c.conflictBlockRule}</p>
-                  ) : (
-                    <div className="area-confirm">
-                      <input
-                        id="assignment-conflict-ack"
-                        type="checkbox"
-                        checked={conflictAck}
-                        disabled={busy}
-                        onChange={e => { setConflictAck(e.target.checked); setError(null) }}
-                      />
-                      <label htmlFor="assignment-conflict-ack">{c.conflictAckLabel}</label>
-                    </div>
-                  )}
-                </div>
+              {!conflictCheck.duplicate && (
+                <OverlapWarningPanel
+                  idPrefix="assignment"
+                  overlaps={conflictCheck.overlaps}
+                  conflictPolicy={snapshot.conflictPolicy}
+                  conflictAck={conflictAck}
+                  disabled={busy}
+                  onChangeAck={next => { setConflictAck(next); setError(null) }}
+                />
               )}
 
               <div className="field">

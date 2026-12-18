@@ -24,16 +24,90 @@
 .assignments-page .assignment-conflict-list li + li {
   margin-top: 4px;
 }
+.assignments-page .assignment-diff-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 8px;
+}
+.assignments-page .assignment-diff-grid h3,
+.assignments-page .assignment-diff-grid h4 {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+.assignments-page .assignment-state-group {
+  margin: 0 0 24px;
+  padding: 18px 20px;
+  border: 1px solid var(--divider);
+  border-radius: 12px;
+  display: grid;
+  gap: 12px;
+}
+.assignments-page .assignment-state-group legend {
+  padding: 0 8px;
+  font-weight: 650;
+  font-size: 14px;
+}
+.assignments-page .assignment-radio-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-height: 48px;
+  padding: 10px 12px;
+  border: 1px solid var(--divider);
+  border-radius: 10px;
+  background: var(--white);
+  cursor: pointer;
+}
+.assignments-page .assignment-radio-option:has(input:checked) {
+  border-color: var(--sky);
+  background: var(--pale-sky);
+}
+.assignments-page .assignment-radio-option input {
+  margin: 3px 0 0;
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  accent-color: var(--sky-dark);
+}
+.assignments-page .assignment-radio-option > span {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.assignments-page .assignment-att-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.assignments-page .project-history-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 12px;
+}
+.assignments-page .project-history-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.assignments-page .project-history-list li p {
+  margin: 4px 0 0;
+}
 @media (max-width: 960px) {
-  .assignments-page .activity-badges .facility-status[data-state='TERMINATED'] {
-  color: var(--muted);
-  background: #F1F5F9;
-}
-.activities-page .activity-detail-drawer .activity-detail-actions {
-  margin: 4px 0 16px;
-}
-.assignments-page .assignment-work-cell {
+  .assignments-page .assignment-work-cell {
     grid-column: 1;
     padding-left: 56px;
+  }
+}
+@media (max-width: 700px) {
+  .assignments-page .assignment-diff-grid {
+    grid-template-columns: minmax(0, 1fr);
   }
 }

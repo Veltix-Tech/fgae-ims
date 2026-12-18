@@ -21,10 +21,14 @@ import {
   canScheduleBranch,
   detectAssignmentConflicts,
   mapAssignmentCreated,
+  mapAssignmentDetail,
+  mapAssignmentImpact,
   mapAssignments,
+  mapAssignmentUpdated,
   validateAssignmentInput,
   type AssignmentInput,
 } from '../services/contracts/assignments'
+import { attendanceService } from '../mocks/attendance'
 
 const files = vi.hoisted(() => new Map<string, unknown>())
 vi.mock('../mocks/registration-store', () => ({
@@ -454,5 +458,158 @@ describe('ASSIGN-01 / ASSIGN-02 assignments service and contracts', () => {
       expect(v.trim().length).toBeGreaterThan(0)
       expect(v).not.toContain('።')
     }
+  })
+
+  it('supports ASSIGN-03 detail and ASSIGN-04 edit, supervisor changes preserving historical ownership, completion guards and termination', async () => {
+    const sa = await login('super.admin@example.test')
+    const detail = await assignmentService.detail('assignment-1')
+    expect(detail.record).toMatchObject({ id: 'assignment-1', state: 'ACTIVE', supervisorId: null })
+    expect(detail.attendance).toHaveLength(1)
+    expect(detail.attendance[0]).toMatchObject({ id: 'attendance-1', verification: 'PENDING', locationState: 'DENIED' })
+
+    // Assign supervisor, verify attendance-1, then clear supervisor to verify historical reviewer & historical supervision persist
+    await login('branch.manager@example.test')
+    const impact = await assignmentService.impact('assignment-1')
+    expect(impact.pendingAttendance).toBe(1)
+
+    const addSupReq = {
+      id: 'assignment-1',
+      version: detail.record.version,
+      facilityId: 'synthetic-facility-a2',
+      supervisorId: 'fictional-person-5',
+      startDate: '2026-11-17',
+      endDate: '2026-11-25',
+      state: 'ACTIVE' as const,
+      conflictAcknowledged: false,
+      reason: 'Assign branch field supervisor for clinic attendance review',
+      idempotencyKey: crypto.randomUUID(),
+    }
+    const addedSup = await assignmentService.update(addSupReq)
+    expect(addedSup.replayed).toBe(false)
+    expect(addedSup.detail.record.supervisorId).toBe('fictional-person-5')
+    expect(addedSup.detail.attendance[0]!.assignedSupervisorId).toBe('fictional-person-5')
+
+    // Cannot mark COMPLETED while pending attendance exists
+    await expect(assignmentService.update({
+      ...addSupReq,
+      version: addedSup.detail.record.version,
+      state: 'COMPLETED',
+      reason: 'Try premature completion',
+      idempotencyKey: crypto.randomUUID(),
+    })).rejects.toMatchObject({ code: 'IMPACT_BLOCKED' })
+
+    // Field Supervisor reviews attendance-1
+    await login('field.supervisor@example.test')
+    const verified = await attendanceService.verify({
+      id: 'attendance-1',
+      version: 1,
+      decision: 'VERIFIED',
+      reason: 'Verified manual clinic sign-in log',
+      idempotencyKey: crypto.randomUUID(),
+    })
+    expect(verified.record.verification).toBe('VERIFIED')
+
+    // Branch Manager unassigns Field Supervisor & validates historical ownership + historical read access
+    await login('branch.manager@example.test')
+    const v2 = (await assignmentService.detail('assignment-1')).record
+    const swapped = await assignmentService.update({
+      id: 'assignment-1',
+      version: v2.version,
+      facilityId: 'synthetic-facility-a2',
+      supervisorId: null,
+      startDate: '2026-11-17',
+      endDate: '2026-11-25',
+      state: 'ACTIVE',
+      conflictAcknowledged: false,
+      reason: 'Reassign supervisor slot after shift rotation',
+      idempotencyKey: crypto.randomUUID(),
+    })
+    expect(swapped.detail.record.historicalSupervisorIds).toContain('fictional-person-5')
+    expect(swapped.detail.attendance[0]).toMatchObject({ reviewedById: 'fictional-person-5', reviewedByName: 'Demo 6', verification: 'VERIFIED' })
+    expect(swapped.detail.record.history.at(-1)?.before?.supervisorId).toBe('fictional-person-5')
+    expect(swapped.detail.record.history.at(-1)?.after?.supervisorId).toBeNull()
+
+    // Previous Field Supervisor retains historical read access on assignment-1 even after reassignment
+    await login('field.supervisor@example.test')
+    const fsDetail = await assignmentService.detail('assignment-1')
+    expect(fsDetail.record.id).toBe('assignment-1')
+    expect(fsDetail.supervisors).toEqual([])
+    expect(fsDetail.facilities).toEqual([])
+
+    // No-op & stale version checks + idempotent replay after later edits
+    await login('branch.manager@example.test')
+    await expect(assignmentService.update({
+      ...addSupReq,
+      version: swapped.detail.record.version - 1,
+      idempotencyKey: crypto.randomUUID(),
+    })).rejects.toMatchObject({ code: 'CONFLICT' })
+    await expect(assignmentService.update({
+      id: 'assignment-1',
+      version: swapped.detail.record.version,
+      facilityId: 'synthetic-facility-a2',
+      supervisorId: null,
+      startDate: '2026-11-17',
+      endDate: '2026-11-25',
+      state: 'ACTIVE',
+      conflictAcknowledged: false,
+      reason: 'No actual field modification',
+      idempotencyKey: crypto.randomUUID(),
+    })).rejects.toMatchObject({ code: 'VALIDATION' })
+
+    const replayAdd = await assignmentService.update(addSupReq)
+    expect(replayAdd.replayed).toBe(true)
+    expect(replayAdd.detail.record.version).toBe(addSupReq.version + 1)
+
+    // Terminate preserves attendance and frees branch allocation capacity; ended record is read-only
+    const beforeCap = (await assignmentService.load()).workOptions.find(w => w.allocationId === 'synthetic-work-outreach')!.remaining
+    const ended = await assignmentService.update({
+      id: 'assignment-1',
+      version: swapped.detail.record.version,
+      facilityId: 'synthetic-facility-a2',
+      supervisorId: null,
+      startDate: '2026-11-17',
+      endDate: '2026-11-25',
+      state: 'TERMINATED',
+      conflictAcknowledged: false,
+      reason: 'End assignment early cleanly',
+      idempotencyKey: crypto.randomUUID(),
+    })
+    expect(ended.detail.record.state).toBe('TERMINATED')
+    expect(ended.detail.attendance).toHaveLength(1)
+    const afterCap = (await assignmentService.load()).workOptions.find(w => w.allocationId === 'synthetic-work-outreach')!.remaining
+    expect(afterCap).toBe(beforeCap + 1)
+    await expect(assignmentService.update({
+      id: 'assignment-1',
+      version: ended.detail.record.version,
+      facilityId: 'synthetic-facility-a2',
+      supervisorId: null,
+      startDate: '2026-11-17',
+      endDate: '2026-11-25',
+      state: 'ACTIVE',
+      conflictAcknowledged: false,
+      reason: 'Cannot reopen ended assignment',
+      idempotencyKey: crypto.randomUUID(),
+    })).rejects.toMatchObject({ code: 'IMPACT_BLOCKED' })
+
+    // Non-branch-manager roles denied detail/impact/edit across scopes
+    await login('area.manager@example.test')
+    await expect(assignmentService.impact('assignment-1')).rejects.toMatchObject({ code: 'FORBIDDEN' })
+    await expect(assignmentService.update({ ...addSupReq, version: 1, idempotencyKey: crypto.randomUUID() })).rejects.toMatchObject({ code: 'FORBIDDEN' })
+    await login('hr@example.test')
+    await expect(assignmentService.detail('assignment-1')).rejects.toMatchObject({ code: 'FORBIDDEN' })
+
+    // Live AuthClient GET/PUT detail, impact, update validation (as bm actor matching ownership/audit actor)
+    const bm = await login('branch.manager@example.test')
+    const putReq = { ...addSupReq, version: 1, idempotencyKey: crypto.randomUUID() }
+    const fetcher = vi.fn(async (url: string, init?: RequestInit) => {
+      if (url.endsWith('/impact')) return new Response(JSON.stringify({ success: true, data: { ...impact, ownerId: bm.id } }), { status: 200 })
+      if (init?.method === 'PUT') return new Response(JSON.stringify({ success: true, data: { detail: { ...addedSup.detail, ownerId: bm.id, impact: { ...addedSup.detail.impact, ownerId: bm.id } }, replayed: false } }), { status: 200 })
+      return new Response(JSON.stringify({ success: true, data: { ...fsDetail, ownerId: bm.id, impact: { ...fsDetail.impact, ownerId: bm.id } } }), { status: 200 })
+    })
+    const liveClient = new AuthClient('/api', fetcher as unknown as typeof fetch)
+    expect(mapAssignmentImpact(await liveClient.organization('/assignments/assignment-1/impact', 'GET'), bm, 'assignment-1').assignmentId).toBe('assignment-1')
+    expect(mapAssignmentDetail(await liveClient.organization('/assignments/assignment-1', 'GET'), bm, 'assignment-1').record.id).toBe('assignment-1')
+    expect(mapAssignmentUpdated(await liveClient.organization('/assignments/assignment-1', 'PUT', putReq), bm, putReq).detail.record.version).toBe(2)
+    expect(sa.id).toBeTruthy()
   })
 })

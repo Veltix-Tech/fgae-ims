@@ -187,7 +187,7 @@ function buildSnapshot(identity: Identity): ActivitySnapshot {
   const branchMap = new Map(branches.map(b => [b.id, b.name]))
   const projectMap = new Map(projects.map(p => [p.id, p.name]))
   const attByAssignment = new Map<string, ReturnType<typeof participantAttendance>[number][]>()
-  for (const att of participantAttendance()) {
+  for (const att of participantAttendance(store)) {
     const list = attByAssignment.get(att.assignmentId) ?? []
     list.push(att)
     attByAssignment.set(att.assignmentId, list)
@@ -222,7 +222,7 @@ function computeImpact(
   storeOverride?: ReturnType<typeof readOrganization>,
 ): ActivityImpact {
   const allAssignments = readAssignments(storeOverride)
-  const attAll = participantAttendance()
+  const attAll = participantAttendance(storeOverride)
   const areaImpacts: ActivityAreaImpact[] = []
   const branchImpacts: ActivityBranchImpact[] = []
   const allBranchDueDates: string[] = []
@@ -314,7 +314,7 @@ function buildDetail(id: string, identity: Identity, storeOverride?: ReturnType<
   const areaMap = new Map(areas.map(a => [a.id, a.name]))
   const branchMap = new Map(branches.map(b => [b.id, b.name]))
   const projectMap = new Map(projects.map(p => [p.id, p.name]))
-  const attAll = participantAttendance()
+  const attAll = participantAttendance(store)
   const attByAssignment = new Map<string, typeof attAll>()
   for (const att of attAll) {
     const list = attByAssignment.get(att.assignmentId) ?? []
@@ -342,7 +342,7 @@ function buildDetail(id: string, identity: Identity, storeOverride?: ReturnType<
           (g.role === 'PROJECT_MANAGER' && g.scope.kind === 'project' && !!row.projectId && g.scope.id === row.projectId),
         )
         if (isSelfOnly) {
-          const isSupervising = identity.grants.some(g => g.role === 'FIELD_SUPERVISOR' && g.scope.kind === 'supervision' && g.scope.id === identity.id) && a.supervisorId === identity.id
+          const isSupervising = identity.grants.some(g => g.role === 'FIELD_SUPERVISOR' && g.scope.kind === 'supervision' && g.scope.id === identity.id) && (a.supervisorId === identity.id || (a.historicalSupervisorIds?.includes(identity.id) ?? false))
           const isOwn = identity.grants.some(g => g.role === 'VOLUNTEER' && g.scope.kind === 'self' && g.scope.id === identity.id) && a.volunteerId === identity.id
           if (!isSupervising && !isOwn) continue
         }
@@ -422,7 +422,7 @@ export const activityService: ActivityService = {
     const branches = organizationBranches(store)
     const projects = organizationProjects(store)
     const allAssignments = readAssignments(store)
-    const attAll = participantAttendance()
+    const attAll = participantAttendance(store)
     const areaMap = new Map(areas.map(a => [a.id, a]))
     const branchMap = new Map(branches.map(b => [b.id, b]))
     const projectMap = new Map(projects.map(p => [p.id, p.name]))
@@ -701,6 +701,7 @@ export const activityService: ActivityService = {
               a.activityId === old.id && a.state === 'ACTIVE'
                 ? {
                     ...a,
+                    historicalSupervisorIds: [...new Set([...(a.historicalSupervisorIds ?? []), ...(a.supervisorId ? [a.supervisorId] : [])])],
                     state: 'TERMINATED',
                     version: a.version + 1,
                     updatedAt: at,

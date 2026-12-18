@@ -1,6 +1,6 @@
-import { organizationFacilities } from './organization-store'
+import { organizationFacilities, readOrganization } from './organization-store'
 import type { AllowanceSummary, AssignmentSummary, AttendanceSummary, BudgetSummary, PaymentSummary } from '../services/contracts/participant-overview'
-import { allocations, attendance, readAllocations, readAssignments, readWorkLocations, seedAssignmentIds } from './operations'
+import { allocations, readAllocations, readAssignments, readAttendance, readWorkLocations, seedAssignmentIds } from './operations'
 import { readProfile, readRegisteredIdentities, readVolunteerMaintenance } from './credentials'
 import { accounts } from './identities'
 const placement = { branchId: 'fictional-branch-a', areaId: 'fictional-area-a', projectId: 'fictional-project-a' }
@@ -28,9 +28,15 @@ export function participantAssignments(): AssignmentSummary[] {
     }
   })
 }
-export function participantAttendance(): AttendanceSummary[] {
-  const work = participantAssignments()
-  return attendance.map(row => ({ id: row.id, assignmentId: row.assignmentId, date: work.find(item => item.id === row.assignmentId)!.startAt.slice(0, 10), attendance: 'PRESENT', verification: row.state === 'APPROVED' ? 'VERIFIED' : 'PENDING', evidence: true }))
+export function participantAttendance(data = readOrganization()): AttendanceSummary[] {
+  return readAttendance(data).map(row => ({
+    id: row.id,
+    assignmentId: row.assignmentId,
+    date: row.date,
+    attendance: row.attendance,
+    verification: row.verification,
+    evidence: row.evidence,
+  }))
 }
 // Fictional finance records, not organizational fee/budget policy. Minor units are ETB cents.
 export const allowanceRecords: AllowanceSummary[] = (['SUBMITTED', 'VERIFIED', 'APPROVED', 'PROCESSING', 'PAID', 'FAILED', 'RETURNED', 'CANCELLED'] as const).map((state, index) => ({ ...placement, id: `synthetic-allowance-${index}`, title: `Community outreach allowance ${index + 1}`, volunteerId: 'fictional-person-7', supervisorId: 'fictional-person-5', createdBy: 'fictional-person-8', approvedBy: ['APPROVED', 'PROCESSING', 'PAID', 'FAILED'].includes(state) ? 'fictional-finance-reviewer' : null, amountMinor: (index + 1) * 10000, state, updatedAt: `2026-11-${String(10 + index).padStart(2, '0')}T08:00:00Z` }))

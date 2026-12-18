@@ -1,6 +1,7 @@
 import './styles/projects.css'
 import './styles/activities.css'
 import './styles/assignments.css'
+import './styles/attendance.css'
 import './styles/volunteers.css'
 import './styles/review.css'
 import './styles/areas.css'
@@ -72,16 +73,24 @@ const activityPage = activityRoute
       : activityRoute[2] ? undefined : 'activities-list')
   : undefined
 const branchProgressPage = window.location.pathname === '/branch-progress' ? 'branch-progress' : undefined
-const assignmentPage = window.location.pathname === '/assignments'
-  ? 'assignments-list'
-  : window.location.pathname === '/assignments/new'
+const assignmentRoute = /^\/assignments(?:\/([^/]+))?(\/edit)?$/.exec(window.location.pathname)
+let assignmentId: string | undefined
+if (assignmentRoute?.[1] && assignmentRoute[1] !== 'new') {
+  try { assignmentId = decodeURIComponent(assignmentRoute[1]) } catch { assignmentId = 'invalid-path' }
+}
+const assignmentPage = assignmentRoute
+  ? (assignmentRoute[1] === 'new' && !assignmentRoute[2]
     ? 'assignments-create'
-    : undefined
-const page = projectPage ?? activityPage ?? branchProgressPage ?? assignmentPage ?? volunteerPage ?? reviewPage ?? facilityPage ?? branchPage ?? areaPage ?? accessPage ?? portfolioPage ?? participantPage ?? managerPage ?? (window.location.pathname === '/workspaces/hr' ? 'hr' : window.location.pathname === '/workspaces/super-admin' ? 'overview' : window.location.pathname === '/account' ? 'account' : window.location.pathname === '/my-application/edit' ? 'corrections' : window.location.pathname === '/my-application' ? 'application' : window.location.pathname === '/register' ? 'register' : window.location.pathname === '/first-login' ? 'first' : window.location.pathname === '/reset-password' ? 'reset' : window.location.pathname === '/forgot-password' ? 'recovery' : 'sign-in')
-const protectedEntry = !projectPage && !activityPage && !branchProgressPage && !assignmentPage && !volunteerPage && !reviewPage && !facilityPage && !branchPage && !areaPage && !accessPage && !portfolioPage && !participantPage && !managerPage && !['/', '/sign-in', '/forgot-password', '/reset-password', '/first-login', '/register', '/my-application', '/my-application/edit', '/account', '/workspaces/super-admin', '/workspaces/hr'].includes(window.location.pathname)
+    : assignmentId
+      ? (assignmentRoute[2] ? 'assignments-edit' : 'assignments-detail')
+      : assignmentRoute[2] ? undefined : 'assignments-list')
+  : undefined
+const attendancePage = window.location.pathname === '/attendance' ? 'attendance-list' : undefined
+const page = projectPage ?? activityPage ?? branchProgressPage ?? assignmentPage ?? attendancePage ?? volunteerPage ?? reviewPage ?? facilityPage ?? branchPage ?? areaPage ?? accessPage ?? portfolioPage ?? participantPage ?? managerPage ?? (window.location.pathname === '/workspaces/hr' ? 'hr' : window.location.pathname === '/workspaces/super-admin' ? 'overview' : window.location.pathname === '/account' ? 'account' : window.location.pathname === '/my-application/edit' ? 'corrections' : window.location.pathname === '/my-application' ? 'application' : window.location.pathname === '/register' ? 'register' : window.location.pathname === '/first-login' ? 'first' : window.location.pathname === '/reset-password' ? 'reset' : window.location.pathname === '/forgot-password' ? 'recovery' : 'sign-in')
+const protectedEntry = !projectPage && !activityPage && !branchProgressPage && !assignmentPage && !attendancePage && !volunteerPage && !reviewPage && !facilityPage && !branchPage && !areaPage && !accessPage && !portfolioPage && !participantPage && !managerPage && !['/', '/sign-in', '/forgot-password', '/reset-password', '/first-login', '/register', '/my-application', '/my-application/edit', '/account', '/workspaces/super-admin', '/workspaces/hr'].includes(window.location.pathname)
 // C-AUTH-06: the email link carries a fragment token, consumed into memory and removed from history.
 const resetTokens = page === 'reset' ? new URLSearchParams(window.location.hash.slice(1)).getAll('token') : []
 const resetToken = resetTokens.length === 1 && resetTokens[0]!.length <= 2048 ? resetTokens[0]! : ''
 if (page === 'reset') history.replaceState(null, '', '/reset-password')
 if (page === 'sign-in' && window.location.pathname !== '/sign-in') history.replaceState(null, '', '/sign-in')
-createRoot(document.getElementById('root')!).render(<StrictMode><LocaleProvider><App projectId={projectId} activityId={activityId} volunteerId={volunteerId} reviewId={reviewId} facilityId={facilityId} branchId={branchId} areaId={areaId} accessId={accessId} page={page} protectedEntry={protectedEntry} resetToken={resetToken} /></LocaleProvider></StrictMode>)
+createRoot(document.getElementById('root')!).render(<StrictMode><LocaleProvider><App projectId={projectId} activityId={activityId} assignmentId={assignmentId} volunteerId={volunteerId} reviewId={reviewId} facilityId={facilityId} branchId={branchId} areaId={areaId} accessId={accessId} page={page} protectedEntry={protectedEntry} resetToken={resetToken} /></LocaleProvider></StrictMode>)

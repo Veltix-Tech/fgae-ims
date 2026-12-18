@@ -2,6 +2,7 @@ import { test, expect, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { activityCopy } from '../src/features/activities/copy'
 import { assignmentCopy } from '../src/features/assignments/copy'
+import type { AssignmentRecord } from '../src/services/contracts/assignments'
 import { en } from '../src/i18n/locales/en/auth'
 import { am } from '../src/i18n/locales/am/auth'
 
@@ -122,6 +123,26 @@ for (const locale of ['en', 'am'] as const) {
     await page.locator('#assignment-confirm').check()
     await page.getByRole('button', { name: c.scheduleButton, exact: true }).click()
     await expect(page.getByRole('heading', { name: c.savedHeading, exact: true })).toBeVisible()
+
+    // ASSIGN-03 /assignments/:id & ASSIGN-04 /assignments/:id/edit
+    await page.getByRole('link', { name: c.openAssignment, exact: true }).click()
+    await expect(page).toHaveURL(/\/assignments\/synthetic-assignment-/)
+    await expect(page.locator('#assignments-heading')).toHaveText(c.detailHeading)
+    await responsive(page, `assignment-detail-${locale}`)
+
+    await page.getByRole('link', { name: c.editAction, exact: true }).click()
+    await expect(page).toHaveURL(/\/assignments\/synthetic-assignment-[^/]+\/edit$/)
+    await expect(page.locator('#assignments-heading')).toHaveText(c.editHeading)
+    await responsive(page, `assignment-edit-${locale}`)
+
+    await choose(page, 'assignment-edit-facility', 'synthetic-facility-a2')
+    await expect(page.locator('#assignment-edit-confirm')).toHaveCount(0)
+    await page.locator('#assignment-edit-reason').fill('Switch clinic location cleanly in one step')
+    await page.getByRole('button', { name: c.saveEditButton, exact: true }).click()
+    await expect(page.getByRole('heading', { name: c.editedHeading, exact: true })).toBeVisible()
+    await page.getByRole('link', { name: c.openAssignment, exact: true }).click()
+    await page.getByRole('button', { name: c.historyHeading, exact: true }).click()
+    await expect(page.locator('.review-history > li')).toHaveCount(2)
 
     // Reload /assignments -> persisted new assignment appears cleanly
     await page.goto('/assignments')
@@ -306,7 +327,7 @@ test('live branch-progress and assignments endpoints retry with same idempotency
     ],
   }
 
-  let storedAssignments: Record<string, unknown>[] = []
+  let storedAssignments: AssignmentRecord[] = []
   const workOptions = [
     {
       allocationId: 'live-br-alloc-1',
@@ -361,7 +382,7 @@ test('live branch-progress and assignments endpoints retry with same idempotency
     postKeys.push(r.request().headers()['idempotency-key']!)
     postAttempts++
     if (postAttempts === 1) return r.fulfill({ status: 503, json: { code: 'UNAVAILABLE' } })
-    const record = {
+    const record: AssignmentRecord = {
       id: 'live-assign-1',
       activityId: 'live-act-1',
       activityCode: 'LIVE-ACT-1',
@@ -379,7 +400,8 @@ test('live branch-progress and assignments endpoints retry with same idempotency
       volunteerId: body.volunteerId,
       volunteerName: 'Live Volunteer',
       supervisorId: body.supervisorId,
-      supervisorName: 'Live Supervisor',
+      supervisorName: body.supervisorId ? 'Live Supervisor' : null,
+      historicalSupervisorIds: [],
       startDate: body.startDate,
       endDate: body.endDate,
       state: 'ACTIVE',
@@ -421,5 +443,114 @@ test('live branch-progress and assignments endpoints retry with same idempotency
   await expect(page.getByRole('heading', { name: c.savedHeading, exact: true })).toBeVisible()
   expect(postKeys[0]).toBeTruthy()
   expect(postKeys[1]).toBe(postKeys[0])
+
+  // Verify live ASSIGN-03 detail, /impact and ASSIGN-04 PUT /assignments/:id retry
+  await page.route('**/assignments/live-assign-1', r => {
+    if (r.request().isNavigationRequest()) return r.continue()
+    const current = storedAssignments[0]!
+    const detailPayload = {
+      ownerId: actor.id,
+      complete: true,
+      generatedAt: '2026-12-01T09:20:00Z',
+      conflictPolicy: 'WARN_ALLOW',
+      record: current,
+      impact: {
+        ownerId: actor.id,
+        assignmentId: current.id,
+        version: current.version,
+        branchTarget: 2,
+        branchAssigned: 1,
+        activityStartDate: '2026-12-05',
+        branchDueDate: '2026-12-20',
+        activityState: 'OPEN',
+        branchState: 'ASSIGNED',
+        submittedAttendance: 0,
+        pendingAttendance: 0,
+        verifiedAttendance: 0,
+        rejectedAttendance: 0,
+        activeConflicts: [],
+      },
+      attendance: [],
+      supervisors: [{ id: 'live-sup-1', name: 'Live Supervisor', branchIds: ['live-branch-a'] }],
+      facilities: [{ id: 'live-fac-1', branchId: 'live-branch-a', name: 'Live Clinic Room', state: 'ACTIVE' }],
+    }
+    if (r.request().method() === 'GET') return r.fulfill({ json: { success: true, data: detailPayload } })
+    const body = r.request().postDataJSON()
+    const updated = {
+      ...current,
+      supervisorId: body.supervisorId,
+      supervisorName: body.supervisorId ? 'Live Supervisor' : null,
+      historicalSupervisorIds: current.supervisorId ? [current.supervisorId] : [],
+      state: body.state,
+      needsSupervisor: body.state === 'ACTIVE' && body.supervisorId === null,
+      version: current.version + 1,
+      updatedAt: '2026-12-01T09:25:00Z',
+      history: [
+        ...current.history,
+        {
+          id: 'h-2',
+          actorId: actor.id,
+          actor: actor.display_name,
+          at: '2026-12-01T09:25:00Z',
+          action: (body.state === 'TERMINATED' ? 'TERMINATE' : body.state === 'COMPLETED' ? 'COMPLETE' : 'UPDATE') as AssignmentRecord['history'][number]['action'],
+          reason: body.reason,
+          before: {
+            facilityId: current.facilityId,
+            facilityName: current.facilityName,
+            supervisorId: current.supervisorId,
+            supervisorName: current.supervisorName,
+            startDate: current.startDate,
+            endDate: current.endDate,
+            state: current.state,
+          },
+          after: {
+            facilityId: body.facilityId,
+            facilityName: body.facilityId ? 'Live Clinic Room' : null,
+            supervisorId: body.supervisorId,
+            supervisorName: body.supervisorId ? 'Live Supervisor' : null,
+            startDate: body.startDate,
+            endDate: body.endDate,
+            state: body.state,
+          },
+        },
+      ],
+    }
+    storedAssignments = [updated]
+    return r.fulfill({ json: { success: true, data: { detail: { ...detailPayload, record: updated, impact: { ...detailPayload.impact, version: updated.version } }, replayed: false } } })
+  })
+  await page.route('**/assignments/live-assign-1/impact', r => {
+    const current = storedAssignments[0]!
+    return r.fulfill({
+      json: {
+        success: true,
+        data: {
+          ownerId: actor.id,
+          assignmentId: current.id,
+          version: current.version,
+          branchTarget: 2,
+          branchAssigned: 1,
+          activityStartDate: '2026-12-05',
+          branchDueDate: '2026-12-20',
+          activityState: 'OPEN',
+          branchState: 'ASSIGNED',
+          submittedAttendance: 0,
+          pendingAttendance: 0,
+          verifiedAttendance: 0,
+          rejectedAttendance: 0,
+          activeConflicts: [],
+        },
+      },
+    })
+  })
+
+  await page.getByRole('link', { name: c.openAssignment, exact: true }).click()
+  await expect(page.locator('#assignments-heading')).toHaveText(c.detailHeading)
+  await page.getByRole('link', { name: c.editAction, exact: true }).click()
+  await expect(page.locator('#assignments-heading')).toHaveText(c.editHeading)
+  await page.locator('#assignment-state-TERMINATED').check()
+  await page.locator('#assignment-edit-reason').fill('End live assignment early')
+  await page.locator('#assignment-edit-confirm').check()
+  await page.getByRole('button', { name: c.saveEditButton, exact: true }).click()
+  await expect(page.getByRole('heading', { name: c.editedHeading, exact: true })).toBeVisible()
   expect(await page.evaluate(() => Object.keys(localStorage).some(k => k.startsWith('fgae.synthetic')))).toBe(false)
 })
