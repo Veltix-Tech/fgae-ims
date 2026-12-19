@@ -6,6 +6,7 @@ import {
   projectIdParamSchema,
   reviewProjectSchema,
 } from "../../../src/modules/projects/projects.schema.js";
+import { canChangeTaskDepartment } from "../../../src/modules/projects/projects.workflow.js";
 
 const validProject = {
   programId: "550e8400-e29b-41d4-a716-446655440000",
@@ -16,6 +17,7 @@ const validProject = {
   endDate: "2027-03-15",
   tasks: [
     {
+      departmentId: "550e8400-e29b-41d4-a716-446655440002",
       title: "Conduct community assessment",
       description: "Assess community health needs.",
       dueDate: "2027-01-15",
@@ -41,6 +43,7 @@ describe("createProjectTaskSchema", () => {
   it("accepts a valid task", () => {
     expect(
       createProjectTaskSchema.safeParse({
+        departmentId: "550e8400-e29b-41d4-a716-446655440002",
         title: "Conduct community assessment",
         description: "Assess community needs.",
         dueDate: "2027-01-15",
@@ -51,14 +54,36 @@ describe("createProjectTaskSchema", () => {
   it("rejects a task with a short title", () => {
     expect(
       createProjectTaskSchema.safeParse({
+        departmentId: "550e8400-e29b-41d4-a716-446655440002",
         title: "A",
       }).success,
     ).toBe(false);
   });
 
+  it("requires a Department for every task", () => {
+    expect(
+      createProjectTaskSchema.safeParse({
+        title: "Conduct assessment",
+      }).success,
+    ).toBe(false);
+  });
+
+  it("prevents changing a task Department after volunteer assignments exist", () => {
+    expect(canChangeTaskDepartment("department-1", "department-2", 1)).toBe(
+      false,
+    );
+    expect(canChangeTaskDepartment("department-1", "department-1", 1)).toBe(
+      true,
+    );
+    expect(canChangeTaskDepartment("department-1", "department-2", 0)).toBe(
+      true,
+    );
+  });
+
   it("rejects unexpected fields", () => {
     expect(
       createProjectTaskSchema.safeParse({
+        departmentId: "550e8400-e29b-41d4-a716-446655440002",
         title: "Conduct assessment",
         status: "COMPLETED",
       }).success,

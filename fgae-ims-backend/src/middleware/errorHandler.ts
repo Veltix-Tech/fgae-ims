@@ -17,6 +17,19 @@ const errorHandler: ErrorRequestHandler = (err, req, res, next) => {
     return;
   }
 
+  if (
+    typeof err === "object" &&
+    err !== null &&
+    "type" in err &&
+    err.type === "entity.too.large"
+  ) {
+    res.status(413).json({
+      status: "error",
+      message: "Request body exceeds the allowed size",
+    });
+    return;
+  }
+
   // Log unexpected errors for developers.
   console.error("Unexpected error:", err);
 

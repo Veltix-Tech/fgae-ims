@@ -8,6 +8,7 @@ declare global {
         userId: string;
         sessionId: string;
       };
+      requestId?: string;
     }
   }
 }

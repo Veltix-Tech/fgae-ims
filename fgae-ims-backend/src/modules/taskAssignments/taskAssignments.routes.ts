@@ -1,4 +1,5 @@
 import { Router, type RequestHandler } from "express";
+import { authenticate } from "../../middleware/authenticate.js";
 
 import type { TaskAssignmentService } from "./taskAssignments.service.js";
 import { createTaskAssignmentController } from "./taskAssignments.controller.js";
@@ -15,6 +16,7 @@ export const createTaskAssignmentRoutes = (
 ) => {
   const router = Router();
   const controller = createTaskAssignmentController(service);
+  router.use(authenticate);
 
   const handle = (
     action: (

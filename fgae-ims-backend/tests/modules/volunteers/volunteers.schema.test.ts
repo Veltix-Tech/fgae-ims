@@ -9,6 +9,7 @@ const validApplication = {
   email: "aster@example.com",
   phone: "0912345678",
   dateOfBirth: "2010/05/15",
+  departmentId: "550e8400-e29b-41d4-a716-446655440002",
   preferredBranchId: "550e8400-e29b-41d4-a716-446655440001",
 };
 

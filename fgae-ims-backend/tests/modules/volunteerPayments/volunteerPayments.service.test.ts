@@ -86,7 +86,7 @@ const eligibleApplication = {
   id: applicationId,
   personId: "person-id",
   status: "AWAITING_PAYMENT",
-  departmentId: null,
+  departmentId,
   submittedByUserId: null,
   person: {
     phone: "0912345678",
@@ -281,6 +281,20 @@ describe("volunteer registration payments", () => {
       ),
     ).rejects.toMatchObject({ statusCode: 400 });
 
+    expect(transaction.payment.create).not.toHaveBeenCalled();
+  });
+
+  it("rejects a payment department that differs from the application selection", async () => {
+    await expect(
+      createRegistrationPaymentRequest(
+        applicationId,
+        token,
+        { departmentId: "550e8400-e29b-41d4-a716-446655440099" },
+        provider,
+      ),
+    ).rejects.toMatchObject({ statusCode: 400 });
+
+    expect(transaction.department.findFirst).not.toHaveBeenCalled();
     expect(transaction.payment.create).not.toHaveBeenCalled();
   });
 

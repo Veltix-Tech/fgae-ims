@@ -56,3 +56,10 @@ export const getProjectStatusAfterDeployment = (
 ): ProjectStatus => {
   return status === "APPROVED" ? "ACTIVE" : status;
 };
+
+export const canChangeTaskDepartment = (
+  currentDepartmentId: string,
+  nextDepartmentId: string,
+  assignmentCount: number,
+): boolean =>
+  assignmentCount === 0 || currentDepartmentId === nextDepartmentId;

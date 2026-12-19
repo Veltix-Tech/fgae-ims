@@ -27,9 +27,28 @@ const openApiSpec = {
       description: "Volunteer project deployments and lifecycle management",
     },
     {
+      name: "Project tasks",
+      description:
+        "Project-scoped tasks, Field Supervisor delegation, and volunteer task assignments",
+    },
+    {
+      name: "Task progress",
+      description:
+        "Volunteer task progress submissions, private evidence, and supervisor reviews",
+    },
+    {
+      name: "Performance evaluations",
+      description:
+        "Two-stage 1-to-10 volunteer performance evaluations and scoped reporting",
+    },
+    {
       name: "Volunteer payments",
       description:
         "Volunteer application registration-fee payment access and verification",
+    },
+    {
+      name: "Audit logs",
+      description: "Administrative audit history and request metadata",
     },
   ],
   paths: {
@@ -38,7 +57,7 @@ const openApiSpec = {
         tags: ["Volunteers"],
         summary: "Submit a volunteer application",
         description:
-          "Automatically accepts applicants who meet the application validation rules and returns a one-time application payment access token. The token is valid for 30 days. Department selection happens when requesting payment.",
+          "Applicants select an active Department during application submission. The application returns a one-time payment access token valid for 30 days, and the selected Department is retained when the Volunteer record is created.",
         requestBody: {
           required: true,
           content: {
@@ -73,7 +92,7 @@ const openApiSpec = {
         tags: ["Volunteer payments"],
         summary: "Generate a registration-fee payment request",
         description:
-          "Requires the one-time token returned by application submission in X-Application-Payment-Token. Uses the VOLUNTEER_REGISTRATION_FEE SystemSetting. The integration fails closed until the official Telebirr merchant contract and credentials are configured.",
+          "Requires the one-time token returned by application submission in X-Application-Payment-Token. The departmentId must match the active Department selected in the application. Uses the VOLUNTEER_REGISTRATION_FEE SystemSetting. The integration fails closed until the official Telebirr merchant contract and credentials are configured.",
         security: [{ ApplicationPaymentToken: [] }],
         parameters: [
           {
@@ -780,6 +799,613 @@ const openApiSpec = {
         },
       },
     },
+    "/api/audit-log": {
+      get: {
+        tags: ["Audit logs"],
+        summary: "List audit logs",
+        description:
+          "Requires AUDIT_LOG_READ. SUPER_ADMIN sees system-wide logs; area and branch managers are restricted to their assigned organizational scope.",
+        security: [{ BearerAuth: [] }],
+        parameters: [
+          { name: "actorId", in: "query", schema: { type: "string", format: "uuid" } },
+          { name: "action", in: "query", schema: { type: "string" } },
+          { name: "entity", in: "query", schema: { type: "string" } },
+          { name: "entityId", in: "query", schema: { type: "string" } },
+          { name: "startDate", in: "query", schema: { type: "string", format: "date-time" } },
+          { name: "endDate", in: "query", schema: { type: "string", format: "date-time" } },
+          { name: "requestId", in: "query", schema: { type: "string" } },
+          { name: "httpMethod", in: "query", schema: { type: "string", enum: ["GET", "POST", "PUT", "PATCH", "DELETE"] } },
+          { name: "page", in: "query", schema: { type: "integer", minimum: 1, default: 1 } },
+          { name: "limit", in: "query", schema: { type: "integer", minimum: 1, maximum: 100, default: 20 } },
+          { name: "sort", in: "query", schema: { type: "string", enum: ["asc", "desc"], default: "desc" } },
+        ],
+        responses: {
+          "200": { description: "Paginated audit logs." },
+          "400": { description: "Invalid filters or date range." },
+          "401": { description: "Authentication required." },
+          "403": { description: "AUDIT_LOG_READ permission or scope unavailable." },
+        },
+      },
+    },
+    "/api/audit-log/{id}": {
+      get: {
+        tags: ["Audit logs"],
+        summary: "Get an audit log",
+        security: [{ BearerAuth: [] }],
+        parameters: [
+          { name: "id", in: "path", required: true, schema: { type: "string", format: "uuid" } },
+        ],
+        responses: {
+          "200": { description: "Complete audit record." },
+          "400": { description: "Invalid audit log ID." },
+          "401": { description: "Authentication required." },
+          "403": { description: "AUDIT_LOG_READ permission or scope unavailable." },
+          "404": { description: "Audit log not found or outside scope." },
+        },
+      },
+    },
+    "/api/v1/projects": {
+      get: {
+        tags: ["Project tasks"],
+        summary: "List projects in the caller's organizational scope",
+        security: [{ BearerAuth: [] }],
+        responses: {
+          "200": { description: "Scoped projects and pagination metadata." },
+          "401": { description: "Authentication required." },
+          "403": { description: "PROJECT_READ permission unavailable." },
+        },
+      },
+      post: {
+        tags: ["Project tasks"],
+        summary: "Create a project with Department-linked tasks",
+        description:
+          "Every task requires an existing Department. Project scope is validated against the caller's organizational assignments.",
+        security: [{ BearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: { "application/json": { schema: { type: "object" } } },
+        },
+        responses: {
+          "201": { description: "Project created." },
+          "400": { description: "Invalid project, task, or Department." },
+          "401": { description: "Authentication required." },
+          "403": { description: "PROJECT_CREATE permission or scope unavailable." },
+        },
+      },
+    },
+    "/api/v1/projects/{projectId}": {
+      get: {
+        tags: ["Project tasks"],
+        summary: "Get a project",
+        security: [{ BearerAuth: [] }],
+        parameters: [
+          { name: "projectId", in: "path", required: true, schema: { type: "string", format: "uuid" } },
+        ],
+        responses: {
+          "200": { description: "Project details." },
+          "403": { description: "PROJECT_READ permission or scope unavailable." },
+          "404": { description: "Project not found." },
+        },
+      },
+      patch: {
+        tags: ["Project tasks"],
+        summary: "Update a project",
+        security: [{ BearerAuth: [] }],
+        parameters: [
+          { name: "projectId", in: "path", required: true, schema: { type: "string", format: "uuid" } },
+        ],
+        requestBody: {
+          required: true,
+          content: { "application/json": { schema: { type: "object" } } },
+        },
+        responses: {
+          "200": { description: "Project updated." },
+          "400": { description: "Invalid project changes." },
+          "403": { description: "PROJECT_UPDATE permission or scope unavailable." },
+          "404": { description: "Project not found." },
+        },
+      },
+    },
+    "/api/v1/projects/{projectId}/tasks": {
+      get: {
+        tags: ["Project tasks"],
+        summary: "List project tasks",
+        security: [{ BearerAuth: [] }],
+        parameters: [
+          { name: "projectId", in: "path", required: true, schema: { type: "string", format: "uuid" } },
+        ],
+        responses: {
+          "200": { description: "Project tasks with Department and assignment summaries." },
+          "403": { description: "TASK_READ permission or scope unavailable." },
+        },
+      },
+      post: {
+        tags: ["Project tasks"],
+        summary: "Create a project task",
+        description: "departmentId is mandatory and must reference an existing Department.",
+        security: [{ BearerAuth: [] }],
+        parameters: [
+          { name: "projectId", in: "path", required: true, schema: { type: "string", format: "uuid" } },
+        ],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["title", "departmentId"],
+                properties: {
+                  title: { type: "string" },
+                  departmentId: { type: "string", format: "uuid" },
+                  description: { type: "string" },
+                  priority: { type: "string", enum: ["LOW", "MEDIUM", "HIGH", "URGENT"] },
+                },
+              },
+            },
+            "/api/v1/projects/{projectId}/tasks/{taskId}": {
+              patch: {
+                tags: ["Project tasks"],
+                summary: "Update a project task",
+                description:
+                  "A task Department, when changed, must reference an active Department. Volunteer assignment eligibility always uses the Department currently stored on the task.",
+                security: [{ BearerAuth: [] }],
+                parameters: [
+                  { name: "projectId", in: "path", required: true, schema: { type: "string", format: "uuid" } },
+                  { name: "taskId", in: "path", required: true, schema: { type: "string", format: "uuid" } },
+                ],
+                requestBody: {
+                  required: true,
+                  content: { "application/json": { schema: { type: "object" } } },
+                },
+                responses: {
+                  "200": { description: "Task updated." },
+                  "400": { description: "Invalid task or Department." },
+                  "403": { description: "TASK_UPDATE permission or scope unavailable." },
+                  "404": { description: "Project task not found." },
+                },
+              },
+            },
+            "/api/v1/projects/{projectId}/submit": {
+              post: {
+                tags: ["Project tasks"],
+                summary: "Submit a project for approval",
+                security: [{ BearerAuth: [] }],
+                parameters: [
+                  { name: "projectId", in: "path", required: true, schema: { type: "string", format: "uuid" } },
+                ],
+                responses: {
+                  "200": { description: "Project submitted for review." },
+                  "403": { description: "PROJECT_SUBMIT permission or scope unavailable." },
+                  "409": { description: "Project is not in a submittable state." },
+                },
+              },
+            },
+            "/api/v1/projects/{projectId}/review": {
+              post: {
+                tags: ["Project tasks"],
+                summary: "Approve or reject a project",
+                security: [{ BearerAuth: [] }],
+                parameters: [
+                  { name: "projectId", in: "path", required: true, schema: { type: "string", format: "uuid" } },
+                ],
+                requestBody: {
+                  required: true,
+                  content: {
+                    "application/json": {
+                      schema: {
+                        type: "object",
+                        required: ["decision"],
+                        properties: {
+                          decision: { type: "string", enum: ["APPROVE", "REJECT"] },
+                          rejectionReason: { type: "string" },
+                        },
+                      },
+                    },
+                  },
+                },
+                responses: {
+                  "200": { description: "Project review recorded." },
+                  "400": { description: "Invalid decision or missing rejection reason." },
+                  "403": { description: "PROJECT_APPROVE permission or scope unavailable." },
+                  "409": { description: "Project is not awaiting review." },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          "201": { description: "Task created." },
+          "400": { description: "Invalid task or Department." },
+          "403": { description: "TASK_CREATE permission or scope unavailable." },
+        },
+      },
+    },
+    "/api/v1/tasks/supervised": {
+      get: {
+        tags: ["Project tasks"],
+        summary: "List tasks currently delegated to the Field Supervisor",
+        security: [{ BearerAuth: [] }],
+        responses: {
+          "200": { description: "Active task-supervisor assignments in the caller's scope." },
+          "403": { description: "TASK_READ permission unavailable." },
+        },
+      },
+    },
+    "/api/v1/tasks/{taskId}/supervisor-assignments": {
+      get: {
+        tags: ["Project tasks"],
+        summary: "List task supervisor assignment history",
+        security: [{ BearerAuth: [] }],
+        parameters: [
+          { name: "taskId", in: "path", required: true, schema: { type: "string", format: "uuid" } },
+        ],
+        responses: {
+          "200": { description: "Supervisor assignment history." },
+          "403": { description: "TASK_READ permission or scope unavailable." },
+          "404": { description: "Task not found." },
+        },
+      },
+      post: {
+        tags: ["Project tasks"],
+        summary: "Assign a task to a Field Supervisor",
+        description: "Only an authorized manager can delegate a task within their organizational scope.",
+        security: [{ BearerAuth: [] }],
+        parameters: [
+          { name: "taskId", in: "path", required: true, schema: { type: "string", format: "uuid" } },
+        ],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["supervisorId"],
+                properties: { supervisorId: { type: "string", format: "uuid" }, notes: { type: "string" } },
+              },
+            },
+          },
+        },
+        responses: {
+          "201": { description: "Supervisor assigned; prior assignment is retained in history." },
+          "400": { description: "Invalid supervisor assignment." },
+          "403": { description: "TASK_SUPERVISOR_ASSIGN permission or scope unavailable." },
+          "404": { description: "Task or eligible Field Supervisor not found." },
+        },
+      },
+    },
+    "/api/v1/tasks/{taskId}/eligible-volunteers": {
+      get: {
+        tags: ["Project tasks"],
+        summary: "List volunteers eligible for a task",
+        description:
+          "Eligibility uses the task's stored Department, project deployment, branch/area scope, active volunteer status, and supervisor authorization. Department is not accepted from the client.",
+        security: [{ BearerAuth: [] }],
+        parameters: [
+          { name: "taskId", in: "path", required: true, schema: { type: "string", format: "uuid" } },
+        ],
+        responses: {
+          "200": { description: "Eligible volunteers and deployment details." },
+          "403": { description: "TASK_ASSIGN permission or scope unavailable." },
+          "404": { description: "Task not found or not delegated to caller." },
+        },
+      },
+    },
+    "/api/v1/task-assignments": {
+      get: {
+        tags: ["Project tasks"],
+        summary: "List task assignments",
+        security: [{ BearerAuth: [] }],
+        responses: {
+          "200": { description: "Task assignments visible to the caller." },
+          "403": { description: "TASK_READ permission or scope unavailable." },
+        },
+      },
+      post: {
+        tags: ["Project tasks"],
+        summary: "Assign a deployed volunteer to a task",
+        description:
+          "The task Department must match the volunteer's registered Department. Active project deployment and current task-supervisor authorization are also required.",
+        security: [{ BearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["taskId", "volunteerAssignmentId"],
+                properties: {
+                  taskId: { type: "string", format: "uuid" },
+                  volunteerAssignmentId: { type: "string", format: "uuid" },
+                },
+              },
+            },
+            "/api/v1/task-assignments/{id}": {
+              get: {
+                tags: ["Project tasks"],
+                summary: "Get a task assignment",
+                security: [{ BearerAuth: [] }],
+                parameters: [
+                  { name: "id", in: "path", required: true, schema: { type: "string", format: "uuid" } },
+                ],
+                responses: {
+                  "200": { description: "Task assignment details." },
+                  "403": { description: "TASK_READ permission or scope unavailable." },
+                  "404": { description: "Task assignment not found." },
+                },
+              },
+            },
+            "/api/v1/task-assignments/{id}/status": {
+              patch: {
+                tags: ["Project tasks"],
+                summary: "Update volunteer task status",
+                description:
+                  "A task can be marked complete only after a 100% progress submission is approved by its Field Supervisor.",
+                security: [{ BearerAuth: [] }],
+                parameters: [
+                  { name: "id", in: "path", required: true, schema: { type: "string", format: "uuid" } },
+                ],
+                requestBody: {
+                  required: true,
+                  content: {
+                    "application/json": {
+                      schema: {
+                        type: "object",
+                        required: ["status"],
+                        properties: { status: { type: "string", enum: ["IN_PROGRESS", "COMPLETED"] } },
+                      },
+                    },
+                  },
+                },
+                responses: {
+                  "200": { description: "Task status updated." },
+                  "403": { description: "Only the assigned volunteer can update task status." },
+                  "409": { description: "Task transition is invalid or progress approval is missing." },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          "201": { description: "Volunteer assigned to the task." },
+          "400": { description: "Department, deployment, or assignment validation failed." },
+          "403": { description: "TASK_ASSIGN permission or scope unavailable." },
+        },
+      },
+    },
+    "/api/v1/task-assignments/{taskAssignmentId}/progress": {
+      get: {
+        tags: ["Task progress"],
+        summary: "List progress submissions for a task assignment",
+        security: [{ BearerAuth: [] }],
+        parameters: [
+          { name: "taskAssignmentId", in: "path", required: true, schema: { type: "string", format: "uuid" } },
+        ],
+        responses: {
+          "200": { description: "Progress submission and review history." },
+          "403": { description: "TASK_READ permission or scope unavailable." },
+          "404": { description: "Task assignment not found." },
+        },
+      },
+      post: {
+        tags: ["Task progress"],
+        summary: "Submit volunteer task progress",
+        security: [{ BearerAuth: [] }],
+        parameters: [
+          { name: "taskAssignmentId", in: "path", required: true, schema: { type: "string", format: "uuid" } },
+        ],
+        requestBody: {
+          required: true,
+          content: { "application/json": { schema: { $ref: "#/components/schemas/TaskProgressSubmission" } } },
+        },
+        responses: {
+          "201": { description: "Progress submission created." },
+          "400": { description: "Invalid progress or submission state." },
+          "403": { description: "Only the assigned volunteer can submit progress." },
+        },
+      },
+    },
+    "/api/v1/task-progress/my": {
+      get: {
+        tags: ["Task progress"],
+        summary: "List the caller's progress submissions",
+        security: [{ BearerAuth: [] }],
+        responses: {
+          "200": { description: "Volunteer-owned task progress history." },
+          "403": { description: "TASK_PROGRESS_SUBMIT permission unavailable." },
+        },
+      },
+    },
+    "/api/v1/task-progress/{submissionId}/review": {
+      post: {
+        tags: ["Task progress"],
+        summary: "Approve or request revisions to a progress submission",
+        security: [{ BearerAuth: [] }],
+        parameters: [
+          { name: "submissionId", in: "path", required: true, schema: { type: "string", format: "uuid" } },
+        ],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["decision"],
+                properties: {
+                  decision: { type: "string", enum: ["APPROVED", "REVISION_REQUESTED"] },
+                  notes: { type: "string" },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          "200": { description: "Review recorded in submission history." },
+          "400": { description: "Invalid review or a revision reason is required." },
+          "403": { description: "Only the authorized task Field Supervisor can review." },
+        },
+      },
+    },
+    "/api/v1/task-progress/{submissionId}/evidence": {
+      post: {
+        tags: ["Task progress"],
+        summary: "Upload private evidence for a progress submission",
+        description: "Raw PDF, JPEG, or PNG body; maximum 10 MB. Evidence is not publicly served.",
+        security: [{ BearerAuth: [] }],
+        parameters: [
+          { name: "submissionId", in: "path", required: true, schema: { type: "string", format: "uuid" } },
+        ],
+        requestBody: {
+          required: true,
+          content: {
+            "application/pdf": { schema: { type: "string", format: "binary" } },
+            "image/jpeg": { schema: { type: "string", format: "binary" } },
+            "image/png": { schema: { type: "string", format: "binary" } },
+          },
+        },
+        responses: {
+          "201": { description: "Evidence stored with private metadata." },
+          "400": { description: "Unsupported content type or invalid file signature." },
+          "413": { description: "Evidence exceeds the 10 MB limit." },
+          "403": { description: "Only the assigned volunteer can upload evidence." },
+        },
+      },
+    },
+    "/api/v1/task-progress/evidence/{evidenceId}": {
+      get: {
+        tags: ["Task progress"],
+        summary: "Download authorized task evidence",
+        security: [{ BearerAuth: [] }],
+        parameters: [
+          { name: "evidenceId", in: "path", required: true, schema: { type: "string", format: "uuid" } },
+        ],
+        responses: {
+          "200": { description: "Evidence file bytes." },
+          "403": { description: "Evidence is outside the caller's authorized scope." },
+          "404": { description: "Evidence not found." },
+        },
+      },
+    },
+    "/api/v1/task-assignments/{taskAssignmentId}/evaluations": {
+      post: {
+        tags: ["Performance evaluations"],
+        summary: "Submit a volunteer performance evaluation",
+        description:
+          "Field Supervisors submit 1-to-10 ratings and written feedback. The evaluation remains private to the volunteer until management confirms it.",
+        security: [{ BearerAuth: [] }],
+        parameters: [
+          { name: "taskAssignmentId", in: "path", required: true, schema: { type: "string", format: "uuid" } },
+        ],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": { schema: { $ref: "#/components/schemas/PerformanceEvaluationSubmission" } },
+          },
+        },
+        responses: {
+          "201": { description: "Evaluation version submitted." },
+          "400": { description: "Invalid rating or evaluation state." },
+          "403": { description: "Only the authorized task Field Supervisor can evaluate." },
+        },
+      },
+    },
+    "/api/v1/performance-evaluations/my": {
+      get: {
+        tags: ["Performance evaluations"],
+        summary: "List the caller's confirmed evaluations",
+        security: [{ BearerAuth: [] }],
+        responses: {
+          "200": { description: "Volunteer-owned, management-confirmed evaluations." },
+          "403": { description: "TASK_EVALUATION_OWN_READ permission unavailable." },
+        },
+      },
+    },
+    "/api/v1/performance-evaluations": {
+      get: {
+        tags: ["Performance evaluations"],
+        summary: "List scoped performance evaluations",
+        security: [{ BearerAuth: [] }],
+        parameters: [
+          { name: "page", in: "query", schema: { type: "integer", minimum: 1, default: 1 } },
+          { name: "limit", in: "query", schema: { type: "integer", minimum: 1, maximum: 100, default: 20 } },
+          { name: "volunteerId", in: "query", schema: { type: "string", format: "uuid" } },
+          { name: "projectId", in: "query", schema: { type: "string", format: "uuid" } },
+          { name: "departmentId", in: "query", schema: { type: "string", format: "uuid" } },
+          { name: "supervisorId", in: "query", schema: { type: "string", format: "uuid" } },
+          { name: "status", in: "query", schema: { type: "string", enum: ["PENDING_CONFIRMATION", "CONFIRMED", "RETURNED_FOR_REVISION"] } },
+          { name: "minRating", in: "query", schema: { type: "integer", minimum: 1, maximum: 10 } },
+          { name: "maxRating", in: "query", schema: { type: "integer", minimum: 1, maximum: 10 } },
+          { name: "startDate", in: "query", schema: { type: "string", format: "date" } },
+          { name: "endDate", in: "query", schema: { type: "string", format: "date" } },
+        ],
+        responses: {
+          "200": { description: "Evaluations in the caller's authorized organizational scope." },
+          "403": { description: "TASK_EVALUATION_READ permission unavailable." },
+        },
+      },
+      "/api/v1/performance-evaluations/{evaluationId}": {
+        get: {
+          tags: ["Performance evaluations"],
+          summary: "Get an authorized performance evaluation",
+          description:
+            "Volunteers can see only their own confirmed evaluation; management and the evaluating Field Supervisor are limited by role and scope.",
+          security: [{ BearerAuth: [] }],
+          parameters: [
+            { name: "evaluationId", in: "path", required: true, schema: { type: "string", format: "uuid" } },
+          ],
+          responses: {
+            "200": { description: "Evaluation and version history visible to the caller." },
+            "403": { description: "Evaluation read permission unavailable." },
+            "404": { description: "Evaluation not found or not visible to the caller." },
+          },
+        },
+      },
+    },
+    "/api/v1/performance-evaluations/{evaluationId}/review": {
+      post: {
+        tags: ["Performance evaluations"],
+        summary: "Confirm or return an evaluation",
+        description: "The evaluator cannot confirm their own evaluation.",
+        security: [{ BearerAuth: [] }],
+        parameters: [
+          { name: "evaluationId", in: "path", required: true, schema: { type: "string", format: "uuid" } },
+        ],
+        requestBody: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["decision"],
+                properties: {
+                  decision: { type: "string", enum: ["CONFIRMED", "RETURNED_FOR_REVISION"] },
+                  notes: { type: "string" },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          "200": { description: "Management review recorded." },
+          "400": { description: "Invalid decision or required return reason missing." },
+          "403": { description: "Management confirmation permission or scope unavailable." },
+        },
+      },
+    },
+    "/api/v1/performance-reports/volunteers/{volunteerId}": {
+      get: {
+        tags: ["Performance evaluations"],
+        summary: "Get scoped volunteer performance summary",
+        security: [{ BearerAuth: [] }],
+        parameters: [
+          { name: "volunteerId", in: "path", required: true, schema: { type: "string", format: "uuid" } },
+        ],
+        responses: {
+          "200": { description: "Summary of confirmed evaluations in the caller's organizational scope." },
+          "403": { description: "TASK_PERFORMANCE_REPORT permission or scope unavailable." },
+          "404": { description: "Volunteer not found or outside scope." },
+        },
+      },
+    },
   },
   components: {
     securitySchemes: {
@@ -884,6 +1510,28 @@ const openApiSpec = {
           areaId: { type: "string", format: "uuid" },
         },
       },
+      TaskProgressSubmission: {
+        type: "object",
+        required: ["progressPercent", "description"],
+        additionalProperties: false,
+        properties: {
+          progressPercent: { type: "integer", minimum: 0, maximum: 100 },
+          description: { type: "string", minLength: 3, maxLength: 5000 },
+          workCompleted: { type: "string", maxLength: 5000 },
+          challenges: { type: "string", maxLength: 5000 },
+        },
+      },
+      PerformanceEvaluationSubmission: {
+        type: "object",
+        required: ["overallRating", "feedback"],
+        additionalProperties: false,
+        properties: {
+          overallRating: { type: "integer", minimum: 1, maximum: 10 },
+          feedback: { type: "string", minLength: 10, maxLength: 5000 },
+          strengths: { type: "string", maxLength: 3000 },
+          areasForImprovement: { type: "string", maxLength: 3000 },
+        },
+      },
       CreateVolunteerApplicationRequest: {
         type: "object",
         required: [
@@ -893,6 +1541,7 @@ const openApiSpec = {
           "email",
           "phone",
           "dateOfBirth",
+          "departmentId",
           "preferredBranchId",
         ],
         additionalProperties: false,
@@ -907,6 +1556,11 @@ const openApiSpec = {
             type: "string",
             example: "1998/05/15",
             description: "Ethiopian date in YYYY/MM/DD format.",
+          },
+          departmentId: {
+            type: "string",
+            format: "uuid",
+            description: "An active Department selected by the applicant.",
           },
           preferredBranchId: { type: "string", format: "uuid" },
           availability: { type: "object" },
@@ -925,7 +1579,11 @@ const openApiSpec = {
         required: ["departmentId"],
         additionalProperties: false,
         properties: {
-          departmentId: { type: "string", format: "uuid" },
+          departmentId: {
+            type: "string",
+            format: "uuid",
+            description: "Must match the Department selected in the application.",
+          },
         },
       },
       CreateVolunteerAssignmentRequest: {

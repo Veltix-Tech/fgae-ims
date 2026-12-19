@@ -48,6 +48,21 @@ describe("Error Handler Middleware", () => {
     });
   });
 
+  it("returns 413 for a request body rejected by the parser size limit", () => {
+    const { req, res, next } = createMocks();
+    const error = Object.assign(new Error("request entity too large"), {
+      type: "entity.too.large",
+    });
+
+    errorHandler(error, req, res, next);
+
+    expect(res.status).toHaveBeenCalledWith(413);
+    expect(res.json).toHaveBeenCalledWith({
+      status: "error",
+      message: "Request body exceeds the allowed size",
+    });
+  });
+
   it("should pass the error to next if headers were already sent", () => {
     const { req, res, next } = createMocks(true);
     const error = new Error("Response already started");

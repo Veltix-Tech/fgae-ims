@@ -37,6 +37,7 @@ const assignment: TaskAssignmentRecord = {
   assignedAt: new Date(),
   completedAt: null,
   volunteerUserId: "volunteer-1",
+  supervisorId: "supervisor-1",
   branchId: "branch-1",
   areaId: "area-1",
   projectId: "project-1",
@@ -46,6 +47,7 @@ const repository: TaskAssignmentRepository = {
   findTask: vi.fn(),
   findDeployment: vi.fn(),
   exists: vi.fn(),
+  canComplete: vi.fn(),
   create: vi.fn(),
   findById: vi.fn(),
   list: vi.fn(),
@@ -64,18 +66,26 @@ describe("Task Assignment Service", () => {
       id: "task-1",
       projectId: "project-1",
       projectStatus: "ACTIVE",
+      departmentId: "department-1",
+      departmentActive: true,
+      supervisorId: "supervisor-1",
     });
 
     vi.mocked(repository.findDeployment).mockResolvedValue({
       id: "deployment-1",
       projectId: "project-1",
       volunteerUserId: "volunteer-1",
+      volunteerUserStatus: "ACTIVE",
+      volunteerRole: "VOLUNTEER",
+      volunteerDepartmentId: "department-1",
+      supervisorId: "supervisor-1",
       status: "ACTIVE",
       branchId: "branch-1",
       areaId: "area-1",
     });
 
     vi.mocked(repository.exists).mockResolvedValue(false);
+    vi.mocked(repository.canComplete).mockResolvedValue(true);
     vi.mocked(repository.create).mockResolvedValue(assignment);
     vi.mocked(repository.findById).mockResolvedValue(assignment);
     vi.mocked(repository.list).mockResolvedValue([assignment]);
@@ -98,7 +108,7 @@ describe("Task Assignment Service", () => {
       expect(repository.create).toHaveBeenCalledWith({
         ...input,
         assignedById: "supervisor-1",
-      });
+      }, { actorId: "supervisor-1" });
     });
 
     it("rejects assignments to a task from another project", async () => {
@@ -106,6 +116,10 @@ describe("Task Assignment Service", () => {
         id: "deployment-1",
         projectId: "project-2",
         volunteerUserId: "volunteer-1",
+        volunteerUserStatus: "ACTIVE",
+        volunteerRole: "VOLUNTEER",
+        volunteerDepartmentId: "department-1",
+        supervisorId: "supervisor-1",
         status: "ACTIVE",
         branchId: "branch-1",
         areaId: "area-1",
@@ -129,6 +143,10 @@ describe("Task Assignment Service", () => {
         id: "deployment-1",
         projectId: "project-1",
         volunteerUserId: "volunteer-1",
+        volunteerUserStatus: "ACTIVE",
+        volunteerRole: "VOLUNTEER",
+        volunteerDepartmentId: "department-1",
+        supervisorId: "supervisor-1",
         status: "ACTIVE",
         branchId: "branch-2",
         areaId: "area-2",
@@ -144,10 +162,73 @@ describe("Task Assignment Service", () => {
         id: "task-1",
         projectId: "project-1",
         projectStatus: "APPROVED",
+        departmentId: "department-1",
+        departmentActive: true,
+        supervisorId: "supervisor-1",
       });
 
       await expect(service.create("supervisor-1", input)).rejects.toThrow();
 
+      expect(repository.create).not.toHaveBeenCalled();
+    });
+
+    it("rejects volunteers from a different registered department", async () => {
+      vi.mocked(repository.findDeployment).mockResolvedValue({
+        id: "deployment-1",
+        projectId: "project-1",
+        volunteerUserId: "volunteer-1",
+        volunteerUserStatus: "ACTIVE",
+        volunteerRole: "VOLUNTEER",
+        volunteerDepartmentId: "department-2",
+        supervisorId: "supervisor-1",
+        status: "ACTIVE",
+        branchId: "branch-1",
+        areaId: "area-1",
+      });
+
+      await expect(service.create("supervisor-1", input)).rejects.toThrow(
+        /task department/i,
+      );
+      expect(repository.create).not.toHaveBeenCalled();
+    });
+
+    it("rejects volunteers not supervised by the task's assigned supervisor", async () => {
+      vi.mocked(repository.findDeployment).mockResolvedValue({
+        id: "deployment-1",
+        projectId: "project-1",
+        volunteerUserId: "volunteer-1",
+        volunteerUserStatus: "ACTIVE",
+        volunteerRole: "VOLUNTEER",
+        volunteerDepartmentId: "department-1",
+        supervisorId: "supervisor-2",
+        status: "ACTIVE",
+        branchId: "branch-1",
+        areaId: "area-1",
+      });
+
+      await expect(service.create("supervisor-1", input)).rejects.toThrow(
+        /same assigned supervisor/i,
+      );
+      expect(repository.create).not.toHaveBeenCalled();
+    });
+
+    it("rejects volunteers whose login is not active", async () => {
+      vi.mocked(repository.findDeployment).mockResolvedValue({
+        id: "deployment-1",
+        projectId: "project-1",
+        volunteerUserId: "volunteer-1",
+        volunteerUserStatus: "INACTIVE",
+        volunteerRole: "VOLUNTEER",
+        volunteerDepartmentId: "department-1",
+        supervisorId: "supervisor-1",
+        status: "ACTIVE",
+        branchId: "branch-1",
+        areaId: "area-1",
+      });
+
+      await expect(service.create("supervisor-1", input)).rejects.toThrow(
+        /active account/i,
+      );
       expect(repository.create).not.toHaveBeenCalled();
     });
   });
@@ -193,7 +274,7 @@ describe("Task Assignment Service", () => {
       expect(repository.updateStatus).toHaveBeenCalledWith("assignment-1", {
         status: "IN_PROGRESS",
         completedAt: null,
-      });
+      }, { actorId: "volunteer-1" });
     });
 
     it("rejects a volunteer updating another volunteer's task", async () => {
@@ -221,7 +302,20 @@ describe("Task Assignment Service", () => {
           status: "COMPLETED",
           completedAt: expect.any(Date),
         }),
+        { actorId: "volunteer-1" },
       );
+    });
+
+    it("requires approved 100 percent progress before completion", async () => {
+      vi.mocked(loadAccessContext).mockResolvedValue(volunteerContext);
+      vi.mocked(repository.canComplete).mockResolvedValue(false);
+
+      await expect(
+        service.updateStatus("volunteer-1", "assignment-1", {
+          status: "COMPLETED",
+        }),
+      ).rejects.toThrow(/100% progress submission must be approved/i);
+      expect(repository.updateStatus).not.toHaveBeenCalled();
     });
   });
 });

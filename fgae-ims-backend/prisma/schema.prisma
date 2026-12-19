@@ -1,4 +1,3 @@
-
 generator client {
   provider = "prisma-client-js"
 }
@@ -121,11 +120,11 @@ model Area {
   phone          String?              @db.VarChar(30)
   status         OrganizationalStatus @default(ACTIVE)
 
-  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: Cascade )
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict, onUpdate: Cascade)
 
-  branches     Branch[]
-  assignments  OrganizationalAssignment[]
-  projects     Project[] // ADDED
+  branches    Branch[]
+  assignments OrganizationalAssignment[]
+  projects    Project[] // ADDED
 
   createdAt DateTime @default(now()) @db.Timestamptz(6)
   updatedAt DateTime @updatedAt @db.Timestamptz(6)
@@ -147,14 +146,14 @@ model Branch {
   phone       String?              @db.VarChar(30)
   status      OrganizationalStatus @default(ACTIVE)
 
-  area Area @relation(fields: [areaId], references: [id], onDelete: Restrict, onUpdate: Cascade )
+  area Area @relation(fields: [areaId], references: [id], onDelete: Restrict, onUpdate: Cascade)
 
   assignments OrganizationalAssignment[] @relation("BranchAssignment") // FIXED: was BranchAssignment[] (no such model)
 
   // ADDED
   healthFacilities     HealthFacility[]
   volunteerAssignments VolunteerAssignment[]
-  applications VolunteerApplication[] @relation("ApplicationPreferredBranch")
+  applications         VolunteerApplication[] @relation("ApplicationPreferredBranch")
 
   createdAt DateTime @default(now()) @db.Timestamptz(6)
   updatedAt DateTime @updatedAt @db.Timestamptz(6)
@@ -204,9 +203,9 @@ model RolePermission {
   roleId       String @db.Uuid
   permissionId String @db.Uuid
 
-  role Role @relation(fields: [roleId], references: [id], onDelete: Cascade )
+  role Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
 
-  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Restrict )
+  permission Permission @relation(fields: [permissionId], references: [id], onDelete: Restrict)
 
   createdAt DateTime @default(now()) @db.Timestamptz(6)
 
@@ -251,14 +250,21 @@ model User {
   person   Person? @relation(fields: [personId], references: [id], onDelete: SetNull)
 
   // ADDED: projects, field operations, allowances
-  projectsCreated       Project[]               @relation("ProjectCreatedBy")
-  projectsReviewed        Project[]        @relation("ProjectReviewedBy")
-  taskAssignmentsCreated  TaskAssignment[] @relation("TaskAssignmentAssignedBy")
-  assignmentsSupervised VolunteerAssignment[]   @relation("AssignmentSupervisor")
-  attendanceVerified    VolunteerAttendance[]   @relation("AttendanceVerifiedBy")
-  allowancesRequested   AllowanceRequest[]      @relation("AllowanceRequestedBy")
-  allowanceReviews      AllowanceReview[]       @relation("AllowanceReviewer")
-  disbursementsExecuted AllowanceDisbursement[] @relation("DisbursementExecutedBy")
+  projectsCreated               Project[]                      @relation("ProjectCreatedBy")
+  projectsReviewed              Project[]                      @relation("ProjectReviewedBy")
+  taskAssignmentsCreated        TaskAssignment[]               @relation("TaskAssignmentAssignedBy")
+  taskSupervisorAssignments     TaskSupervisorAssignment[]     @relation("TaskSupervisor")
+  taskSupervisorAssignmentsMade TaskSupervisorAssignment[]     @relation("TaskSupervisorAssignedBy")
+  taskProgressSubmissions       TaskProgressSubmission[]       @relation("TaskProgressSubmittedBy")
+  taskProgressReviews           TaskProgressReview[]           @relation("TaskProgressReviewer")
+  evaluationVersionsCreated     PerformanceEvaluationVersion[] @relation("EvaluationVersionCreatedBy")
+  evaluationReviews             PerformanceEvaluationReview[]  @relation("EvaluationReviewReviewer")
+  evaluationsConfirmed          PerformanceEvaluation[]        @relation("EvaluationConfirmedBy")
+  assignmentsSupervised         VolunteerAssignment[]          @relation("AssignmentSupervisor")
+  attendanceVerified            VolunteerAttendance[]          @relation("AttendanceVerifiedBy")
+  allowancesRequested           AllowanceRequest[]             @relation("AllowanceRequestedBy")
+  allowanceReviews              AllowanceReview[]              @relation("AllowanceReviewer")
+  disbursementsExecuted         AllowanceDisbursement[]        @relation("DisbursementExecutedBy")
 
   auditLogs    AuditLog[] @relation("AuditActor")
   targetedLogs AuditLog[] @relation("AuditTarget")
@@ -277,7 +283,7 @@ model UserCredential {
 
   passwordChangedAt DateTime @default(now()) @db.Timestamptz(6)
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade )
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   createdAt DateTime @default(now()) @db.Timestamptz(6)
   updatedAt DateTime @updatedAt @db.Timestamptz(6)
@@ -299,11 +305,11 @@ model UserRole {
   revokedAt  DateTime? @db.Timestamptz(6)
   reason     String?   @db.Text
 
-  user User @relation(fields: [userId], references: [id], onDelete: Restrict )
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
 
-  role Role @relation(fields: [roleId], references: [id], onDelete: Restrict )
+  role Role @relation(fields: [roleId], references: [id], onDelete: Restrict)
 
-  assignedBy User? @relation("UserRoleAssignedBy", fields: [assignedById], references: [id], onDelete: SetNull )
+  assignedBy User? @relation("UserRoleAssignedBy", fields: [assignedById], references: [id], onDelete: SetNull)
 
   @@index([userId, assignedAt])
   @@index([roleId])
@@ -327,15 +333,15 @@ model OrganizationalAssignment {
   revokedAt  DateTime? @db.Timestamptz(6)
   reason     String?   @db.Text
 
-  user User @relation(fields: [userId], references: [id], onDelete: Restrict )
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
 
-  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict )
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Restrict)
 
-  area Area? @relation(fields: [areaId], references: [id], onDelete: Restrict )
+  area Area? @relation(fields: [areaId], references: [id], onDelete: Restrict)
 
-  branchIdRelation Branch? @relation("BranchAssignment", fields: [branchId], references: [id], onDelete: Restrict )
+  branchIdRelation Branch? @relation("BranchAssignment", fields: [branchId], references: [id], onDelete: Restrict)
 
-  assignedBy User? @relation("OrganizationalAssignmentAssignedBy", fields: [assignedById], references: [id], onDelete: SetNull )
+  assignedBy User? @relation("OrganizationalAssignmentAssignedBy", fields: [assignedById], references: [id], onDelete: SetNull)
 
   @@index([userId, revokedAt])
   @@index([organizationId])
@@ -361,7 +367,7 @@ model UserSession {
   ipAddress String? @db.VarChar(100)
   userAgent String? @db.Text
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade )
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   createdAt DateTime @default(now()) @db.Timestamptz(6)
 
@@ -383,7 +389,7 @@ model AccountActivationToken {
   expiresAt DateTime  @db.Timestamptz(6)
   usedAt    DateTime? @db.Timestamptz(6)
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade )
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   createdAt DateTime @default(now()) @db.Timestamptz(6)
 
@@ -431,6 +437,7 @@ model Department {
 
   applications VolunteerApplication[]
   volunteers   Volunteer[]
+  tasks        Task[]
 
   createdAt DateTime @default(now()) @db.Timestamptz(6)
   updatedAt DateTime @updatedAt @db.Timestamptz(6)
@@ -450,25 +457,25 @@ model VolunteerApplication {
   availability Json?
 
   submissionChannel SubmissionChannel
-  submittedByUserId String? @db.Uuid
+  submittedByUserId String?           @db.Uuid
 
   status      ApplicationStatus @default(AWAITING_PAYMENT)
   submittedAt DateTime          @default(now()) @db.Timestamptz(6)
 
-  departmentId     String? @db.Uuid
-  preferredBranchId String @db.Uuid
+  departmentId      String? @db.Uuid
+  preferredBranchId String  @db.Uuid
 
-  person Person @relation(fields: [personId], references: [id], onDelete: Restrict )
+  person Person @relation(fields: [personId], references: [id], onDelete: Restrict)
 
-  submittedBy User? @relation("ApplicationSubmitter", fields: [submittedByUserId], references: [id], onDelete: SetNull )
+  submittedBy User? @relation("ApplicationSubmitter", fields: [submittedByUserId], references: [id], onDelete: SetNull)
 
-  department Department? @relation(fields: [departmentId], references: [id], onDelete: Restrict )
+  department Department? @relation(fields: [departmentId], references: [id], onDelete: Restrict)
 
-  preferredBranch Branch @relation("ApplicationPreferredBranch", fields: [preferredBranchId], references: [id], onDelete: Restrict )
+  preferredBranch Branch @relation("ApplicationPreferredBranch", fields: [preferredBranchId], references: [id], onDelete: Restrict)
 
   paymentAccessToken VolunteerApplicationPaymentToken?
-  payments  Payment[]
-  documents ApplicationDocument[] // ADDED
+  payments           Payment[]
+  documents          ApplicationDocument[] // ADDED
 
   applicationSkills    ApplicationSkill[]
   applicationInterests ApplicationInterest[]
@@ -535,17 +542,17 @@ model Payment {
   currency String        @default("ETB") @db.VarChar(3)
   status   PaymentStatus @default(PENDING)
 
-  transactionReference String? @unique
-  paymentReference     String  @unique @db.VarChar(100)
-  merchantOrderId      String  @unique @db.VarChar(100)
+  transactionReference   String? @unique
+  paymentReference       String  @unique @db.VarChar(100)
+  merchantOrderId        String  @unique @db.VarChar(100)
   providerOrderReference String? @unique @db.VarChar(150)
-  checkoutUrl          String? @db.Text
+  checkoutUrl            String? @db.Text
 
-  provider              String    @default("TELEBIRR") @db.VarChar(30)
-  idempotencyKey        String?   @unique @db.VarChar(100)
-  initiatedAt           DateTime? @db.Timestamptz(6)
-  updatedAt             DateTime  @default(now()) @updatedAt @db.Timestamptz(6)
-  providerEvents        PaymentProviderEvent[]
+  provider       String                 @default("TELEBIRR") @db.VarChar(30)
+  idempotencyKey String?                @unique @db.VarChar(100)
+  initiatedAt    DateTime?              @db.Timestamptz(6)
+  updatedAt      DateTime               @default(now()) @updatedAt @db.Timestamptz(6)
+  providerEvents PaymentProviderEvent[]
 
   applicantPhone String? @db.VarChar(30)
   failureReason  String? @db.Text
@@ -556,7 +563,7 @@ model Payment {
   lastReconciledAt           DateTime? @db.Timestamptz(6)
   reconciliationAttemptCount Int       @default(0)
 
-  application VolunteerApplication @relation(fields: [applicationId], references: [id], onDelete: Restrict )
+  application VolunteerApplication @relation(fields: [applicationId], references: [id], onDelete: Restrict)
 
   @@index([applicationId, status])
   @@index([createdAt])
@@ -578,11 +585,11 @@ model Volunteer {
 
   registeredAt DateTime @default(now()) @db.Timestamptz(6)
 
-  person Person @relation(fields: [personId], references: [id], onDelete: Restrict )
+  person Person @relation(fields: [personId], references: [id], onDelete: Restrict)
 
-  application VolunteerApplication @relation(fields: [applicationId], references: [id], onDelete: Restrict )
+  application VolunteerApplication @relation(fields: [applicationId], references: [id], onDelete: Restrict)
 
-  department Department @relation(fields: [departmentId], references: [id], onDelete: Restrict )
+  department Department @relation(fields: [departmentId], references: [id], onDelete: Restrict)
 
   skills    VolunteerSkill[]
   interests VolunteerInterest[]
@@ -626,7 +633,7 @@ model Notification {
 
   createdAt DateTime @default(now()) @db.Timestamptz(6)
 
-  person Person @relation(fields: [personId], references: [id], onDelete: Cascade )
+  person Person @relation(fields: [personId], references: [id], onDelete: Cascade)
 
   @@index([personId, status])
   @@map("notifications")
@@ -661,9 +668,9 @@ model ApplicationSkill {
   // Optional during application.
   proficiencyLevel ProficiencyLevel?
 
-  application VolunteerApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade )
+  application VolunteerApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
 
-  skill Skill @relation(fields: [skillId], references: [id], onDelete: Restrict )
+  skill Skill @relation(fields: [skillId], references: [id], onDelete: Restrict)
 
   @@unique([applicationId, skillId])
   @@index([skillId])
@@ -680,9 +687,9 @@ model VolunteerSkill {
   // REQUIRED: every volunteer skill must have a proficiency level.
   proficiencyLevel ProficiencyLevel
 
-  volunteer Volunteer @relation(fields: [volunteerId], references: [id], onDelete: Cascade )
+  volunteer Volunteer @relation(fields: [volunteerId], references: [id], onDelete: Cascade)
 
-  skill Skill @relation(fields: [skillId], references: [id], onDelete: Restrict )
+  skill Skill @relation(fields: [skillId], references: [id], onDelete: Restrict)
 
   @@unique([volunteerId, skillId])
   @@index([skillId])
@@ -715,9 +722,9 @@ model ApplicationInterest {
   applicationId String @db.Uuid
   interestId    String @db.Uuid
 
-  application VolunteerApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade )
+  application VolunteerApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
 
-  interest Interest @relation(fields: [interestId], references: [id], onDelete: Restrict )
+  interest Interest @relation(fields: [interestId], references: [id], onDelete: Restrict)
 
   @@unique([applicationId, interestId])
   @@index([interestId])
@@ -731,9 +738,9 @@ model VolunteerInterest {
   volunteerId String @db.Uuid
   interestId  String @db.Uuid
 
-  volunteer Volunteer @relation(fields: [volunteerId], references: [id], onDelete: Cascade )
+  volunteer Volunteer @relation(fields: [volunteerId], references: [id], onDelete: Cascade)
 
-  interest Interest @relation(fields: [interestId], references: [id], onDelete: Restrict )
+  interest Interest @relation(fields: [interestId], references: [id], onDelete: Restrict)
 
   @@unique([volunteerId, interestId])
   @@index([interestId])
@@ -754,7 +761,7 @@ model SystemSetting {
 
   updatedByUserId String? @db.Uuid
 
-  updatedBy User? @relation("SettingUpdater", fields: [updatedByUserId], references: [id], onDelete: SetNull )
+  updatedBy User? @relation("SettingUpdater", fields: [updatedByUserId], references: [id], onDelete: SetNull)
 
   @@index([updatedByUserId])
   @@map("system_settings")
@@ -777,9 +784,9 @@ model AuditLog {
   ipAddress String? @db.VarChar(100)
   userAgent String? @db.Text
 
-  actor User? @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull )
+  actor User? @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
 
-  targetUser User? @relation("AuditTarget", fields: [targetUserId], references: [id], onDelete: SetNull )
+  targetUser User? @relation("AuditTarget", fields: [targetUserId], references: [id], onDelete: SetNull)
 
   createdAt DateTime @default(now()) @db.Timestamptz(6)
 
@@ -808,7 +815,6 @@ enum ProjectStatus {
   COMPLETED
   CANCELLED
 }
-
 
 model Program {
   id          String        @id @default(uuid()) @db.Uuid
@@ -895,21 +901,86 @@ enum TaskAssignmentStatus {
   COMPLETED
 }
 
-model Task {
-  id          String    @id @default(uuid()) @db.Uuid
-  projectId   String    @db.Uuid
-  title       String    @db.VarChar(150)
-  description String?   @db.Text
-  dueDate     DateTime? @db.Date
+enum TaskPriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
 
-  project     Project          @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  assignments TaskAssignment[]
+enum TaskSupervisorAssignmentStatus {
+  ACTIVE
+  REASSIGNED
+  CANCELLED
+}
+
+enum TaskProgressSubmissionStatus {
+  SUBMITTED
+  APPROVED
+  REVISION_REQUESTED
+}
+
+enum TaskProgressDecision {
+  APPROVED
+  REVISION_REQUESTED
+}
+
+enum PerformanceEvaluationStatus {
+  PENDING_CONFIRMATION
+  CONFIRMED
+  RETURNED_FOR_REVISION
+}
+
+enum PerformanceEvaluationDecision {
+  CONFIRMED
+  RETURNED_FOR_REVISION
+}
+
+model Task {
+  id                   String       @id @default(uuid()) @db.Uuid
+  projectId            String       @db.Uuid
+  departmentId         String       @db.Uuid
+  title                String       @db.VarChar(150)
+  description          String?      @db.Text
+  priority             TaskPriority @default(MEDIUM)
+  startDate            DateTime?    @db.Date
+  dueDate              DateTime?    @db.Date
+  expectedDeliverables String?      @db.Text
+
+  project               Project                    @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  department            Department                 @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  assignments           TaskAssignment[]
+  supervisorAssignments TaskSupervisorAssignment[]
 
   createdAt DateTime @default(now()) @db.Timestamptz(6)
   updatedAt DateTime @updatedAt @db.Timestamptz(6)
 
   @@index([projectId])
+  @@index([departmentId])
   @@map("tasks")
+}
+
+model TaskSupervisorAssignment {
+  id           String                         @id @default(uuid()) @db.Uuid
+  taskId       String                         @db.Uuid
+  supervisorId String                         @db.Uuid
+  assignedById String                         @db.Uuid
+  status       TaskSupervisorAssignmentStatus @default(ACTIVE)
+  notes        String?                        @db.Text
+  assignedAt   DateTime                       @default(now()) @db.Timestamptz(6)
+  endedAt      DateTime?                      @db.Timestamptz(6)
+
+  task       Task @relation(fields: [taskId], references: [id], onDelete: Restrict)
+  supervisor User @relation("TaskSupervisor", fields: [supervisorId], references: [id], onDelete: Restrict)
+  assignedBy User @relation("TaskSupervisorAssignedBy", fields: [assignedById], references: [id], onDelete: Restrict)
+
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+
+  @@index([taskId, status])
+  @@index([supervisorId, status])
+  @@index([assignedById])
+  @@map("task_supervisor_assignments")
 }
 
 model TaskAssignment {
@@ -921,9 +992,11 @@ model TaskAssignment {
   assignedAt            DateTime             @default(now()) @db.Timestamptz(6)
   completedAt           DateTime?            @db.Timestamptz(6)
 
-  task                Task                @relation(fields: [taskId], references: [id], onDelete: Cascade)
-  volunteerAssignment VolunteerAssignment @relation(fields: [volunteerAssignmentId], references: [id], onDelete: Restrict)
-  assignedBy          User                @relation("TaskAssignmentAssignedBy", fields: [assignedById], references: [id], onDelete: Restrict)
+  task                  Task                     @relation(fields: [taskId], references: [id], onDelete: Restrict)
+  volunteerAssignment   VolunteerAssignment      @relation(fields: [volunteerAssignmentId], references: [id], onDelete: Restrict)
+  assignedBy            User                     @relation("TaskAssignmentAssignedBy", fields: [assignedById], references: [id], onDelete: Restrict)
+  progressSubmissions   TaskProgressSubmission[]
+  performanceEvaluation PerformanceEvaluation?
 
   createdAt DateTime @default(now()) @db.Timestamptz(6)
   updatedAt DateTime @updatedAt @db.Timestamptz(6)
@@ -932,6 +1005,124 @@ model TaskAssignment {
   @@index([volunteerAssignmentId, status])
   @@index([assignedById])
   @@map("task_assignments")
+}
+
+model TaskProgressSubmission {
+  id               String                       @id @default(uuid()) @db.Uuid
+  taskAssignmentId String                       @db.Uuid
+  submittedById    String                       @db.Uuid
+  progressPercent  Int
+  description      String                       @db.Text
+  workCompleted    String?                      @db.Text
+  challenges       String?                      @db.Text
+  status           TaskProgressSubmissionStatus @default(SUBMITTED)
+  submittedAt      DateTime                     @default(now()) @db.Timestamptz(6)
+
+  taskAssignment TaskAssignment         @relation(fields: [taskAssignmentId], references: [id], onDelete: Restrict)
+  submittedBy    User                   @relation("TaskProgressSubmittedBy", fields: [submittedById], references: [id], onDelete: Restrict)
+  reviews        TaskProgressReview[]
+  evidence       TaskProgressEvidence[]
+
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+
+  @@index([taskAssignmentId, submittedAt])
+  @@index([submittedById, submittedAt])
+  @@index([status, submittedAt])
+  @@map("task_progress_submissions")
+}
+
+model TaskProgressReview {
+  id           String               @id @default(uuid()) @db.Uuid
+  submissionId String               @db.Uuid
+  reviewerId   String               @db.Uuid
+  decision     TaskProgressDecision
+  notes        String?              @db.Text
+  reviewedAt   DateTime             @default(now()) @db.Timestamptz(6)
+
+  submission TaskProgressSubmission @relation(fields: [submissionId], references: [id], onDelete: Restrict)
+  reviewer   User                   @relation("TaskProgressReviewer", fields: [reviewerId], references: [id], onDelete: Restrict)
+
+  @@index([submissionId, reviewedAt])
+  @@index([reviewerId, reviewedAt])
+  @@map("task_progress_reviews")
+}
+
+model TaskProgressEvidence {
+  id           String   @id @default(uuid()) @db.Uuid
+  submissionId String   @db.Uuid
+  storageKey   String   @unique @db.VarChar(255)
+  originalName String   @db.VarChar(255)
+  mediaType    String   @db.VarChar(100)
+  byteSize     Int
+  sha256       String   @db.Char(64)
+  uploadedAt   DateTime @default(now()) @db.Timestamptz(6)
+
+  submission TaskProgressSubmission @relation(fields: [submissionId], references: [id], onDelete: Restrict)
+
+  @@index([submissionId, uploadedAt])
+  @@map("task_progress_evidence")
+}
+
+model PerformanceEvaluation {
+  id               String                      @id @default(uuid()) @db.Uuid
+  taskAssignmentId String                      @unique @db.Uuid
+  status           PerformanceEvaluationStatus @default(PENDING_CONFIRMATION)
+  currentVersion   Int                         @default(1)
+  confirmedById    String?                     @db.Uuid
+  confirmedAt      DateTime?                   @db.Timestamptz(6)
+
+  taskAssignment TaskAssignment                 @relation(fields: [taskAssignmentId], references: [id], onDelete: Restrict)
+  confirmedBy    User?                          @relation("EvaluationConfirmedBy", fields: [confirmedById], references: [id], onDelete: Restrict)
+  versions       PerformanceEvaluationVersion[]
+  reviews        PerformanceEvaluationReview[]
+
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @updatedAt @db.Timestamptz(6)
+
+  @@index([status, createdAt])
+  @@index([confirmedById, confirmedAt])
+  @@map("performance_evaluations")
+}
+
+model PerformanceEvaluationVersion {
+  id                  String   @id @default(uuid()) @db.Uuid
+  evaluationId        String   @db.Uuid
+  version             Int
+  overallRating       Int
+  feedback            String   @db.Text
+  strengths           String?  @db.Text
+  areasForImprovement String?  @db.Text
+  evaluationDate      DateTime @default(now()) @db.Timestamptz(6)
+  createdById         String   @db.Uuid
+  submittedAt         DateTime @default(now()) @db.Timestamptz(6)
+
+  evaluation PerformanceEvaluation         @relation(fields: [evaluationId], references: [id], onDelete: Restrict)
+  createdBy  User                          @relation("EvaluationVersionCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  reviews    PerformanceEvaluationReview[]
+
+  @@unique([evaluationId, version])
+  @@index([createdById, submittedAt])
+  @@map("performance_evaluation_versions")
+}
+
+model PerformanceEvaluationReview {
+  id           String                        @id @default(uuid()) @db.Uuid
+  evaluationId String                        @db.Uuid
+  versionId    String                        @db.Uuid
+  reviewerId   String                        @db.Uuid
+  decision     PerformanceEvaluationDecision
+  notes        String?                       @db.Text
+  reviewedAt   DateTime                      @default(now()) @db.Timestamptz(6)
+
+  evaluation PerformanceEvaluation        @relation(fields: [evaluationId], references: [id], onDelete: Restrict)
+  version    PerformanceEvaluationVersion @relation(fields: [versionId], references: [id], onDelete: Restrict)
+  reviewer   User                         @relation("EvaluationReviewReviewer", fields: [reviewerId], references: [id], onDelete: Restrict)
+
+  @@index([evaluationId, reviewedAt])
+  @@index([versionId])
+  @@index([reviewerId, reviewedAt])
+  @@map("performance_evaluation_reviews")
 }
 
 // A clinic or project site that belongs to a branch.
@@ -990,7 +1181,7 @@ model VolunteerAssignment {
   healthFacility HealthFacility? @relation(fields: [healthFacilityId], references: [id], onDelete: Restrict)
   supervisor     User            @relation("AssignmentSupervisor", fields: [supervisorId], references: [id], onDelete: Restrict)
 
-  attendance VolunteerAttendance[]
+  attendance      VolunteerAttendance[]
   taskAssignments TaskAssignment[]
 
   createdAt DateTime @default(now()) @db.Timestamptz(6)
@@ -1012,10 +1203,10 @@ model VolunteerAttendance {
   id           String   @default(uuid()) @db.Uuid
   activityDate DateTime @db.Date
 
-  assignmentId String  @db.Uuid
-  verifiedById String? @db.Uuid
-  latitude  Decimal?  @db.Decimal(10, 7)
-  longitude Decimal?  @db.Decimal(10, 7)
+  assignmentId String   @db.Uuid
+  verifiedById String?  @db.Uuid
+  latitude     Decimal? @db.Decimal(10, 7)
+  longitude    Decimal? @db.Decimal(10, 7)
 
   status             AttendanceStatus   @default(PRESENT)
   verificationStatus VerificationStatus @default(PENDING)
@@ -1119,7 +1310,6 @@ model AllowanceRequest {
   @@index([requestedById])
   @@map("allowance_requests")
 }
-
 
 // The actual money sent out. Treated as a permanent ledger: the migration
 // adds a trigger that blocks DELETE and changes to every column except

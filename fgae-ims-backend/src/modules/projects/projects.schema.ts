@@ -14,11 +14,26 @@ export const projectDateSchema = z
 
 export const createProjectTaskSchema = z
   .object({
+    departmentId: uuid,
     title: z.string().trim().min(2).max(150),
     description: z.string().trim().max(2000).optional(),
+    priority: z.enum(["LOW", "MEDIUM", "HIGH", "URGENT"]).default("MEDIUM"),
+    startDate: projectDateSchema.optional(),
     dueDate: projectDateSchema.optional(),
+    expectedDeliverables: z.string().trim().max(5000).optional(),
   })
   .strict();
+
+export const updateProjectTaskSchema = createProjectTaskSchema
+  .extend({ id: uuid.optional() })
+  .strict();
+
+export const updateProjectTaskBodySchema = createProjectTaskSchema
+  .partial()
+  .strict()
+  .refine((value) => Object.keys(value).length > 0, {
+    message: "At least one task field must be provided",
+  });
 
 export const createProjectSchema = z
   .object({
@@ -40,9 +55,15 @@ export const createProjectSchema = z
   );
 
 export type CreateProjectInput = z.infer<typeof createProjectSchema>;
+export type CreateProjectTaskInput = z.infer<typeof createProjectTaskSchema>;
 
 export const projectIdParamSchema = z.object({
   projectId: uuid,
+});
+
+export const projectTaskParamSchema = z.object({
+  projectId: uuid,
+  taskId: uuid,
 });
 
 export const reviewProjectSchema = z
@@ -68,7 +89,7 @@ export const updateProjectSchema = z
     description: z.string().trim().max(5000).optional(),
     startDate: projectDateSchema.optional(),
     endDate: projectDateSchema.optional(),
-    tasks: z.array(createProjectTaskSchema).min(1).max(100).optional(),
+    tasks: z.array(updateProjectTaskSchema).min(1).max(100).optional(),
   })
   .strict()
   .refine(
@@ -85,6 +106,10 @@ export const updateProjectSchema = z
   );
 
 export type UpdateProjectInput = z.infer<typeof updateProjectSchema>;
+export type UpdateProjectTaskInput = z.infer<typeof updateProjectTaskSchema>;
+export type UpdateProjectTaskBodyInput = z.infer<
+  typeof updateProjectTaskBodySchema
+>;
 
 export const listProjectsQuerySchema = z
   .object({
