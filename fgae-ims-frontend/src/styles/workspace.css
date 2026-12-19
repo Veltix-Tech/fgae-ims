@@ -2,7 +2,7 @@
 .workspace-scope { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; }
 .workspace-controls { display: flex; gap: 10px; flex-wrap: wrap; flex-shrink: 0; padding-top: 22px; }
 .workspace-controls .secondary { width: auto; gap: 8px; }
-.workspace-nav { display: flex; gap: 26px; border-bottom: 1px solid var(--divider); margin: 4px 0 24px; }
+.workspace-nav { display: flex; flex-wrap: wrap; column-gap: 26px; row-gap: 4px; border-bottom: 1px solid var(--divider); margin: 4px 0 24px; }
 .workspace-nav a { display: inline-flex; gap: 8px; align-items: center; padding: 14px 0; text-decoration: none; color: var(--muted); border-bottom: 3px solid transparent; }
 .workspace-nav a[aria-current] { color: var(--action); border-bottom-color: var(--action); font-weight: 650; }
 .workspace-banner { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 30px; background: var(--pale-sky); border: 1px solid var(--divider); border-radius: 12px; }
@@ -38,7 +38,7 @@
 .workspace-footnote { border-top: 1px solid var(--divider); padding-top: 18px; color: var(--muted); font-size: 12px; }
 .workspace-checked { text-align: right; color: var(--muted); font-size: 12px; margin-top: 20px; }
 @media (max-width: 1050px) { .workspace-page .application-heading { flex-direction: column; gap: 0; } .workspace-controls { padding: 0 0 18px; } .workspace-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 700px) { .workspace-columns { grid-template-columns: minmax(0, 1fr); } .workspace-records li { grid-template-columns: 1fr; gap: 10px; } .workspace-badge, .workspace-records time { margin-left: 52px; } .workspace-art { display: none; } .workspace-banner { padding: 22px; } .workspace-banner h2 { font-size: 23px; } .workspace-metric { padding: 16px; } .workspace-nav { gap: 18px; } .workspace-checked { text-align: left; } }
+@media (max-width: 700px) { .workspace-columns { grid-template-columns: minmax(0, 1fr); } .workspace-records li { grid-template-columns: 1fr; gap: 10px; } .workspace-badge, .workspace-records time { margin-left: 52px; } .workspace-art { display: none; } .workspace-banner { padding: 22px; } .workspace-banner h2 { font-size: 23px; } .workspace-metric { padding: 16px; } .workspace-nav { column-gap: 18px; row-gap: 2px; } .workspace-checked { text-align: left; } }
 @media (max-width: 380px) { .workspace-metrics { grid-template-columns: 1fr; } }
 
 /* Give operational pages room while preserving the narrower account forms. */

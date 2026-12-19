@@ -27,13 +27,15 @@ import {
 } from '../../services/contracts/personnel'
 import { PersonnelDetails, PersonnelHistoryList } from './PersonnelDetails'
 import { PersonnelEdit } from './PersonnelEdit'
+import { PersonnelOrganization } from './PersonnelOrganization'
 import { personnelCopy } from './copy'
 
-export function Personnel({ id, mode = 'list' }: { id?: string; mode?: 'list' | 'detail' | 'edit' }) {
+export function Personnel({ id, mode = 'list' }: { id?: string; mode?: 'list' | 'detail' | 'edit' | 'organization' }) {
   const { locale, t } = useLocale()
   const c = personnelCopy[locale]
   const editing = mode === 'edit' && !!id
   const viewingDetail = mode === 'detail' && !!id
+  const viewingOrg = mode === 'organization'
 
   const loader = useCallback((signal: AbortSignal) => {
     if (id && (editing || viewingDetail)) return personnelService.detail(id, signal)
@@ -44,14 +46,16 @@ export function Personnel({ id, mode = 'list' }: { id?: string; mode?: 'list' | 
 
   const backHref = editing && id ? `/personnel/${encodeURIComponent(id)}` : '/personnel'
   const backText = editing && id ? c.backRecord : c.backPersonnel
-  const headingText = editing ? c.editHeading : viewingDetail ? c.detailHeading : c.title
-  const subtitle = editing
-    ? c.editIntro
-    : viewingDetail
-      ? c.detailIntro
-      : data && canCreateArea(data.identity)
-        ? c.introGlobal
-        : c.introScoped
+  const headingText = viewingOrg ? c.orgTitle : editing ? c.editHeading : viewingDetail ? c.detailHeading : c.title
+  const subtitle = viewingOrg
+    ? data && canCreateArea(data.identity) ? c.orgIntroGlobal : c.orgIntroScoped
+    : editing
+      ? c.editIntro
+      : viewingDetail
+        ? c.detailIntro
+        : data && canCreateArea(data.identity)
+          ? c.introGlobal
+          : c.introScoped
 
   return (
     <section className="workspace-page areas-page review-page projects-page activities-page assignments-page personnel-page motion-enter" aria-labelledby="personnel-heading">
@@ -66,14 +70,18 @@ export function Personnel({ id, mode = 'list' }: { id?: string; mode?: 'list' | 
       {busy && <p className="session-check" role="status"><span className="spinner" aria-hidden="true" />{c.loading}</p>}
       {error === 'homeSignInNote' ? <SessionNotice /> : error && (
         <div className="feedback error" role="alert">
-          <p>{t(error)}</p>
+          <p>{t(error === 'orgNotFound' ? 'recordNotFound' : error)}</p>
+          {mode !== 'list' && (error === 'orgNotFound' || error === 'mgrDeniedNote') && (
+            <a className="secondary action-link" href="/personnel">{c.backPersonnel}</a>
+          )}
           <Button className="secondary" onClick={() => void load()}>{t('appRetry')}</Button>
         </div>
       )}
       {!error && data && (
-        editing ? <PersonnelEdit key={`${(data as PersonnelDetail).record.id}:${(data as PersonnelDetail).record.version}`} detail={data as PersonnelDetail} reload={load} />
-          : viewingDetail ? <PersonnelDetails detail={data as PersonnelDetail} />
-            : <Directory data={data as PersonnelSnapshot} reload={load} />
+        viewingOrg ? <PersonnelOrganization data={data as PersonnelSnapshot} reload={load} />
+          : editing ? <PersonnelEdit key={`${(data as PersonnelDetail).record.id}:${(data as PersonnelDetail).record.version}`} detail={data as PersonnelDetail} reload={load} />
+            : viewingDetail ? <PersonnelDetails detail={data as PersonnelDetail} />
+              : <Directory data={data as PersonnelSnapshot} reload={load} />
       )}
     </section>
   )
@@ -211,7 +219,7 @@ function Directory({ data, reload }: { data: PersonnelSnapshot; reload: () => Pr
 
   return (
     <section className="application-card area-directory">
-      <DirectoryToolbar>
+      <DirectoryToolbar href="/personnel/organization" label={c.orgTitle}>
         <h2>{c.title}</h2>
       </DirectoryToolbar>
 

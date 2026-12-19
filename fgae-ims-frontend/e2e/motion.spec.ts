@@ -24,6 +24,15 @@ test('pointer and keyboard ripples clean up without changing form actions', asyn
   await page.getByRole('button', { name: 'Sign in', exact: true }).click()
   await expect(page.locator('#email')).toBeFocused()
   await expect(page.getByText('Enter your email address.', { exact: true })).toBeVisible()
+
+  // Action links (a.action-link) also display and clean up ripple feedback without delaying navigation.
+  const actionLink = page.locator('a.action-link').first()
+  await expect(actionLink).toBeVisible()
+  const linkBox = await actionLink.boundingBox()
+  await page.mouse.move(linkBox!.x + 20, linkBox!.y + linkBox!.height / 2)
+  await page.mouse.down()
+  await expect(actionLink.locator('.button-ripple')).toHaveCount(1)
+  await page.mouse.up()
 })
 
 test('reduced motion removes animation and ripples while controls keep working', async ({ page }) => {

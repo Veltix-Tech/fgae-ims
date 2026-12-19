@@ -3,6 +3,7 @@ import './styles/activities.css'
 import './styles/assignments.css'
 import './styles/attendance.css'
 import './styles/personnel.css'
+import './styles/membership.css'
 import './styles/volunteers.css'
 import './styles/review.css'
 import './styles/areas.css'
@@ -17,6 +18,7 @@ import '@fontsource-variable/noto-sans/wght.css'
 import '@fontsource-variable/noto-sans-ethiopic/wght.css'
 import { App } from './app/App'
 import { LocaleProvider } from './i18n/locale'
+import { installActionLinkRipple } from './lib/action-link-ripple'
 import './styles/global.css'
 import './styles/motion.css'
 import './styles/scrolling.css'
@@ -103,14 +105,18 @@ let personnelId: string | undefined
 if (personnelRoute?.[1] && personnelRoute[1] !== 'organization') {
   try { personnelId = decodeURIComponent(personnelRoute[1]) } catch { personnelId = 'invalid-path' }
 }
-const personnelPage = personnelRoute && personnelRoute[1] !== 'organization'
-  ? (personnelId ? (personnelRoute[2] ? 'personnel-edit' : 'personnel-detail') : personnelRoute[2] ? undefined : 'personnel-list')
+const personnelPage = personnelRoute
+  ? (personnelRoute[1] === 'organization'
+    ? (personnelRoute[2] ? undefined : 'personnel-org')
+    : personnelId ? (personnelRoute[2] ? 'personnel-edit' : 'personnel-detail') : personnelRoute[2] ? undefined : 'personnel-list')
   : undefined
-const page = personnelPage ?? projectPage ?? activityPage ?? branchProgressPage ?? assignmentPage ?? attendancePage ?? volunteerPage ?? reviewPage ?? facilityPage ?? branchPage ?? areaPage ?? accessPage ?? portfolioPage ?? participantPage ?? managerPage ?? (window.location.pathname === '/workspaces/hr' ? 'hr' : window.location.pathname === '/workspaces/super-admin' ? 'overview' : window.location.pathname === '/account' ? 'account' : window.location.pathname === '/my-application/edit' ? 'corrections' : window.location.pathname === '/my-application' ? 'application' : window.location.pathname === '/register' ? 'register' : window.location.pathname === '/first-login' ? 'first' : window.location.pathname === '/reset-password' ? 'reset' : window.location.pathname === '/forgot-password' ? 'recovery' : 'sign-in')
-const protectedEntry = !personnelPage && !projectPage && !activityPage && !branchProgressPage && !assignmentPage && !attendancePage && !volunteerPage && !reviewPage && !facilityPage && !branchPage && !areaPage && !accessPage && !portfolioPage && !participantPage && !managerPage && !['/', '/sign-in', '/forgot-password', '/reset-password', '/first-login', '/register', '/my-application', '/my-application/edit', '/account', '/workspaces/super-admin', '/workspaces/hr'].includes(window.location.pathname)
+const membershipPage = window.location.pathname === '/membership' ? 'membership-overview' : window.location.pathname === '/membership/apply' ? 'membership-apply' : undefined
+const page = personnelPage ?? membershipPage ?? projectPage ?? activityPage ?? branchProgressPage ?? assignmentPage ?? attendancePage ?? volunteerPage ?? reviewPage ?? facilityPage ?? branchPage ?? areaPage ?? accessPage ?? portfolioPage ?? participantPage ?? managerPage ?? (window.location.pathname === '/workspaces/hr' ? 'hr' : window.location.pathname === '/workspaces/super-admin' ? 'overview' : window.location.pathname === '/account' ? 'account' : window.location.pathname === '/my-application/edit' ? 'corrections' : window.location.pathname === '/my-application' ? 'application' : window.location.pathname === '/register' ? 'register' : window.location.pathname === '/first-login' ? 'first' : window.location.pathname === '/reset-password' ? 'reset' : window.location.pathname === '/forgot-password' ? 'recovery' : 'sign-in')
+const protectedEntry = !personnelPage && !membershipPage && !projectPage && !activityPage && !branchProgressPage && !assignmentPage && !attendancePage && !volunteerPage && !reviewPage && !facilityPage && !branchPage && !areaPage && !accessPage && !portfolioPage && !participantPage && !managerPage && !['/', '/sign-in', '/forgot-password', '/reset-password', '/first-login', '/register', '/my-application', '/my-application/edit', '/account', '/workspaces/super-admin', '/workspaces/hr'].includes(window.location.pathname)
 // C-AUTH-06: the email link carries a fragment token, consumed into memory and removed from history.
 const resetTokens = page === 'reset' ? new URLSearchParams(window.location.hash.slice(1)).getAll('token') : []
 const resetToken = resetTokens.length === 1 && resetTokens[0]!.length <= 2048 ? resetTokens[0]! : ''
 if (page === 'reset') history.replaceState(null, '', '/reset-password')
 if (page === 'sign-in' && window.location.pathname !== '/sign-in') history.replaceState(null, '', '/sign-in')
+installActionLinkRipple()
 createRoot(document.getElementById('root')!).render(<StrictMode><LocaleProvider><App personnelId={personnelId} projectId={projectId} activityId={activityId} assignmentId={assignmentId} attendanceId={attendanceId} volunteerId={volunteerId} reviewId={reviewId} facilityId={facilityId} branchId={branchId} areaId={areaId} accessId={accessId} page={page} protectedEntry={protectedEntry} resetToken={resetToken} /></LocaleProvider></StrictMode>)

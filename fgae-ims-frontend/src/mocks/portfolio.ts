@@ -1,4 +1,5 @@
 import {organizationProjects} from './organization-store'
+import {readMembershipRows} from './membership'
 import { authService } from './auth'
 import { accounts } from './identities'
 import { readAllocations, readAssignments, readAttendance, readWorkLocations } from './operations'
@@ -43,7 +44,7 @@ export const portfolioService: PortfolioService = {
     if (!identity) throw new ManagerError('SESSION_EXPIRED')
     if (!canReadPortfolio(identity, kind)) throw new ManagerError('FORBIDDEN')
     signal?.throwIfAborted()
-    return { identity, overview: mapPortfolio({ ownerId: identity.id, kind, complete: true, generatedAt: new Date().toISOString(), projects: kind === 'project-manager' ? projectSummaries().filter(row => canReadProject(identity, row.id)) : [], memberships: kind === 'member' ? membershipRecords.filter(row => canReadMembership(identity, row.ownerId)).map(row => {
+    return { identity, overview: mapPortfolio({ ownerId: identity.id, kind, complete: true, generatedAt: new Date().toISOString(), projects: kind === 'project-manager' ? projectSummaries().filter(row => canReadProject(identity, row.id)) : [], memberships: kind === 'member' ? readMembershipRows().filter(row => canReadMembership(identity, row.ownerId)).map(row => {
       const person = accounts.find(item => item.id === row.ownerId)
       return { ...row, name: person ? readProfile(person).name : row.name }
     }) : [], users: kind === 'users' ? directoryUsers() : [] }, identity, kind) }

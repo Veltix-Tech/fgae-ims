@@ -69,6 +69,38 @@ for (const locale of ['en', 'am'] as const) {
     await expect(page.locator('#personnel-heading')).toHaveText(c.editHeading)
     await expect(page.locator('#personnel-name')).toBeDisabled()
     await responsive(page, `personnel-edit-${locale}`)
+
+    // Verify Cancel / Save changes buttons have clear spacing and never overlap at desktop & mobile
+    await page.setViewportSize({ width: 1024, height: 900 })
+    const cancelDesktop = await page.locator('.review-actions a.action-link').boundingBox()
+    const saveDesktop = await page.locator('.review-actions button[type="submit"]').boundingBox()
+    expect(saveDesktop!.x - (cancelDesktop!.x + cancelDesktop!.width)).toBeGreaterThanOrEqual(12)
+    await page.setViewportSize({ width: 390, height: 900 })
+    const cancelMobile = await page.locator('.review-actions a.action-link').boundingBox()
+    const saveMobile = await page.locator('.review-actions button[type="submit"]').boundingBox()
+    expect(saveMobile!.y - (cancelMobile!.y + cancelMobile!.height)).toBeGreaterThanOrEqual(12)
+
+    // Verify missing personnel record shows neutral recordNotFound copy (not "This area") with Back link
+    await page.goto('/personnel/missing-staff-id')
+    await expect(page.getByRole('alert')).toContainText(locale === 'en' ? en.recordNotFound : am.recordNotFound)
+    await expect(page.getByRole('alert').getByRole('link', { name: c.backPersonnel })).toBeVisible()
+    await page.screenshot({ path: `docs/screenshots/personnel-not-found-${locale}-1024.png`, fullPage: true, animations: 'disabled' })
+    await page.setViewportSize({ width: 1024, height: 900 })
+    await page.goto('/personnel/synthetic-staff-5/edit')
+    await page.screenshot({ path: `docs/screenshots/personnel-staff5-edit-${locale}-1024.png`, fullPage: true, animations: 'disabled' })
+
+    // PERSON-04 Organization placement overview
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/personnel/organization')
+    await expect(page.locator('#personnel-heading')).toHaveText(c.orgTitle)
+    await expect(page.locator('.personnel-org-table tbody tr')).toHaveCount(2)
+    await expect(page.getByRole('navigation', { name: locale === 'en' ? en.navMain : am.navMain }).getByRole('link', { name: `${locale === 'en' ? en.navGoTo : am.navGoTo}: ${locale === 'en' ? en.personnelOrgNav : am.personnelOrgNav}` })).toHaveAttribute('aria-current', 'page')
+    await expect(page.getByRole('navigation', { name: locale === 'en' ? en.navMain : am.navMain }).getByRole('link', { name: `${locale === 'en' ? en.navGoTo : am.navGoTo}: ${locale === 'en' ? en.personnelNav : am.personnelNav}`, exact: true })).not.toHaveAttribute('aria-current', 'page')
+    await responsive(page, `personnel-org-${locale}`)
+
+    await choose(page, 'personnel-org-area', 'fictional-area-a')
+    await expect(page).toHaveURL(/area=fictional-area-a/)
+    await expect(page.locator('.personnel-org-table tbody tr')).toHaveCount(1)
   })
 }
 

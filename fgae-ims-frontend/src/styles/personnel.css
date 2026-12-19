@@ -165,3 +165,213 @@
     justify-content: flex-start;
   }
 }
+
+/* PERSON-04 Organization placement overview */
+.personnel-org-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.personnel-org-toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.personnel-org-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  margin: 0 0 20px;
+}
+.personnel-org-filters > .accordion-select {
+  flex: 1 1 200px;
+  min-width: 0;
+  max-width: 280px;
+}
+.personnel-org-clear {
+  align-self: flex-end;
+  min-height: 44px;
+}
+.personnel-org-table-wrap {
+  overflow: auto;
+  max-inline-size: 100%;
+  max-block-size: min(520px, 75vh);
+  container-type: inline-size;
+  border: 1px solid var(--divider);
+  border-radius: 12px;
+  background: var(--surface);
+}
+@media (max-width: 680px) {
+  .personnel-org-table-wrap {
+    max-block-size: none;
+  }
+}
+.personnel-org-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.personnel-org-table caption {
+  text-align: left;
+  padding: 12px 16px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  background: var(--canvas);
+  border-bottom: 1px solid var(--divider);
+}
+.personnel-org-table thead {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+}
+.personnel-org-table thead th {
+  padding: 11px 14px;
+  background: var(--sky-soft, #EAF6FD);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 650;
+  text-align: left;
+  border-bottom: 1px solid var(--divider);
+  white-space: nowrap;
+}
+.personnel-org-table tbody th,
+.personnel-org-table tbody td {
+  padding: 12px 14px;
+  background: var(--surface);
+  color: var(--ink);
+  border-bottom: 1px solid var(--divider);
+  vertical-align: middle;
+}
+.personnel-org-table tbody tr:last-child th,
+.personnel-org-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+.personnel-org-table tbody th {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+}
+.personnel-org-num {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.personnel-org-acct-summary {
+  display: block;
+  font-variant-numeric: tabular-nums;
+  font-weight: 550;
+  color: var(--ink);
+}
+.personnel-org-acct-hint {
+  display: block;
+  font-size: 12px;
+}
+@container (width < 640px) {
+  .personnel-org-table,
+  .personnel-org-table caption,
+  .personnel-org-table thead,
+  .personnel-org-table tbody,
+  .personnel-org-table tr,
+  .personnel-org-table th,
+  .personnel-org-table td {
+    display: block;
+  }
+  .personnel-org-table caption {
+    width: 100%;
+    box-sizing: border-box;
+  }
+  .personnel-org-table thead {
+    display: none;
+  }
+  .personnel-org-table tbody tr {
+    margin: 12px;
+    border: 1px solid var(--divider);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .personnel-org-table tbody th {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 2;
+    background: var(--sky-soft, #EAF6FD);
+    border-bottom: 1px solid var(--divider);
+    white-space: normal;
+  }
+  .personnel-org-table tbody td {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 14px;
+  }
+  .personnel-org-table tbody td:nth-child(2)::before { content: var(--label-2) ": "; font-weight: 600; color: var(--muted); font-size: 12px; }
+  .personnel-org-table tbody td:nth-child(3)::before { content: var(--label-3) ": "; font-weight: 600; color: var(--muted); font-size: 12px; }
+  .personnel-org-table tbody td:nth-child(4)::before { content: var(--label-4) ": "; font-weight: 600; color: var(--muted); font-size: 12px; }
+  .personnel-org-table tbody td:nth-child(5)::before { content: var(--label-5) ": "; font-weight: 600; color: var(--muted); font-size: 12px; }
+  .personnel-org-table tbody td:nth-child(6)::before { content: var(--label-6) ": "; font-weight: 600; color: var(--muted); font-size: 12px; }
+  .personnel-org-table tbody td:nth-child(7)::before { content: var(--label-7) ": "; font-weight: 600; color: var(--muted); font-size: 12px; }
+}
+.personnel-org-dept-list,
+.personnel-org-roster-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--divider);
+}
+.personnel-org-dept-list > li,
+.personnel-org-roster-list > li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--divider);
+}
+.personnel-org-dept-list h3 {
+  margin: 0 0 2px;
+  font-size: 15px;
+}
+.personnel-org-dept-list p {
+  margin: 0;
+}
+.personnel-org-dept-actions,
+.personnel-org-roster-badges {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.personnel-org-dept-count {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.personnel-org-roster-person {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.personnel-org-acct-pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 3px 10px;
+  border: 1px solid var(--divider);
+  border-radius: 999px;
+  background: var(--canvas);
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 550;
+  white-space: nowrap;
+}

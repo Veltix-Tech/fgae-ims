@@ -106,7 +106,7 @@ export function Attendance({ id, mode = 'list' }: { id?: string; mode?: 'list' |
       {busy && <p className="session-check" role="status"><span className="spinner" aria-hidden="true" />{c.loading}</p>}
       {error === 'homeSignInNote' ? <SessionNotice /> : error && (
         <div className="feedback error" role="alert">
-          <p>{t(error)}</p>
+          <p>{t(error === 'orgNotFound' ? 'recordNotFound' : error)}</p>
           <Button className="secondary" onClick={() => void reload()}>{t('appRetry')}</Button>
         </div>
       )}

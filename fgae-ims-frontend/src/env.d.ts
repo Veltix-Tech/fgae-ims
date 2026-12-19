@@ -65,3 +65,4 @@ declare module '@activities-adapter' { export const activityService: import('./s
 declare module '@assignments-adapter' { export const assignmentService: import('./services/contracts/assignments').AssignmentService }
 declare module '@attendance-adapter' { export const attendanceService: import('./services/contracts/attendance').AttendanceService }
 declare module '@personnel-adapter' { export const personnelService: import('./services/contracts/personnel').PersonnelService }
+declare module '@membership-adapter' { export const membershipService: import('./services/contracts/membership').MembershipService }

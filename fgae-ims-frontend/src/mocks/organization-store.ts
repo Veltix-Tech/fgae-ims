@@ -7,6 +7,7 @@ import type { ActivityHistoryEntry, ActivityState, AllocationState } from '../se
 import type { AssignmentHistoryEntry, AssignmentState, ConflictPolicy } from '../services/contracts/assignments'
 import type { AttendanceHistoryEntry, AttendanceLocationState, AttendanceStatus, VerificationStatus } from '../services/contracts/attendance'
 import type { EmploymentStatus, PersonnelAccountStatus, PersonnelDocument, PersonnelHistoryEntry } from '../services/contracts/personnel'
+import type { MembershipDocument, MembershipHistoryEntry, MembershipPaymentEntry, MembershipReviewStatus, MembershipStatus } from '../services/contracts/membership'
 
 export const organizationKey = 'fgae.synthetic.areas.v1'
 export const baseLocations: WorkLocation[] = [
@@ -137,6 +138,32 @@ export interface StoredPersonnelReceipt {
   id: string
   result?: unknown
 }
+export interface StoredMembership {
+  id: string
+  ownerId: string
+  ownerName: string
+  status: MembershipStatus
+  review: MembershipReviewStatus | null
+  categoryId: string | null
+  category: string | null
+  duesMinor: number | null
+  expiresAt: string | null
+  renewalEligible: boolean
+  branchId: string | null
+  contactPhone: string
+  statement: string
+  documents: MembershipDocument[]
+  version: number
+  updatedAt: string
+  history: MembershipHistoryEntry[]
+  payments: MembershipPaymentEntry[]
+}
+export interface StoredMembershipReceipt {
+  actor: string
+  payload: string
+  id: string
+  result?: unknown
+}
 export interface OrganizationStore {
   projects?: ProjectMetadata[]
   projectReceipts?: Record<string, { actor: string; payload: string; record: ProjectMetadata }>
@@ -149,6 +176,8 @@ export interface OrganizationStore {
   attendanceReceipts?: Record<string, StoredAttendanceReceipt>
   personnel?: StoredPersonnel[]
   personnelReceipts?: Record<string, StoredPersonnelReceipt>
+  memberships?: StoredMembership[]
+  membershipReceipts?: Record<string, StoredMembershipReceipt>
   areas: Area[]
   branches?: Branch[]
   facilities?: Facility[]
@@ -166,6 +195,7 @@ export function readOrganization(): OrganizationStore {
       (d.assignments !== undefined && !Array.isArray(d.assignments)) ||
       (d.attendance !== undefined && !Array.isArray(d.attendance)) ||
       (d.personnel !== undefined && !Array.isArray(d.personnel)) ||
+      (d.memberships !== undefined && !Array.isArray(d.memberships)) ||
       !Array.isArray(d.areas) ||
       !d.receipts || typeof d.receipts !== 'object' ||
       (d.branches !== undefined && !Array.isArray(d.branches)) ||
@@ -536,4 +566,86 @@ const seedPersonnel: StoredPersonnel[] = [
 
 export function organizationPersonnel(data = readOrganization()): StoredPersonnel[] {
   return [...new Map([...seedPersonnel, ...(data.personnel ?? [])].map(p => [p.id, p])).values()]
+}
+
+const seedMemberships: StoredMembership[] = [
+  {
+    id: 'synthetic-membership-9',
+    ownerId: 'fictional-person-9',
+    ownerName: 'Demo 10',
+    status: 'ACTIVE_MEMBER',
+    review: 'APPROVED',
+    categoryId: 'demo-community',
+    category: 'Demo community membership',
+    duesMinor: 15000,
+    expiresAt: null,
+    renewalEligible: false,
+    branchId: 'fictional-branch-a',
+    contactPhone: '',
+    statement: 'Sample active community membership record for demonstration.',
+    documents: [],
+    version: 1,
+    updatedAt: '2026-11-17T08:00:00Z',
+    history: [
+      {
+        id: 'membership-submitted',
+        status: 'PENDING',
+        at: '2026-11-01T08:00:00Z',
+        actorName: 'Demo 10',
+        note: '',
+        category: 'Demo community membership',
+        assistedBy: null,
+        assistanceReason: null,
+      },
+      {
+        id: 'membership-approved',
+        status: 'APPROVED',
+        at: '2026-11-03T08:00:00Z',
+        actorName: 'Demo 5',
+        note: '',
+        category: 'Demo community membership',
+        assistedBy: null,
+        assistanceReason: null,
+      },
+    ],
+    payments: [
+      { id: 'synthetic-membership-payment-1', amountMinor: 15000, state: 'SUCCESSFUL', at: '2026-11-02T08:00:00Z' },
+      { id: 'synthetic-membership-payment-2', amountMinor: 15000, state: 'PENDING', at: '2026-11-17T08:00:00Z' },
+    ],
+  },
+  {
+    id: 'synthetic-membership-7',
+    ownerId: 'fictional-person-7',
+    ownerName: 'Demo 8',
+    status: 'APPLIED',
+    review: 'RETURNED',
+    categoryId: 'demo-community',
+    category: 'Demo community membership',
+    duesMinor: 15000,
+    expiresAt: null,
+    renewalEligible: false,
+    branchId: 'fictional-branch-a',
+    contactPhone: '',
+    statement: 'Supporting community outreach activities at Demo branch A.',
+    documents: [],
+    version: 1,
+    updatedAt: '2026-11-17T08:00:00Z',
+    history: [
+      {
+        id: 'membership-returned-7',
+        status: 'RETURNED',
+        at: '2026-11-17T08:00:00Z',
+        actorName: 'Demo 5',
+        note: 'Please confirm the membership category.',
+        category: 'Demo community membership',
+        assistedBy: null,
+        assistanceReason: null,
+      },
+    ],
+    payments: [],
+  },
+]
+
+export function organizationMemberships(data = readOrganization()): StoredMembership[] {
+  return [...new Map([...seedMemberships, ...(data.memberships ?? [])].map(m => [m.ownerId, m])).values()]
 }
