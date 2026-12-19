@@ -11,7 +11,13 @@ import {
   projectReadPermissionChecker,
   projectRejectPermissionChecker,
 } from "./projects.permissions.js";
-import { createProjectSchema, updateProjectSchema } from "./projects.schema.js";
+import {
+  createProjectSchema,
+  updateProjectSchema,
+  reviewProjectSchema,
+  createProjectTaskSchema,
+  updateProjectTaskBodySchema,
+} from "./projects.schema.js";
 import type { ProjectService } from "./projects.service.js";
 import { createProjectController } from "./projects.controller.js";
 
@@ -63,6 +69,26 @@ export const createProjectRoutes = (service: ProjectService) => {
     "/:projectId/reject",
     authorize(PERMISSIONS.PROJECT_REJECT, projectRejectPermissionChecker),
     controller.reject,
+  );
+
+  router.get(
+    "/:projectId/tasks",
+    authorize(PERMISSIONS.TASK_READ, permissionChecker),
+    controller.listTasks,
+  );
+
+  router.post(
+    "/:projectId/tasks",
+    authorize(PERMISSIONS.TASK_CREATE, permissionChecker),
+    validate(createProjectTaskSchema),
+    controller.createTask,
+  );
+
+  router.patch(
+    "/:projectId/tasks/:taskId",
+    authorize(PERMISSIONS.TASK_UPDATE, permissionChecker),
+    validate(updateProjectTaskBodySchema),
+    controller.updateTask,
   );
 
   return router;

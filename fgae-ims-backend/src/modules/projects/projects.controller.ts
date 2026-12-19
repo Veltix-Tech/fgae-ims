@@ -6,7 +6,10 @@ import {
   updateProjectSchema,
   reviewProjectSchema,
   projectIdParamSchema,
+  projectTaskParamSchema,
   listProjectsQuerySchema,
+  createProjectTaskSchema,
+  updateProjectTaskBodySchema,
 } from "./projects.schema.js";
 import type { ProjectService } from "./projects.service.js";
 
@@ -45,6 +48,7 @@ export const createProjectController = (service: ProjectService) => ({
     const data = await service.create(
       actorId(req),
       parse(createProjectSchema, req.body),
+      { actorId: actorId(req), request: req },
     );
     send(res, "Project created successfully", data, 201);
   },
@@ -69,31 +73,59 @@ export const createProjectController = (service: ProjectService) => ({
       actorId(req),
       projectId,
       parse(updateProjectSchema, req.body),
+      { actorId: actorId(req), request: req },
     );
     send(res, "Project updated successfully", data);
   },
 
   submit: async (req: Request, res: Response) => {
     const { projectId } = parse(projectIdParamSchema, req.params);
-    const data = await service.submit(actorId(req), projectId);
+    const data = await service.submit(actorId(req), projectId, {
+      actorId: actorId(req),
+      request: req,
+    });
     send(res, "Project submitted successfully", data);
   },
 
   approve: async (req: Request, res: Response) => {
     const { projectId } = parse(projectIdParamSchema, req.params);
-    const data = await service.review(actorId(req), projectId, {
-      decision: "APPROVE",
-    });
-    send(res, "Project approved successfully", data);
+    const data = await service.review(
+      actorId(req),
+      projectId,
+      parse(reviewProjectSchema, req.body),
+      { actorId: actorId(req), request: req },
+    );
+    send(res, "Project reviewed successfully", data);
   },
 
-  reject: async (req: Request, res: Response) => {
+  createTask: async (req: Request, res: Response) => {
     const { projectId } = parse(projectIdParamSchema, req.params);
-    const body = parse(reviewProjectSchema, {
-      ...req.body,
-      decision: "REJECT",
-    });
-    const data = await service.review(actorId(req), projectId, body);
-    send(res, "Project rejected successfully", data);
+    const actor = actorId(req);
+    const data = await service.createTask(
+      actor,
+      projectId,
+      parse(createProjectTaskSchema, req.body),
+      { actorId: actor, request: req },
+    );
+    send(res, "Project task created successfully", data, 201);
+  },
+
+  updateTask: async (req: Request, res: Response) => {
+    const { projectId, taskId } = parse(projectTaskParamSchema, req.params);
+    const actor = actorId(req);
+    const data = await service.updateTask(
+      actor,
+      projectId,
+      taskId,
+      parse(updateProjectTaskBodySchema, req.body),
+      { actorId: actor, request: req },
+    );
+    send(res, "Project task updated successfully", data);
+  },
+
+  listTasks: async (req: Request, res: Response) => {
+    const { projectId } = parse(projectIdParamSchema, req.params);
+    const data = await service.listTasks(actorId(req), projectId);
+    send(res, "Project tasks retrieved successfully", data);
   },
 });

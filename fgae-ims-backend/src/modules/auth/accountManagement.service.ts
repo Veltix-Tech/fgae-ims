@@ -318,6 +318,11 @@ export const createStaffAccount = async (input: CreateStaffInput) => {
             organizationId: input.organizationId,
             areaId,
             branchId,
+            scope: {
+              organizationId: input.organizationId,
+              ...(areaId ? { areaId } : {}),
+              ...(branchId ? { branchId } : {}),
+            },
           },
           ipAddress: input.metadata?.ipAddress ?? null,
           userAgent: input.metadata?.userAgent ?? null,

@@ -60,6 +60,8 @@ export const createApplicationSchema = z
         }
       }),
 
+    departmentId: z.string().uuid(),
+
     preferredBranchId: z.string().uuid(),
 
     availability: z.record(z.string(), z.unknown()).optional(),

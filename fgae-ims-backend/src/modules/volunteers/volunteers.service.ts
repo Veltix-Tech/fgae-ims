@@ -70,6 +70,14 @@ export const submitApplication = async (
 ) => {
   return prisma.$transaction(
     async (tx) => {
+      const department = await tx.department.findFirst({
+        where: { id: data.departmentId, isActive: true },
+        select: { id: true },
+      });
+      if (!department) {
+        throw new AppError(400, "Selected department does not exist or is inactive");
+      }
+
       // 1. Check the preferred branch.
       const branch = await tx.branch.findFirst({
         where: {
@@ -174,6 +182,7 @@ export const submitApplication = async (
               : null,
 
           preferredBranchId: data.preferredBranchId,
+          departmentId: department.id,
 
           status: "AWAITING_PAYMENT",
 

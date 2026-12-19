@@ -22,7 +22,7 @@ const getActorId = (req: Request): string => {
   const actorId = req.auth?.userId;
 
   if (!actorId) {
-    throw new Error("Authenticated user ID is missing");
+    throw new AppError("Authentication required", 401);
   }
 
   return actorId;
@@ -48,7 +48,10 @@ export const createTaskAssignmentController = (
     const actorId = getActorId(req);
     const input = parseOrThrow(createTaskAssignmentSchema, req.body);
 
-    const data = await service.create(actorId, input);
+    const data = await service.create(actorId, input, {
+      actorId,
+      request: req,
+    });
 
     return res.status(201).json({
       success: true,
@@ -99,7 +102,10 @@ export const createTaskAssignmentController = (
     const { id } = parseOrThrow(taskAssignmentIdParamSchema, req.params);
     const input = parseOrThrow(updateTaskAssignmentStatusSchema, req.body);
 
-    const data = await service.updateStatus(actorId, id, input);
+    const data = await service.updateStatus(actorId, id, input, {
+      actorId,
+      request: req,
+    });
 
     return res.status(200).json({
       success: true,

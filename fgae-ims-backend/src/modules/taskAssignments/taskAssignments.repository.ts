@@ -3,16 +3,28 @@ import type {
   UpdateTaskAssignmentStatusInput,
 } from "./taskAssignments.schema.js";
 
+export interface TaskAssignmentAuditContext {
+  actorId: string;
+  request?: import("express").Request;
+}
+
 export interface TaskAssignmentTask {
   id: string;
   projectId: string;
   projectStatus: string;
+  departmentId: string;
+  departmentActive: boolean;
+  supervisorId: string | null;
 }
 
 export interface TaskAssignmentDeployment {
   id: string;
   projectId: string;
   volunteerUserId: string;
+  volunteerUserStatus: string;
+  volunteerRole: string | null;
+  volunteerDepartmentId: string;
+  supervisorId: string;
   status: string;
   branchId: string;
   areaId: string;
@@ -27,6 +39,7 @@ export interface TaskAssignmentRecord {
   assignedAt: Date;
   completedAt: Date | null;
   volunteerUserId: string;
+  supervisorId: string;
   branchId: string;
   areaId: string;
   projectId: string;
@@ -57,8 +70,11 @@ export interface TaskAssignmentRepository {
 
   exists(taskId: string, volunteerAssignmentId: string): Promise<boolean>;
 
+  canComplete(assignmentId: string): Promise<boolean>;
+
   create(
     input: CreateTaskAssignmentInput & { assignedById: string },
+    audit: TaskAssignmentAuditContext,
   ): Promise<TaskAssignmentRecord>;
 
   findById(id: string): Promise<TaskAssignmentRecord | null>;
@@ -74,5 +90,6 @@ export interface TaskAssignmentRepository {
       completedAt: Date | null;
       expectedStatus: TaskAssignmentRecord["status"];
     },
+    audit: TaskAssignmentAuditContext,
   ): Promise<TaskAssignmentRecord>;
 }

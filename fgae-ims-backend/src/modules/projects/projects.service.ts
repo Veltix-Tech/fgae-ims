@@ -3,11 +3,16 @@ import { loadAccessContext } from "../auth/accessService.js";
 import { hasScopeAccess } from "../auth/accessPolicy.js";
 import type {
   CreateProjectInput,
+  CreateProjectTaskInput,
   UpdateProjectInput,
+  UpdateProjectTaskBodyInput,
   ListProjectsQuery,
   ReviewProjectInput,
 } from "./projects.schema.js";
-import type { ProjectRepository } from "./projects.repository.js";
+import type {
+  ProjectAuditContext,
+  ProjectRepository,
+} from "./projects.repository.js";
 import {
   canEditProject,
   canReviewProject,
@@ -51,7 +56,11 @@ export const createProjectService = (repository: ProjectRepository) => {
   };
 
   return {
-    async create(actorId: string, input: CreateProjectInput) {
+    async create(
+      actorId: string,
+      input: CreateProjectInput,
+      audit: ProjectAuditContext,
+    ) {
       const context = await getActor(actorId);
 
       if (!hasScopeAccess(context, "AREA", input.areaId)) {
@@ -61,7 +70,7 @@ export const createProjectService = (repository: ProjectRepository) => {
       return repository.create({
         ...input,
         createdById: actorId,
-      });
+      }, audit);
     },
 
     async getById(actorId: string, projectId: string) {
@@ -83,6 +92,7 @@ export const createProjectService = (repository: ProjectRepository) => {
       actorId: string,
       projectId: string,
       input: UpdateProjectInput,
+      audit: ProjectAuditContext,
     ) {
       const { project } = await getScopedProject(actorId, projectId);
 
@@ -90,10 +100,14 @@ export const createProjectService = (repository: ProjectRepository) => {
         throw new AppError("This project can no longer be edited", 409);
       }
 
-      return repository.update(projectId, input);
+      return repository.update(projectId, input, audit);
     },
 
-    async submit(actorId: string, projectId: string) {
+    async submit(
+      actorId: string,
+      projectId: string,
+      audit: ProjectAuditContext,
+    ) {
       const { project } = await getScopedProject(actorId, projectId);
 
       if (!canSubmitProject(project.status as ProjectStatus)) {
@@ -103,13 +117,14 @@ export const createProjectService = (repository: ProjectRepository) => {
         );
       }
 
-      return repository.submit(projectId, new Date());
+      return repository.submit(projectId, new Date(), audit);
     },
 
     async review(
       actorId: string,
       projectId: string,
       input: ReviewProjectInput,
+      audit: ProjectAuditContext,
     ) {
       const { project } = await getScopedProject(actorId, projectId);
 
@@ -127,7 +142,47 @@ export const createProjectService = (repository: ProjectRepository) => {
         ...(input.rejectionReason
           ? { rejectionReason: input.rejectionReason }
           : {}),
-      });
+      }, audit);
+    },
+
+    async createTask(
+      actorId: string,
+      projectId: string,
+      input: CreateProjectTaskInput,
+      audit: ProjectAuditContext,
+    ) {
+      const { project } = await getScopedProject(actorId, projectId);
+      if (!["APPROVED", "ACTIVE"].includes(project.status)) {
+        throw new AppError(
+          "Tasks can only be added to approved or active projects",
+          409,
+        );
+      }
+
+      return repository.createTask(projectId, input, audit);
+    },
+
+    async updateTask(
+      actorId: string,
+      projectId: string,
+      taskId: string,
+      input: UpdateProjectTaskBodyInput,
+      audit: ProjectAuditContext,
+    ) {
+      const { project } = await getScopedProject(actorId, projectId);
+      if (!["DRAFT", "REJECTED", "APPROVED"].includes(project.status)) {
+        throw new AppError(
+          "Tasks can no longer be edited in this project lifecycle state",
+          409,
+        );
+      }
+
+      return repository.updateTask(projectId, taskId, input, audit);
+    },
+
+    async listTasks(actorId: string, projectId: string) {
+      await getScopedProject(actorId, projectId);
+      return repository.listTasks(projectId);
     },
   };
 };

@@ -13,6 +13,7 @@ import type {
   TaskAssignmentRecord,
   TaskAssignmentListQuery,
   TaskAssignmentActor,
+  TaskAssignmentAuditContext,
 } from "./taskAssignments.repository.js";
 
 import {
@@ -53,6 +54,13 @@ export const createTaskAssignmentService = (
       return { context, assignment };
     }
 
+    if (
+      context.role === "FIELD_SUPERVISOR" &&
+      assignment.supervisorId !== actorId
+    ) {
+      throw new AppError("Task assignment not found", 404);
+    }
+
     const allowed = hasScopeAccess(
       context,
       "BRANCH",
@@ -68,7 +76,11 @@ export const createTaskAssignmentService = (
   };
 
   return {
-    async create(actorId: string, input: CreateTaskAssignmentInput) {
+    async create(
+      actorId: string,
+      input: CreateTaskAssignmentInput,
+      audit: TaskAssignmentAuditContext = { actorId },
+    ) {
       const context = await getActor(actorId);
 
       if (
@@ -103,6 +115,30 @@ export const createTaskAssignmentService = (
       }
 
       if (
+        task.departmentId !== deployment.volunteerDepartmentId ||
+        !task.departmentActive ||
+        deployment.volunteerUserStatus !== "ACTIVE" ||
+        deployment.volunteerRole !== "VOLUNTEER"
+      ) {
+        throw new AppError(
+          "Volunteer must have an active account and belong to the task department",
+          409,
+        );
+      }
+
+      if (
+        !task.supervisorId ||
+        task.supervisorId !== deployment.supervisorId ||
+        (context.role === "FIELD_SUPERVISOR" &&
+          deployment.supervisorId !== actorId)
+      ) {
+        throw new AppError(
+          "Task and volunteer deployment must be under the same assigned supervisor",
+          403,
+        );
+      }
+
+      if (
         !hasScopeAccess(
           context,
           "BRANCH",
@@ -128,7 +164,7 @@ export const createTaskAssignmentService = (
       return repository.create({
         ...input,
         assignedById: actorId,
-      });
+      }, audit);
     },
 
     async getById(actorId: string, assignmentId: string) {
@@ -159,6 +195,7 @@ export const createTaskAssignmentService = (
       actorId: string,
       assignmentId: string,
       input: UpdateTaskAssignmentStatusInput,
+      audit: TaskAssignmentAuditContext = { actorId },
     ): Promise<TaskAssignmentRecord> {
       const context = await getActor(actorId);
 
@@ -182,11 +219,20 @@ export const createTaskAssignmentService = (
         throw new AppError("You cannot make this task status change", 409);
       }
 
+      if (
+        input.status === "COMPLETED" &&
+        !(await repository.canComplete(assignmentId))
+      ) {
+        throw new AppError(
+          "A 100% progress submission must be approved before completing the task",
+          409,
+        );
+      }
+
       return repository.updateStatus(assignmentId, {
         status: input.status,
         completedAt: input.status === "COMPLETED" ? new Date() : null,
-        expectedStatus: assignment.status,
-      });
+      }, audit);
     },
   };
 };

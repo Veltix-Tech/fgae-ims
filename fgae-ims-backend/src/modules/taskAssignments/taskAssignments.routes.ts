@@ -1,18 +1,35 @@
 import { Router, type RequestHandler } from "express";
 import { authenticate } from "../../middleware/authenticate.js";
-import { authorize } from "../../middleware/authorize.js";
-import { permissionChecker } from "../auth/accessService.js";
-import { PERMISSIONS } from "../auth/permissions.js";
-import {
-  taskAssignmentWritePermissionChecker,
-  volunteerTaskStatusPermissionChecker,
-} from "./taskAssignments.permissions.js";
-import { taskAssignmentPrismaRepository } from "./taskAssignments.prisma.repository.js";
-import { createTaskAssignmentService } from "./taskAssignments.service.js";
+
+import type { TaskAssignmentService } from "./taskAssignments.service.js";
 import { createTaskAssignmentController } from "./taskAssignments.controller.js";
 
-const service = createTaskAssignmentService(taskAssignmentPrismaRepository);
-const controller = createTaskAssignmentController(service);
+export interface TaskAssignmentRouteGuards {
+  requireTaskRead: RequestHandler;
+  requireTaskAssign: RequestHandler;
+  requireVolunteerTaskStatusUpdate: RequestHandler;
+}
+
+export const createTaskAssignmentRoutes = (
+  service: TaskAssignmentService,
+  guards: TaskAssignmentRouteGuards,
+) => {
+  const router = Router();
+  const controller = createTaskAssignmentController(service);
+  router.use(authenticate);
+
+  const handle = (
+    action: (
+      req: Parameters<RequestHandler>[0],
+      res: Parameters<RequestHandler>[1],
+    ) => Promise<unknown>,
+  ): RequestHandler => {
+    return (req, res, next) => {
+      void action(req, res).catch(next);
+    };
+  };
+
+  router.post("/", guards.requireTaskAssign, handle(controller.create));
 
 const withAuthentication = (authorization: RequestHandler): RequestHandler => {
   return (req, res, next) => {

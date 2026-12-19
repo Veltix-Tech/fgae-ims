@@ -195,6 +195,18 @@ export const createRegistrationPaymentRequest = async (
         rawToken,
       );
       validateApplicationForPayment(application);
+      if (!application.departmentId) {
+        throw new AppError(
+          "Application must have a Department selected before payment",
+          409,
+        );
+      }
+      if (input.departmentId !== application.departmentId) {
+        throw new AppError(
+          "Payment Department must match the Department selected in the application",
+          400,
+        );
+      }
 
       const verifiedPayment = await transaction.payment.findFirst({
         where: { applicationId, status: "VERIFIED" },
@@ -208,7 +220,7 @@ export const createRegistrationPaymentRequest = async (
       }
 
       const department = await transaction.department.findFirst({
-        where: { id: input.departmentId, isActive: true },
+        where: { id: application.departmentId, isActive: true },
         select: { id: true },
       });
       if (!department) {
@@ -249,11 +261,6 @@ export const createRegistrationPaymentRequest = async (
 
       const amount = await getRegistrationFee(transaction);
       const paymentReference = toPaymentReference();
-      await transaction.volunteerApplication.update({
-        where: { id: applicationId },
-        data: { departmentId: department.id },
-      });
-
       const payment = await transaction.payment.create({
         data: {
           applicationId,
