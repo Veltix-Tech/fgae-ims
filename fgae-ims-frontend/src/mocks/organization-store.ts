@@ -6,6 +6,7 @@ import type { WorkLocation } from '../services/contracts/manager-overview'
 import type { ActivityHistoryEntry, ActivityState, AllocationState } from '../services/contracts/activities'
 import type { AssignmentHistoryEntry, AssignmentState, ConflictPolicy } from '../services/contracts/assignments'
 import type { AttendanceHistoryEntry, AttendanceLocationState, AttendanceStatus, VerificationStatus } from '../services/contracts/attendance'
+import type { EmploymentStatus, PersonnelAccountStatus, PersonnelDocument, PersonnelHistoryEntry } from '../services/contracts/personnel'
 
 export const organizationKey = 'fgae.synthetic.areas.v1'
 export const baseLocations: WorkLocation[] = [
@@ -111,6 +112,31 @@ export interface StoredAttendanceReceipt {
   id: string
   result?: unknown
 }
+export interface StoredPersonnel {
+  id: string
+  name: string
+  accountEmail?: string
+  branchId: string
+  jobTitle: string
+  department: string
+  contactPhone: string
+  emergencyContact: string
+  employment: EmploymentStatus
+  account: PersonnelAccountStatus
+  needsContactSeed: boolean
+  notes: string
+  documents: PersonnelDocument[]
+  version: number
+  createdAt: string
+  updatedAt: string
+  history: PersonnelHistoryEntry[]
+}
+export interface StoredPersonnelReceipt {
+  actor: string
+  payload: string
+  id: string
+  result?: unknown
+}
 export interface OrganizationStore {
   projects?: ProjectMetadata[]
   projectReceipts?: Record<string, { actor: string; payload: string; record: ProjectMetadata }>
@@ -121,6 +147,8 @@ export interface OrganizationStore {
   assignmentConflictPolicy?: ConflictPolicy
   attendance?: StoredAttendance[]
   attendanceReceipts?: Record<string, StoredAttendanceReceipt>
+  personnel?: StoredPersonnel[]
+  personnelReceipts?: Record<string, StoredPersonnelReceipt>
   areas: Area[]
   branches?: Branch[]
   facilities?: Facility[]
@@ -137,6 +165,7 @@ export function readOrganization(): OrganizationStore {
       (d.activities !== undefined && !Array.isArray(d.activities)) ||
       (d.assignments !== undefined && !Array.isArray(d.assignments)) ||
       (d.attendance !== undefined && !Array.isArray(d.attendance)) ||
+      (d.personnel !== undefined && !Array.isArray(d.personnel)) ||
       !Array.isArray(d.areas) ||
       !d.receipts || typeof d.receipts !== 'object' ||
       (d.branches !== undefined && !Array.isArray(d.branches)) ||
@@ -408,4 +437,103 @@ const seedAttendance: StoredAttendance[] = [
 
 export function organizationAttendance(data = readOrganization()): StoredAttendance[] {
   return [...new Map([...seedAttendance, ...(data.attendance ?? [])].map(a => [a.id, a])).values()]
+}
+
+const seedPersonnel: StoredPersonnel[] = [
+  {
+    id: 'synthetic-staff-1',
+    name: 'Demo 2',
+    accountEmail: 'hr@example.test',
+    branchId: 'fictional-branch-a',
+    jobTitle: 'HR officer',
+    department: 'People & operations',
+    contactPhone: '',
+    emergencyContact: '',
+    employment: 'ACTIVE',
+    account: 'ACTIVE',
+    needsContactSeed: true,
+    notes: 'Scoped HR focal person for Demo branch A.',
+    documents: [{ id: 'doc-staff-1', label: 'appointment-letter-demo2.pdf', uploadedAt: '2026-11-01T08:00:00Z' }],
+    version: 1,
+    createdAt: '2026-11-01T08:00:00Z',
+    updatedAt: '2026-11-14T08:00:00Z',
+    history: [],
+  },
+  {
+    id: 'synthetic-staff-2',
+    name: 'Demo 4',
+    accountEmail: 'branch.manager@example.test',
+    branchId: 'fictional-branch-a',
+    jobTitle: 'Branch coordinator',
+    department: 'Branch operations',
+    contactPhone: '+251911000204',
+    emergencyContact: 'Branch desk (+251110000204)',
+    employment: 'ACTIVE',
+    account: 'ACTIVE',
+    needsContactSeed: false,
+    notes: 'Coordinates assigned activities and volunteer schedules at Demo branch A.',
+    documents: [{ id: 'doc-staff-2', label: 'branch-assignment-letter.pdf', uploadedAt: '2026-11-02T08:00:00Z' }],
+    version: 1,
+    createdAt: '2026-11-02T08:00:00Z',
+    updatedAt: '2026-11-13T08:00:00Z',
+    history: [],
+  },
+  {
+    id: 'synthetic-staff-3',
+    name: 'Demo personnel A',
+    branchId: 'fictional-branch-a',
+    jobTitle: '',
+    department: 'Community outreach',
+    contactPhone: '+251911000303',
+    emergencyContact: '',
+    employment: 'ON_LEAVE',
+    account: 'NONE',
+    needsContactSeed: false,
+    notes: 'Job title pending HR confirmation.',
+    documents: [],
+    version: 1,
+    createdAt: '2026-11-03T08:00:00Z',
+    updatedAt: '2026-11-12T08:00:00Z',
+    history: [],
+  },
+  {
+    id: 'synthetic-staff-4',
+    name: 'Demo personnel B',
+    branchId: 'fictional-branch-b',
+    jobTitle: 'Program assistant',
+    department: 'Programs',
+    contactPhone: '+251911000404',
+    emergencyContact: '',
+    employment: 'ACTIVE',
+    account: 'NONE',
+    needsContactSeed: false,
+    notes: 'Supports Demo branch B program documentation.',
+    documents: [],
+    version: 1,
+    createdAt: '2026-11-04T08:00:00Z',
+    updatedAt: '2026-11-11T08:00:00Z',
+    history: [],
+  },
+  {
+    id: 'synthetic-staff-5',
+    name: 'Demo former colleague',
+    branchId: 'fictional-branch-b',
+    jobTitle: 'Office assistant',
+    department: 'Administration',
+    contactPhone: '+251911000505',
+    emergencyContact: '',
+    employment: 'ENDED',
+    account: 'SUSPENDED',
+    needsContactSeed: false,
+    notes: 'Historical staffing record retained after end of employment.',
+    documents: [],
+    version: 1,
+    createdAt: '2026-11-05T08:00:00Z',
+    updatedAt: '2026-11-10T08:00:00Z',
+    history: [],
+  },
+]
+
+export function organizationPersonnel(data = readOrganization()): StoredPersonnel[] {
+  return [...new Map([...seedPersonnel, ...(data.personnel ?? [])].map(p => [p.id, p])).values()]
 }

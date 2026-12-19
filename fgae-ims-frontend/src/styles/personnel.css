@@ -1,0 +1,167 @@
+.personnel-page .personnel-columns,
+.personnel-page .personnel-row-summary {
+  grid-template-columns: minmax(185px, 1.35fr) minmax(145px, 1.05fr) 114px minmax(135px, 0.95fr) 258px;
+  gap: 12px;
+}
+.personnel-page .personnel-columns,
+.personnel-page .activity-list > li {
+  padding-inline: 14px;
+}
+.personnel-page .personnel-branch-cell p,
+.personnel-page .personnel-account-cell p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.personnel-page .personnel-account-primary {
+  color: var(--ink);
+  font-weight: 550;
+}
+.personnel-page .personnel-emp-cell {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+}
+.personnel-page .personnel-actions-cell {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 6px;
+  align-items: center;
+  justify-content: flex-start;
+}
+.personnel-page .personnel-row-btn,
+.personnel-page .personnel-actions-cell .activity-detail-toggle {
+  width: auto;
+  min-height: 36px;
+  padding: 6px 11px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.personnel-page .facility-status[data-state='ACTIVE'] {
+  color: #065F46;
+  background: #D1FAE5;
+}
+.personnel-page .facility-status[data-state='ACTIVE'] span {
+  background: #059669;
+}
+.personnel-page .facility-status[data-state='ON_LEAVE'] {
+  color: #92400E;
+  background: #FEF3C7;
+}
+.personnel-page .facility-status[data-state='ON_LEAVE'] span {
+  background: #D97706;
+}
+.personnel-page .facility-status[data-state='ENDED'] {
+  color: var(--muted);
+  background: #F1F5F9;
+}
+.personnel-page .personnel-ownership-card {
+  margin: 18px 0 22px;
+  padding: 16px 20px;
+  border: 1px solid var(--divider);
+  border-radius: 12px;
+  background: var(--canvas);
+}
+.personnel-page .personnel-ownership-card h3 {
+  margin: 0 0 4px;
+  font-size: 14px;
+}
+.personnel-page .personnel-ownership-card .review-facts {
+  margin-top: 12px;
+}
+.personnel-page .personnel-docs-list > li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.personnel-page .personnel-doc-remove {
+  width: auto;
+  min-height: 34px;
+  padding: 5px 11px;
+  font-size: 12px;
+}
+.personnel-page .personnel-diff-details {
+  margin-top: 8px;
+}
+.personnel-page .personnel-diff-details summary {
+  cursor: pointer;
+  color: var(--action);
+  font-size: 13px;
+  font-weight: 550;
+}
+.personnel-page .attendance-subpanel {
+  margin: 0 0 22px;
+  padding: 18px 20px;
+  border: 1px solid var(--divider);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.personnel-page .attendance-subpanel h3 {
+  margin: 0 0 10px;
+  font-size: 14px;
+}
+.personnel-page .attendance-file-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.personnel-page .attendance-file-row input[type='file'] {
+  flex: 1 1 220px;
+  min-width: 0;
+  padding: 9px 10px;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius);
+  background: var(--canvas);
+  font: inherit;
+  font-size: 13px;
+}
+.personnel-page .attendance-subpanel .attendance-file-row input[type='text'] {
+  flex: 1 1 200px;
+  min-width: 0;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid var(--control-border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+.personnel-page .attendance-subpanel .attendance-file-row .secondary {
+  width: auto;
+  min-height: 40px;
+  padding: 8px 14px;
+}
+@media (max-width: 1120px) and (min-width: 961px) {
+  .personnel-page .personnel-columns,
+  .personnel-page .personnel-row-summary {
+    grid-template-columns: minmax(160px, 1.25fr) minmax(125px, 0.95fr) 100px minmax(115px, 0.9fr) 242px;
+    gap: 8px;
+  }
+  .personnel-page .personnel-row-btn,
+  .personnel-page .personnel-actions-cell .activity-detail-toggle {
+    padding: 6px 8px;
+    font-size: 12px;
+  }
+}
+@media (max-width: 960px) {
+  .personnel-page .personnel-columns {
+    display: none;
+  }
+  .personnel-page .personnel-row-summary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .personnel-page .personnel-branch-cell,
+  .personnel-page .personnel-emp-cell,
+  .personnel-page .personnel-account-cell,
+  .personnel-page .personnel-actions-cell {
+    grid-column: 1;
+    padding-left: 56px;
+  }
+  .personnel-page .personnel-actions-cell {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+}
