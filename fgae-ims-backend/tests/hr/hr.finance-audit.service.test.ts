@@ -5,10 +5,6 @@ vi.mock("../../src/config/db.js", () => ({
     allowanceRequest: {
       groupBy: vi.fn(),
     },
-    allowanceDisbursement: {
-      groupBy: vi.fn(),
-      findMany: vi.fn(),
-    },
     auditLog: {
       count: vi.fn(),
       findMany: vi.fn(),
@@ -31,10 +27,6 @@ const db = prisma as unknown as {
   allowanceRequest: {
     groupBy: ReturnType<typeof vi.fn>;
   };
-  allowanceDisbursement: {
-    groupBy: ReturnType<typeof vi.fn>;
-    findMany: ReturnType<typeof vi.fn>;
-  };
   auditLog: {
     count: ReturnType<typeof vi.fn>;
     findMany: ReturnType<typeof vi.fn>;
@@ -56,23 +48,19 @@ describe("HR financial overview and audit logs", () => {
     access.mockResolvedValue(hrContext);
 
     db.allowanceRequest.groupBy.mockResolvedValue([] as never);
-    db.allowanceDisbursement.groupBy.mockResolvedValue([] as never);
 
     db.auditLog.count.mockResolvedValue(0);
     db.auditLog.findMany.mockResolvedValue([] as never);
-    db.allowanceDisbursement.findMany.mockResolvedValue([] as never);
   });
 
-  it("returns grouped financial information", async () => {
+  it("returns grouped allowance request information", async () => {
     const result = await getHrFinanceOverview("user-1");
 
     expect(result).toEqual({
       allowanceRequests: [],
-      disbursements: [],
     });
 
     expect(db.allowanceRequest.groupBy).toHaveBeenCalled();
-    expect(db.allowanceDisbursement.findMany).toHaveBeenCalled();
   });
 
   it("returns paginated audit logs", async () => {

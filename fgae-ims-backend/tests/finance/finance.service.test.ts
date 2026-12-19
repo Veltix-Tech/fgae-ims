@@ -33,7 +33,7 @@ describe("Finance allowance service", () => {
     repository = {
       create: vi.fn(async (input) => ({
         ...makeAllowance(),
-        volunteerId: input.volunteerId,
+        volunteerId: "volunteer-1",
         amount: input.amount,
         currency: input.currency,
         reason: input.reason,
@@ -99,7 +99,7 @@ describe("Finance allowance service", () => {
       });
 
       expect(repository.create).toHaveBeenCalledWith({
-        volunteerId: "volunteer-1",
+        requestedById: "volunteer-1",
         amount: 1500,
         currency: "ETB",
         reason: "Transport allowance for field activities",

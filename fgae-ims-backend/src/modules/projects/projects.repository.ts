@@ -65,3 +65,9 @@ export interface ProjectRepository {
 
   listTasks(projectId: string): Promise<unknown>;
 }
+
+export interface ProjectActor {
+  id: string;
+  areaIds: readonly string[];
+  isSuperAdmin: boolean;
+}

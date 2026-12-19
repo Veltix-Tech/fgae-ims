@@ -1232,6 +1232,7 @@ enum AllowanceStatus {
   SUBMITTED
   SUPERVISOR_REJECTED
   FORWARDED_TO_FINANCE
+  FINANCE_APPROVED
   FINANCE_REJECTED
   TRANSFER_PROCESSING
   PAID
@@ -1247,6 +1248,7 @@ enum ReviewStage {
 enum ReviewAction {
   FORWARDED
   REJECTED
+  APPROVED
 }
 
 model AllowanceReview {

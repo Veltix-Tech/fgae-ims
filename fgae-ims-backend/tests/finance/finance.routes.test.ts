@@ -4,6 +4,7 @@ import request from "supertest";
 
 import { PERMISSIONS } from "../../src/modules/auth/permissions.js";
 import { createPaymentService } from "../../src/modules/finance/payment.service.js";
+import { createPaymentRouter } from "../../src/modules/finance/payment.routes.js";
 
 const mocks = vi.hoisted(() => ({
   permissionChecker: vi.fn(),
@@ -70,7 +71,8 @@ const paymentService = {
 
 const app = express();
 app.use(express.json());
-app.use("/finance", createFinanceRouter(service, paymentService));
+app.use("/finance", createFinanceRouter(service));
+app.use("/finance/payments", createPaymentRouter(paymentService));
 app.use(errorHandler);
 
 describe("Finance HTTP routes", () => {

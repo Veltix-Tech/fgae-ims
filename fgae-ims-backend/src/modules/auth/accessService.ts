@@ -59,7 +59,7 @@ export const loadAccessContext = async (
     return null;
   }
 
-  // Enforce the one-active-role rule when loading access.
+  // Enforce the database's one-active-role rule.
   if (user.roleAssignments.length !== 1) {
     return null;
   }
@@ -74,25 +74,27 @@ export const loadAccessContext = async (
 
   const rolePermissions = activeRole.permissions
     .map((item) => item.permission.key)
-    .filter((key): key is Permission => validPermissionKeys.has(key));
+    .filter((key): key is Permission =>
+      validPermissionKeys.has(key),
+    );
+
+  // Keep branch-level and area-level assignments separate.
+  const areaIds = new Set<string>();
+  const branchIds = new Set<string>();
+
+  for (const assignment of user.assignments) {
+    if (assignment.branchId) {
+      branchIds.add(assignment.branchId);
+    } else if (assignment.areaId) {
+      areaIds.add(assignment.areaId);
+    }
+  }
 
   return {
     role: activeRole.code,
     rolePermissions,
-    areaIds: [
-      ...new Set(
-        user.assignments
-          .map((assignment) => assignment.areaId)
-          .filter((id): id is string => id !== null),
-      ),
-    ],
-    branchIds: [
-      ...new Set(
-        user.assignments
-          .map((assignment) => assignment.branchId)
-          .filter((id): id is string => id !== null),
-      ),
-    ],
+    areaIds: [...areaIds],
+    branchIds: [...branchIds],
   };
 };
 

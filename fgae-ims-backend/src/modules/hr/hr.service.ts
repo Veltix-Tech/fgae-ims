@@ -1,4 +1,4 @@
-import { Prisma } from "@prisma/client";
+﻿import { Prisma } from "@prisma/client";
 import prisma from "../../config/db.js";
 import { loadAccessContext } from "../auth/accessService.js";
 import { AppError } from "../../utils/AppError.js";
@@ -650,98 +650,30 @@ export async function getHrFinanceOverview(userId: string) {
     : {
         volunteer: {
           assignments: {
-            some: { project: { is: { areaId: { in: ids } } } },
-          },
-        },
-      };
-
-  const disbursementWhere: Prisma.AllowanceDisbursementWhereInput = isSuperAdmin
-    ? {}
-    : {
-        allowanceRequest: {
-          is: {
-            volunteer: {
-              assignments: {
-                some: { project: { is: { areaId: { in: ids } } } },
+            some: {
+              project: {
+                is: {
+                  areaId: { in: ids },
+                },
               },
             },
           },
         },
       };
 
-  const [allowances, disbursements] = await Promise.all([
-    prisma.allowanceRequest.groupBy({
-      by: ["currency", "status"],
-      where: allowanceWhere,
-      _sum: { amount: true },
-      _count: { _all: true },
-    }),
-
-    prisma.allowanceDisbursement.findMany({
-      where: disbursementWhere,
-      select: {
-        amount: true,
-        status: true,
-        allowanceRequest: {
-          select: {
-            currency: true,
-          },
-        },
-      },
-    }),
-  ]);
-
-  const formatGroups = (
-    groups: Array<{
-      currency: string;
-      status: string;
-      _sum: { amount?: Prisma.Decimal | null } | null;
-      _count: { _all: number };
-    }>,
-  ) =>
-    groups.map((group) => ({
-      currency: group.currency,
-      status: group.status,
-      totalAmount: group._sum?.amount?.toString() ?? "0",
-      count: group._count._all,
-    }));
-
-  const disbursementGroups = new Map<
-    string,
-    {
-      currency: string;
-      status: string;
-      totalAmount: Prisma.Decimal;
-      count: number;
-    }
-  >();
-
-  for (const item of disbursements) {
-    const currency = item.allowanceRequest.currency;
-    const key = `${currency}:${item.status}`;
-
-    const existing = disbursementGroups.get(key);
-
-    if (existing) {
-      existing.totalAmount = existing.totalAmount.plus(item.amount);
-      existing.count += 1;
-    } else {
-      disbursementGroups.set(key, {
-        currency,
-        status: item.status,
-        totalAmount: new Prisma.Decimal(item.amount),
-        count: 1,
-      });
-    }
-  }
+  const allowances = await prisma.allowanceRequest.groupBy({
+    by: ["currency", "status"],
+    where: allowanceWhere,
+    _sum: { amount: true },
+    _count: { _all: true },
+  });
 
   return {
-    allowanceRequests: formatGroups(allowances),
-    disbursements: Array.from(disbursementGroups.values()).map((group) => ({
+    allowanceRequests: allowances.map((group) => ({
       currency: group.currency,
       status: group.status,
-      totalAmount: group.totalAmount.toString(),
-      count: group.count,
+      totalAmount: group._sum.amount?.toString() ?? "0",
+      count: group._count._all,
     })),
   };
 }
@@ -791,7 +723,6 @@ export async function getHrAuditLogs(
       },
     ],
   };
-
   const searchFilter: Prisma.AuditLogWhereInput = search
     ? {
         OR: [

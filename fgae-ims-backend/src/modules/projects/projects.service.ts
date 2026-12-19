@@ -19,6 +19,7 @@ import {
   canSubmitProject,
   getReviewedProjectStatus,
 } from "./projects.workflow.js";
+import type { ProjectStatus } from "./projects.workflow.js";
 
 type ProjectRecord = {
   id: string;
@@ -43,7 +44,11 @@ export const createProjectService = (repository: ProjectRepository) => {
       projectId,
     )) as ProjectRecord | null;
 
-    if (!project || !hasScopeAccess(context, "AREA", project.areaId)) {
+    if (
+      !project ||
+      (context.role !== "SUPER_ADMIN" &&
+        !hasScopeAccess(context, "AREA", project.areaId))
+    ) {
       throw new AppError("Project not found", 404);
     }
 
@@ -91,7 +96,7 @@ export const createProjectService = (repository: ProjectRepository) => {
     ) {
       const { project } = await getScopedProject(actorId, projectId);
 
-      if (!canEditProject(project.status as never)) {
+      if (!canEditProject(project.status as ProjectStatus)) {
         throw new AppError("This project can no longer be edited", 409);
       }
 
@@ -105,7 +110,7 @@ export const createProjectService = (repository: ProjectRepository) => {
     ) {
       const { project } = await getScopedProject(actorId, projectId);
 
-      if (!canSubmitProject(project.status as never)) {
+      if (!canSubmitProject(project.status as ProjectStatus)) {
         throw new AppError(
           "Project cannot be submitted in its current status",
           409,
@@ -123,7 +128,7 @@ export const createProjectService = (repository: ProjectRepository) => {
     ) {
       const { project } = await getScopedProject(actorId, projectId);
 
-      if (!canReviewProject(project.status as never)) {
+      if (!canReviewProject(project.status as ProjectStatus)) {
         throw new AppError("Only submitted projects can be reviewed", 409);
       }
 

@@ -217,6 +217,14 @@ BEGIN
     'UPDATE allowance_requests SET status = %L WHERE id = %L', 'FORWARDED_TO_FINANCE', areq), 'ok');
   results := results || pg_temp.expect('allowance status: a forwarded request cannot go back to SUBMITTED', format(
     'UPDATE allowance_requests SET status = %L WHERE id = %L', 'SUBMITTED', areq), 'P0001');
+  results := results || pg_temp.expect('allowance status: a forwarded request cannot jump to TRANSFER_PROCESSING', format(
+    'UPDATE allowance_requests SET status = %L WHERE id = %L', 'TRANSFER_PROCESSING', areq), 'P0001');
+  results := results || pg_temp.expect('allowance status: Finance can approve a forwarded request', format(
+    'UPDATE allowance_requests SET status = %L WHERE id = %L', 'FINANCE_APPROVED', areq), 'ok');
+  results := results || pg_temp.expect('allowance status: an approved request cannot go back to FORWARDED_TO_FINANCE', format(
+    'UPDATE allowance_requests SET status = %L WHERE id = %L', 'FORWARDED_TO_FINANCE', areq), 'P0001');
+  results := results || pg_temp.expect('review: a Finance approval is accepted', format(
+    'INSERT INTO allowance_reviews (id, "allowanceRequestId", "reviewerId", stage, action) VALUES (gen_random_uuid(), %L, %L, %L, %L)', areq, u_req, 'FINANCE', 'APPROVED'), 'ok');
   results := results || pg_temp.expect('review: a rejection without a reason is rejected', format(
     'INSERT INTO allowance_reviews (id, "allowanceRequestId", "reviewerId", stage, action) VALUES (gen_random_uuid(), %L, %L, %L, %L)', areq, u_req, 'FIELD_SUPERVISOR', 'REJECTED'), '23514');
   results := results || pg_temp.expect('review: a forward decision is accepted', format(

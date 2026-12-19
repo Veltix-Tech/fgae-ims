@@ -1,4 +1,4 @@
-import express, {
+﻿import express, {
   type Application,
   type Request,
   type Response,
@@ -10,15 +10,19 @@ import { corsOptions } from "./config/cors.js";
 
 import prisma from "./config/db.js";
 import authRoutes from "./modules/auth/auth.routes.js";
+import branchesRoutes from "./modules/branches/branches.routes.js";
+import areasRoutes from "./modules/areas/areas.routes.js";
+
 import volunteerInvitationRoutes from "./modules/volunteers/volunteerInvitation.routes.js";
 import volunteerApplicationRoutes from "./modules/volunteers/volunteers.routes.js";
 import volunteerAssignmentRoutes from "./modules/volunteerAssignments/volunteerAssignments.routes.js";
 import volunteerPaymentRoutes from "./modules/volunteerPayments/volunteerPayments.routes.js";
-import errorHandler from "./middleware/errorHandler.js";
+import volunteerAttendanceRoutes from "./modules/volunteerAttendance/volunteerAttendance.routes.js";
+import taskAssignmentRoutes from "./modules/taskAssignments/taskAssignments.routes.js";
 
+import errorHandler from "./middleware/errorHandler.js";
 import helmet from "helmet";
 import { trustProxy } from "./config/security.js";
-
 import swaggerUi from "swagger-ui-express";
 import openApiSpec from "./config/swagger.js";
 import volunteerAttendanceRoutes from "./modules/volunteerAttendance/volunteerAttendance.routes.js";
@@ -38,6 +42,11 @@ import performanceEvaluationRoutes from "./modules/performanceEvaluations/perfor
 import { authorize } from "./middleware/authorize.js";
 import { permissionChecker } from "./modules/auth/accessService.js";
 import { PERMISSIONS } from "./modules/auth/permissions.js";
+
+import { paymentRoutes } from "./modules/finance/payment.routes.js";
+import financeRepository from "./modules/finance/finance.prisma.repository.js";
+import { createFinanceService } from "./modules/finance/finance.service.js";
+import { createFinanceRouter } from "./modules/finance/finance.routes.js";
 
 const app: Application = express();
 type RawBodyRequest = Request & { rawBody?: Buffer };
@@ -82,11 +91,15 @@ app.get("/api-docs.json", (_req, res) => {
 
 app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(openApiSpec));
 
-// Authentication routes
+// Authentication and HR routes
 app.use("/auth", authRoutes);
 app.use("/hr", hrRoutes);
 
-// Protected volunteer account invitations
+// Organization, Branch, and Area routes
+app.use("/", branchesRoutes);
+app.use("/areas", areasRoutes);
+
+// Volunteer routes
 app.use("/api/volunteers", volunteerInvitationRoutes);
 app.use("/api/volunteers", volunteerApplicationRoutes);
 app.use("/api/v1/projects", projectRoutes);
@@ -99,6 +112,19 @@ app.use("/api", volunteerPaymentRoutes);
 app.use("/api", volunteerAttendanceRoutes);
 app.use("/api/audit-log", auditLogRoutes);
 app.use("/audit-log", auditLogRoutes);
+
+app.use("/api/task-assignments", taskAssignmentRoutes);
+app.use(
+  "/api/projects",
+  createProjectRoutes(createProjectService(projectPrismaRepository)),
+);
+
+app.use(
+  "/api/finance",
+  createFinanceRouter(createFinanceService(financeRepository)),
+);
+
+app.use("/api/finance/payments", paymentRoutes);
 
 // Health check
 app.get("/health", async (_req: Request, res: Response, next: NextFunction) => {

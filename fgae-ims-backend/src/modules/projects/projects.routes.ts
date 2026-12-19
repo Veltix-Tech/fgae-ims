@@ -3,13 +3,13 @@ import { authenticate } from "../../middleware/authenticate.js";
 import { authorize } from "../../middleware/authorize.js";
 import { validate } from "../../middleware/validate.js";
 import { PERMISSIONS } from "../auth/permissions.js";
-import { permissionChecker } from "../auth/accessService.js";
 import {
   projectCreatePermissionChecker,
   projectUpdatePermissionChecker,
   projectSubmitPermissionChecker,
   projectReviewPermissionChecker,
   projectReadPermissionChecker,
+  projectRejectPermissionChecker,
 } from "./projects.permissions.js";
 import {
   createProjectSchema,
@@ -60,10 +60,15 @@ export const createProjectRoutes = (service: ProjectService) => {
   );
 
   router.post(
-    "/:projectId/review",
+    "/:projectId/approve",
     authorize(PERMISSIONS.PROJECT_APPROVE, projectReviewPermissionChecker),
-    validate(reviewProjectSchema),
-    controller.review,
+    controller.approve,
+  );
+
+  router.post(
+    "/:projectId/reject",
+    authorize(PERMISSIONS.PROJECT_REJECT, projectRejectPermissionChecker),
+    controller.reject,
   );
 
   router.get(

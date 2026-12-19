@@ -8,39 +8,14 @@ import { PERMISSIONS } from "../auth/permissions.js";
 
 import { createFinanceController } from "./finance.controller.js";
 import { createFinanceService } from "./finance.service.js";
-import { createPaymentController } from "./payment.controller.js";
-import { createPaymentService } from "./payment.service.js";
 
 type FinanceService = ReturnType<typeof createFinanceService>;
 
-export const createFinanceRouter = (
-  service: FinanceService,
-  paymentService = createPaymentService(),
-) => {
+export const createFinanceRouter = (service: FinanceService) => {
   const router = Router();
   const controller = createFinanceController(service);
-  const paymentController = createPaymentController(paymentService);
 
   router.use(authenticate);
-
-  // Registration payment monitoring
-  router.get(
-    "/payments",
-    authorize(PERMISSIONS.FINANCE_TRANSACTION_VIEW, permissionChecker),
-    paymentController.listPayments,
-  );
-
-  router.get(
-    "/payments/dashboard",
-    authorize(PERMISSIONS.FINANCE_REPORT_VIEW, permissionChecker),
-    paymentController.getPaymentDashboard,
-  );
-
-  router.get(
-    "/payments/:id",
-    authorize(PERMISSIONS.FINANCE_TRANSACTION_VIEW, permissionChecker),
-    paymentController.getPayment,
-  );
 
   // Allowance workflow
   router.post(

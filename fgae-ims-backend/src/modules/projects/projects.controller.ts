@@ -1,4 +1,3 @@
-
 import type { Request, Response } from "express";
 import type { ZodType } from "zod";
 import { AppError } from "../../utils/AppError.js";
@@ -35,12 +34,7 @@ const actorId = (req: Request): string => {
   return req.auth.userId;
 };
 
-const send = (
-  res: Response,
-  message: string,
-  data: unknown,
-  status = 200,
-) => {
+const send = (res: Response, message: string, data: unknown, status = 200) => {
   res.status(status).json({
     success: true,
     message,
@@ -93,7 +87,7 @@ export const createProjectController = (service: ProjectService) => ({
     send(res, "Project submitted successfully", data);
   },
 
-  review: async (req: Request, res: Response) => {
+  approve: async (req: Request, res: Response) => {
     const { projectId } = parse(projectIdParamSchema, req.params);
     const data = await service.review(
       actorId(req),

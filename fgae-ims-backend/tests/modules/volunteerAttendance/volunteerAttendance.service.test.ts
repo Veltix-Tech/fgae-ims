@@ -160,7 +160,7 @@ describe("daily volunteer attendance", () => {
   it("allows a supervisor to verify yesterday's pending attendance today", async () => {
     mocks.loadAccessContext.mockResolvedValue({
       role: "FIELD_SUPERVISOR",
-      rolePermissions: ["volunteer:read"],
+      rolePermissions: ["volunteer:read", "attendance:review"],
       areaIds: ["area-id"],
       branchIds: ["branch-id"],
     });

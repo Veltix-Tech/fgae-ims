@@ -36,6 +36,10 @@ const requireWriteAccess = [
   authenticate,
   authorize(PERMISSIONS.TASK_ASSIGN, attendanceWritePermissionChecker),
 ];
+const requireReviewAccess = [
+  authenticate,
+  authorize(PERMISSIONS.ATTENDANCE_REVIEW, permissionChecker),
+];
 
 const router = Router();
 
@@ -78,12 +82,13 @@ router.get(
 );
 router.patch(
   "/volunteer-attendance/:id/:activityDate/verify",
-  ...requireReadAccess,
+  ...requireReviewAccess,
   verifyAttendance,
 );
+
 router.patch(
   "/volunteer-attendance/:id/:activityDate/reject",
-  ...requireReadAccess,
+  ...requireReviewAccess,
   rejectAttendance,
 );
 router.patch(

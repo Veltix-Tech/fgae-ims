@@ -33,6 +33,13 @@ INSERT INTO users (id, email, "firstName", "lastName", status, "updatedAt") VALU
   ('5eed000a-0000-4000-8000-000000000006', 'seed.branch.manager@example.test', 'Abebe', 'Kebede', 'ACTIVE', now()),
   ('5eed000a-0000-4000-8000-000000000007', 'seed.tigist@example.test', 'Tigist', 'Assefa', 'ACTIVE', now()) ON CONFLICT DO NOTHING;
 
+-- Area Manager (approves or rejects submitted projects in Addis Ababa Area)
+INSERT INTO users (id, email, "firstName", "lastName", status, "updatedAt") VALUES
+  ('5eed000a-0000-4000-8000-000000000008', 'seed.area.manager@example.test', 'Hiwot', 'Negash', 'ACTIVE', now()) ON CONFLICT DO NOTHING;
+INSERT INTO user_roles (id, "userId", "roleId") SELECT '5eed0012-0000-4000-8000-000000000008', '5eed000a-0000-4000-8000-000000000008', r.id FROM roles r WHERE r.code = 'AREA_MANAGER' ON CONFLICT DO NOTHING;
+INSERT INTO organizational_assignments (id, "userId", "organizationId", "areaId", "branchId", reason) VALUES
+  ('5eed0011-0000-4000-8000-000000000007', '5eed000a-0000-4000-8000-000000000008', '5eed0001-0000-4000-8000-000000000001', '5eed0002-0000-4000-8000-000000000001', NULL, 'sample data') ON CONFLICT DO NOTHING;
+
 INSERT INTO user_roles (id, "userId", "roleId") SELECT '5eed0012-0000-4000-8000-000000000001', '5eed000a-0000-4000-8000-000000000001', r.id FROM roles r WHERE r.code = 'SUPER_ADMIN' ON CONFLICT DO NOTHING;
 INSERT INTO user_roles (id, "userId", "roleId") SELECT '5eed0012-0000-4000-8000-000000000002', '5eed000a-0000-4000-8000-000000000002', r.id FROM roles r WHERE r.code = 'PROJECT_MANAGER' ON CONFLICT DO NOTHING;
 INSERT INTO user_roles (id, "userId", "roleId") SELECT '5eed0012-0000-4000-8000-000000000003', '5eed000a-0000-4000-8000-000000000003', r.id FROM roles r WHERE r.code = 'VOLUNTEER_MANAGER' ON CONFLICT DO NOTHING;
@@ -49,15 +56,30 @@ INSERT INTO organizational_assignments (id, "userId", "organizationId", "areaId"
   ('5eed0011-0000-4000-8000-000000000005', '5eed000a-0000-4000-8000-000000000005', '5eed0001-0000-4000-8000-000000000001', NULL, NULL, 'sample data'),
   ('5eed0011-0000-4000-8000-000000000006', '5eed000a-0000-4000-8000-000000000006', '5eed0001-0000-4000-8000-000000000001', '5eed0002-0000-4000-8000-000000000001', '5eed0003-0000-4000-8000-000000000001', 'sample data') ON CONFLICT DO NOTHING;
 
--- Programs, projects and budgets
+-- Programs and  projects 
 INSERT INTO programs (id, name, description, "updatedAt") VALUES ('5eed0006-0000-4000-8000-000000000001', 'Youth Outreach Program', 'Sample program', now()) ON CONFLICT DO NOTHING;
 INSERT INTO projects (id, "programId", "areaId", "createdById", name, description, "startDate", "endDate", status, "updatedAt") VALUES
   ('5eed0007-0000-4000-8000-000000000001', '5eed0006-0000-4000-8000-000000000001', '5eed0002-0000-4000-8000-000000000001', '5eed000a-0000-4000-8000-000000000002', 'Youth Outreach 2026', 'Sample project in Addis Ababa', '2026-01-01', '2026-12-31', 'ACTIVE', now()),
   ('5eed0007-0000-4000-8000-000000000002', '5eed0006-0000-4000-8000-000000000001', '5eed0002-0000-4000-8000-000000000002', '5eed000a-0000-4000-8000-000000000002', 'Adama Mobile Clinics 2026', 'Sample project in Oromia', '2026-03-01', '2026-12-31', 'ACTIVE', now()) ON CONFLICT DO NOTHING;
-INSERT INTO project_budget_allocations (id, "projectId", "approvedById", "budgetCode", amount, purpose, status, "updatedAt") VALUES
-  ('5eed0008-0000-4000-8000-000000000001', '5eed0007-0000-4000-8000-000000000001', '5eed000a-0000-4000-8000-000000000005', 'VOL-ALLOWANCE', 50000.00, 'Field per-diems', 'APPROVED', now()),
-  ('5eed0008-0000-4000-8000-000000000002', '5eed0007-0000-4000-8000-000000000001', NULL, 'TRAINING', 20000.00, 'Volunteer training', 'PENDING', now()),
-  ('5eed0008-0000-4000-8000-000000000003', '5eed0007-0000-4000-8000-000000000002', '5eed000a-0000-4000-8000-000000000005', 'VOL-ALLOWANCE', 30000.00, 'Field per-diems', 'APPROVED', now()) ON CONFLICT DO NOTHING;
+
+-- Projects in every approval status (the first two above are ACTIVE)
+INSERT INTO projects (id, "programId", "areaId", "createdById", name, description, "startDate", "endDate", status, "submittedAt", "reviewedAt", "reviewedById", "rejectionReason", "updatedAt") VALUES
+  ('5eed0007-0000-4000-8000-000000000003', '5eed0006-0000-4000-8000-000000000001', '5eed0002-0000-4000-8000-000000000001', '5eed000a-0000-4000-8000-000000000002', 'Bole Peer Education 2027', 'Sample DRAFT project', '2027-01-01', '2027-12-31', 'DRAFT', NULL, NULL, NULL, NULL, now()),
+  ('5eed0007-0000-4000-8000-000000000004', '5eed0006-0000-4000-8000-000000000001', '5eed0002-0000-4000-8000-000000000001', '5eed000a-0000-4000-8000-000000000002', 'Kirkos Health Awareness 2027', 'Sample SUBMITTED project waiting for the Area Manager', '2027-01-01', '2027-12-31', 'SUBMITTED', now(), NULL, NULL, NULL, now()),
+  ('5eed0007-0000-4000-8000-000000000005', '5eed0006-0000-4000-8000-000000000001', '5eed0002-0000-4000-8000-000000000001', '5eed000a-0000-4000-8000-000000000002', 'Bole Youth Hub 2027', 'Sample REJECTED project', '2027-01-01', '2027-12-31', 'REJECTED', now(), now(), '5eed000a-0000-4000-8000-000000000008', 'The activity timeline is missing', now()),
+  ('5eed0007-0000-4000-8000-000000000006', '5eed0006-0000-4000-8000-000000000001', '5eed0002-0000-4000-8000-000000000001', '5eed000a-0000-4000-8000-000000000002', 'Kirkos School Outreach 2027', 'Sample APPROVED project, no volunteers deployed yet', '2027-01-01', '2027-12-31', 'APPROVED', now(), now(), '5eed000a-0000-4000-8000-000000000008', NULL, now()) ON CONFLICT DO NOTHING;
+
+-- Task definitions
+INSERT INTO tasks (id, "projectId", title, description, "dueDate", "updatedAt") VALUES
+  ('5eed0013-0000-4000-8000-000000000001', '5eed0007-0000-4000-8000-000000000001', 'Distribute awareness leaflets', 'Hand out leaflets at the clinic entrance', '2026-12-31', now()),
+  ('5eed0013-0000-4000-8000-000000000002', '5eed0007-0000-4000-8000-000000000001', 'Run a peer education session', 'One session per week', '2026-12-31', now()),
+  ('5eed0013-0000-4000-8000-000000000003', '5eed0007-0000-4000-8000-000000000001', 'Record the weekly outreach report', NULL, '2026-12-31', now()),
+  ('5eed0013-0000-4000-8000-000000000004', '5eed0007-0000-4000-8000-000000000002', 'Staff the mobile clinic registration desk', NULL, '2026-12-31', now()),
+  ('5eed0013-0000-4000-8000-000000000005', '5eed0007-0000-4000-8000-000000000003', 'Plan the first peer session', NULL, '2027-02-15', now()),
+  ('5eed0013-0000-4000-8000-000000000006', '5eed0007-0000-4000-8000-000000000004', 'Prepare awareness materials', NULL, '2027-02-01', now()),
+  ('5eed0013-0000-4000-8000-000000000007', '5eed0007-0000-4000-8000-000000000004', 'Brief the volunteers', NULL, '2027-02-10', now()),
+  ('5eed0013-0000-4000-8000-000000000008', '5eed0007-0000-4000-8000-000000000005', 'Draft the activity timeline', NULL, '2027-02-01', now()),
+  ('5eed0013-0000-4000-8000-000000000009', '5eed0007-0000-4000-8000-000000000006', 'Visit partner schools', NULL, '2027-03-01', now()) ON CONFLICT DO NOTHING;
 
 -- People, applications, fees and volunteers
 INSERT INTO persons (id, "firstName", "lastName", gender, email, phone, "dateOfBirth", "updatedAt") VALUES
@@ -107,11 +129,21 @@ INSERT INTO volunteer_assignments (id, "volunteerId", "projectId", "branchId", "
   ('5eed000d-0000-4000-8000-000000000005', '5eed000c-0000-4000-8000-000000000005', '5eed0007-0000-4000-8000-000000000002', '5eed0003-0000-4000-8000-000000000003', '5eed0004-0000-4000-8000-000000000002', '5eed000a-0000-4000-8000-000000000004', '2026-10-01', 'ACTIVE', now()),
   ('5eed000d-0000-4000-8000-000000000006', '5eed000c-0000-4000-8000-000000000006', '5eed0007-0000-4000-8000-000000000002', '5eed0003-0000-4000-8000-000000000003', NULL, '5eed000a-0000-4000-8000-000000000004', '2026-10-01', 'ACTIVE', now()) ON CONFLICT DO NOTHING;
 
+-- Task assignments: each task goes only to deployments on the same project
+INSERT INTO task_assignments (id, "taskId", "volunteerAssignmentId", "assignedById", status, "completedAt", "updatedAt") VALUES
+  ('5eed0014-0000-4000-8000-000000000001', '5eed0013-0000-4000-8000-000000000001', '5eed000d-0000-4000-8000-000000000001', '5eed000a-0000-4000-8000-000000000004', 'PENDING', NULL, now()),
+  ('5eed0014-0000-4000-8000-000000000002', '5eed0013-0000-4000-8000-000000000001', '5eed000d-0000-4000-8000-000000000002', '5eed000a-0000-4000-8000-000000000004', 'IN_PROGRESS', NULL, now()),
+  ('5eed0014-0000-4000-8000-000000000003', '5eed0013-0000-4000-8000-000000000002', '5eed000d-0000-4000-8000-000000000001', '5eed000a-0000-4000-8000-000000000004', 'COMPLETED', now(), now()),
+  ('5eed0014-0000-4000-8000-000000000004', '5eed0013-0000-4000-8000-000000000002', '5eed000d-0000-4000-8000-000000000003', '5eed000a-0000-4000-8000-000000000004', 'PENDING', NULL, now()),
+  ('5eed0014-0000-4000-8000-000000000005', '5eed0013-0000-4000-8000-000000000003', '5eed000d-0000-4000-8000-000000000004', '5eed000a-0000-4000-8000-000000000004', 'PENDING', NULL, now()),
+  ('5eed0014-0000-4000-8000-000000000006', '5eed0013-0000-4000-8000-000000000004', '5eed000d-0000-4000-8000-000000000005', '5eed000a-0000-4000-8000-000000000004', 'IN_PROGRESS', NULL, now()),
+  ('5eed0014-0000-4000-8000-000000000007', '5eed0013-0000-4000-8000-000000000004', '5eed000d-0000-4000-8000-000000000006', '5eed000a-0000-4000-8000-000000000004', 'PENDING', NULL, now()) ON CONFLICT DO NOTHING;
+
 -- Attendance for the last five days (all in existing monthly partitions).
 -- Yesterday is still waiting for the supervisor; older days are verified.
-INSERT INTO volunteer_attendance (id, "activityDate", "assignmentId", "checkIn", "checkOut", latitude, longitude, status, "verificationStatus", "verifiedById", "verifiedAt")
+INSERT INTO volunteer_attendance (id, "activityDate", "assignmentId", latitude, longitude, status, "verificationStatus", "verifiedById", "verifiedAt")
 SELECT md5('seed-att-' || a.id::text || d::date::text)::uuid,
-       d::date, a.id, '08:30', '16:30',
+       d::date, a.id,
        9.0050 + (extract(day FROM d)::int % 5) * 0.0001,
        38.7630 + (extract(day FROM d)::int % 5) * 0.0001,
        (CASE WHEN extract(day FROM d)::int % 6 = 0 THEN 'LATE' ELSE 'PRESENT' END)::"AttendanceStatus",
@@ -144,10 +176,20 @@ INSERT INTO allowance_disbursements (id, "allowanceRequestId", "executedById", m
   ('5eed0010-0000-4000-8000-000000000001', '5eed000f-0000-4000-8000-000000000001', '5eed000a-0000-4000-8000-000000000005', 'TELEBIRR_BULK', 500.00, '+251911000001', 'PAID', 'TB-SEED-0001', 'seed-idem-0001', now()),
   ('5eed0010-0000-4000-8000-000000000002', '5eed000f-0000-4000-8000-000000000002', '5eed000a-0000-4000-8000-000000000005', 'TELEBIRR_BULK', 500.00, '+251911000002', 'PROCESSING', NULL, 'seed-idem-0002', NULL) ON CONFLICT DO NOTHING;
 
+-- A request Finance has approved but not yet sent for payment
+INSERT INTO allowance_requests (id, "volunteerId", "requestedById", amount, reason, status, "updatedAt") VALUES
+  ('5eed000f-0000-4000-8000-000000000007', '5eed000c-0000-4000-8000-000000000001', '5eed000a-0000-4000-8000-000000000007', 500.00, 'Field per-diem', 'FINANCE_APPROVED', now()) ON CONFLICT DO NOTHING;
+INSERT INTO allowance_reviews (id, "allowanceRequestId", "reviewerId", stage, action, reason) VALUES
+  ('5eed0012-0000-4000-8000-000000000009', '5eed000f-0000-4000-8000-000000000007', '5eed000a-0000-4000-8000-000000000004', 'FIELD_SUPERVISOR', 'FORWARDED', NULL),
+  ('5eed0012-0000-4000-8000-00000000000a', '5eed000f-0000-4000-8000-000000000007', '5eed000a-0000-4000-8000-000000000005', 'FINANCE', 'APPROVED', NULL) ON CONFLICT DO NOTHING;
+
 COMMIT;
 
 SELECT 'sample data loaded' AS result,
   (SELECT count(*) FROM volunteers) AS volunteers,
   (SELECT count(*) FROM volunteer_attendance) AS attendance_rows,
   (SELECT count(*) FROM allowance_requests) AS allowance_requests,
+  (SELECT count(*) FROM projects) AS projects,
+  (SELECT count(*) FROM tasks) AS tasks,
+  (SELECT count(*) FROM task_assignments) AS task_assignments,
   (SELECT count(*) FROM user_roles WHERE "revokedAt" IS NULL) AS staff_roles;

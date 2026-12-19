@@ -11,10 +11,12 @@ import { activate } from "./auth.controller.js";
 import { activateSchema } from "./auth.validation.js";
 import { requireTrustedOrigin } from "../../middleware/requireTrustedOrigin.js";
 
+
 import {
   loginSchema,
   createStaffSchema,
   resendActivationSchema,
+  assignStaffRoleSchema,
 } from "./auth.validation.js";
 
 import {
@@ -23,6 +25,7 @@ import {
   logout,
   logoutAll,
   createStaff,
+  assignStaffRole,
   resendActivation,
   getMe,
 } from "./auth.controller.js";
@@ -116,6 +119,14 @@ router.post(
   authorize(PERMISSIONS.USER_CREATE, permissionChecker),
   validate(createStaffSchema),
   createStaff,
+);
+// Protected staff role reassignment.
+router.patch(
+  "/staff/role",
+  authenticate,
+  authorize(PERMISSIONS.ROLE_ASSIGN, permissionChecker),
+  validate(assignStaffRoleSchema),
+  assignStaffRole,
 );
 
 export default router;

@@ -9,15 +9,14 @@ export const hasPermission = async (
     where: {
       id: userId,
       status: "ACTIVE",
-
-      userRoles: {
+      roleAssignments: {
         some: {
           revokedAt: null,
           role: {
             permissions: {
               some: {
                 permission: {
-                  code: permission,
+                 key: permission,
                 },
               },
             },
@@ -25,7 +24,6 @@ export const hasPermission = async (
         },
       },
     },
-
     select: {
       id: true,
     },
