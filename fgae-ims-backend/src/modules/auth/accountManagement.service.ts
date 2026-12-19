@@ -19,14 +19,12 @@ type CreateStaffInput = {
   };
 };
 
-const AREA_ROLES = new Set<string>([
-  "AREA_MANAGER",
+const AREA_ROLES = new Set<string>(["AREA_MANAGER"]);
+
+const BRANCH_ROLES = new Set<string>([
   "PROJECT_MANAGER",
   "HR_OFFICER",
   "FINANCE_OFFICER",
-]);
-
-const BRANCH_ROLES = new Set<string>([
   "BRANCH_MANAGER",
   "VOLUNTEER_MANAGER",
   "FIELD_SUPERVISOR",
@@ -231,8 +229,8 @@ export const createStaffAccount = async (input: CreateStaffInput) => {
         throw new AppError("Role is not configured in the database", 500);
       }
 
-      // 7. Enforce one Project Manager per area.
-      if (input.roleCode === "PROJECT_MANAGER" && areaId) {
+      // 7. Enforce one Project Manager per branch.
+      if (input.roleCode === "PROJECT_MANAGER" && branchId) {
         const existingManagers = await tx.userRole.findMany({
           where: {
             revokedAt: null,
@@ -243,22 +241,22 @@ export const createStaffAccount = async (input: CreateStaffInput) => {
               select: {
                 assignments: {
                   where: { revokedAt: null },
-                  select: { areaId: true },
+                  select: { branchId: true },
                 },
               },
             },
           },
         });
 
-        const areaAlreadyHasManager = existingManagers.some((manager) =>
+        const branchAlreadyHasManager = existingManagers.some((manager) =>
           manager.user.assignments.some(
-            (assignment) => assignment.areaId === areaId,
+            (assignment) => assignment.branchId === branchId,
           ),
         );
 
-        if (areaAlreadyHasManager) {
+        if (branchAlreadyHasManager) {
           throw new AppError(
-            "This area already has an active Project Manager",
+            "This branch already has an active Project Manager",
             409,
           );
         }

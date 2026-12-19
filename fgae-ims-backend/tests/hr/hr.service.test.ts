@@ -33,12 +33,12 @@ describe("HR dashboard service", () => {
     prismaMock.allowanceRequest.count.mockResolvedValue(6);
   });
 
-  it("returns dashboard counts for an HR officer's assigned area", async () => {
+  it("returns dashboard counts for an HR officer's assigned branch", async () => {
     loadAccessContextMock.mockResolvedValue({
       role: "HR_OFFICER",
       rolePermissions: ["HR_READ"],
-      areaIds: ["area-1"],
-      branchIds: [],
+      areaIds: [],
+      branchIds: ["branch-1"],
     });
 
     const result = await getHrDashboard("user-1");
@@ -53,7 +53,27 @@ describe("HR dashboard service", () => {
 
     expect(prismaMock.project.count).toHaveBeenCalledWith({
       where: {
-        areaId: { in: ["area-1"] },
+        OR: [
+          {
+            volunteerAssignments: {
+              some: {
+                branchId: { in: ["branch-1"] },
+              },
+            },
+          },
+          {
+            createdBy: {
+              is: {
+                assignments: {
+                  some: {
+                    revokedAt: null,
+                    branchId: { in: ["branch-1"] },
+                  },
+                },
+              },
+            },
+          },
+        ],
       },
     });
 
@@ -61,13 +81,7 @@ describe("HR dashboard service", () => {
       where: {
         application: {
           is: {
-            preferredBranch: {
-              is: {
-                areaId: {
-                  in: ["area-1"],
-                },
-              },
-            },
+            preferredBranchId: { in: ["branch-1"] },
           },
         },
       },
@@ -84,14 +98,14 @@ describe("HR dashboard service", () => {
     loadAccessContextMock.mockResolvedValue({
       role: "FINANCE_OFFICER",
       rolePermissions: [],
-      areaIds: ["area-1"],
-      branchIds: [],
+      areaIds: [],
+      branchIds: ["branch-1"],
     });
 
     await expect(getHrDashboard("user-1")).rejects.toBeInstanceOf(AppError);
   });
 
-  it("rejects HR officers without an assigned area", async () => {
+  it("rejects HR officers without an assigned branch", async () => {
     loadAccessContextMock.mockResolvedValue({
       role: "HR_OFFICER",
       rolePermissions: ["HR_READ"],

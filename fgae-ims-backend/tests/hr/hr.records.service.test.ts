@@ -35,8 +35,8 @@ const mockedAccess = vi.mocked(loadAccessContext);
 const hrContext = {
   role: "HR_OFFICER",
   rolePermissions: ["HR_READ"] as never[],
-  areaIds: ["area-1"],
-  branchIds: [],
+  areaIds: [],
+  branchIds: ["branch-1"],
 };
 
 describe("HR staff and volunteer oversight", () => {

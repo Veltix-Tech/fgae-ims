@@ -31,8 +31,8 @@ const access = vi.mocked(loadAccessContext);
 const hrContext = {
   role: "HR_OFFICER",
   rolePermissions: ["HR_READ"] as never[],
-  areaIds: ["area-1"],
-  branchIds: [],
+  areaIds: [],
+  branchIds: ["branch-1"],
 };
 
 describe("HR application and project monitoring", () => {
@@ -73,14 +73,18 @@ describe("HR application and project monitoring", () => {
     ).rejects.toMatchObject({ statusCode: 403 });
   });
 
-  it("rejects users without an assigned area", async () => {
+  it("rejects users without an assigned branch", async () => {
     access.mockResolvedValue({
       ...hrContext,
-      areaIds: [],
+      branchIds: [],
     });
 
     await expect(
       getHrApplications("user-1", 1, 20, undefined),
+    ).rejects.toMatchObject({ statusCode: 403 });
+
+    await expect(
+      getHrProjects("user-1", 1, 20, undefined),
     ).rejects.toMatchObject({ statusCode: 403 });
   });
 

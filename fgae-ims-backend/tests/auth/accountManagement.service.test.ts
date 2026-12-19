@@ -203,7 +203,6 @@ describe("createStaffAccount", () => {
         actorId: "branch-manager-1",
         roleCode: "FINANCE_OFFICER",
         areaId: "area-1",
-        branchId: undefined,
       }),
     ).rejects.toThrow("You cannot create this account");
 
@@ -264,13 +263,13 @@ describe("createStaffAccount", () => {
     );
   });
 
-  it("rejects a second Project Manager in the same area", async () => {
+  it("rejects a second Project Manager in the same branch", async () => {
     mocks.userFindUnique.mockResolvedValue(areaManager);
 
     mocks.userRoleFindMany.mockResolvedValue([
       {
         user: {
-          assignments: [{ areaId: "area-1" }],
+          assignments: [{ branchId: "branch-1" }],
         },
       },
     ]);
@@ -283,9 +282,9 @@ describe("createStaffAccount", () => {
         lastName: "Manager",
         roleCode: "PROJECT_MANAGER",
         organizationId: "org-1",
-        areaId: "area-1",
+        branchId: "branch-1",
       }),
-    ).rejects.toThrow("This area already has an active Project Manager");
+    ).rejects.toThrow("This branch already has an active Project Manager");
 
     expect(mocks.userCreate).not.toHaveBeenCalled();
   });

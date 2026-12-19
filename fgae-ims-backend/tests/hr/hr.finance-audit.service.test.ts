@@ -38,8 +38,8 @@ const access = vi.mocked(loadAccessContext);
 const hrContext = {
   role: "HR_OFFICER",
   rolePermissions: ["HR_READ"] as never[],
-  areaIds: ["area-1"],
-  branchIds: [],
+  areaIds: [],
+  branchIds: ["branch-1"],
 };
 
 describe("HR financial overview and audit logs", () => {
@@ -96,10 +96,10 @@ describe("HR financial overview and audit logs", () => {
     });
   });
 
-  it("rejects users without an assigned area", async () => {
+  it("rejects users without an assigned branch", async () => {
     access.mockResolvedValue({
       ...hrContext,
-      areaIds: [],
+      branchIds: [],
     });
 
     await expect(getHrFinanceOverview("user-1")).rejects.toMatchObject({

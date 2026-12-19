@@ -1,4 +1,4 @@
-﻿import { PERMISSIONS, type Permission } from "./permissions.js";
+import { PERMISSIONS, type Permission } from "./permissions.js";
 
 // Only these nine predefined roles exist in FGAE-IMS.
 export const ROLES = {
@@ -25,7 +25,6 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<
 > = {
   SUPER_ADMIN: Object.values(PERMISSIONS),
 
-  
   AREA_MANAGER: [
     PERMISSIONS.USER_CREATE,
     PERMISSIONS.ROLE_ASSIGN,

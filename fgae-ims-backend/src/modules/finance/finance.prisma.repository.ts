@@ -249,7 +249,18 @@ const repository: AllowanceRepository = {
   async listForDashboard(actorId) {
     const access = await getAccess(actorId);
 
-    if (!access || !["FINANCE_OFFICER", "SUPER_ADMIN"].includes(access.role)) {
+    const dashboardRoles = [
+      "FINANCE_OFFICER",
+      "AREA_MANAGER",
+      "BRANCH_MANAGER",
+      "HR_OFFICER",
+      "SUPER_ADMIN",
+    ] as const;
+
+    if (
+      !access ||
+      !dashboardRoles.includes(access.role as (typeof dashboardRoles)[number])
+    ) {
       return [];
     }
 

@@ -73,16 +73,16 @@ const db = prisma as unknown as {
 };
 const access = vi.mocked(loadAccessContext);
 
-const areaId = "area-1";
+const branchId = "branch-1";
 
 const hrContext = {
   role: "HR_OFFICER",
   rolePermissions: ["HR_READ"] as never[],
-  areaIds: [areaId],
-  branchIds: [],
+  areaIds: [],
+  branchIds: [branchId],
 };
 
-describe("HR area isolation", () => {
+describe("HR branch isolation", () => {
   beforeEach(() => {
     vi.clearAllMocks();
 
@@ -106,7 +106,7 @@ describe("HR area isolation", () => {
     db.auditLog.findMany.mockResolvedValue([] as never);
   });
 
-  it("restricts staff queries to the HR officer's area", async () => {
+  it("restricts staff queries to the HR officer's branch", async () => {
     await getHrStaff("hr-1", 1, 20, undefined);
 
     expect(db.user.findMany).toHaveBeenCalledWith(
@@ -115,7 +115,7 @@ describe("HR area isolation", () => {
           assignments: {
             some: {
               revokedAt: null,
-              areaId: { in: [areaId] },
+              branchId: { in: [branchId] },
             },
           },
         }),
@@ -123,7 +123,7 @@ describe("HR area isolation", () => {
     );
   });
 
-  it("restricts volunteer queries to the HR officer's area", async () => {
+  it("restricts volunteer queries to the HR officer's branch", async () => {
     await getHrVolunteers("hr-1", 1, 20, undefined);
 
     expect(db.volunteer.findMany).toHaveBeenCalledWith(
@@ -131,11 +131,7 @@ describe("HR area isolation", () => {
         where: expect.objectContaining({
           application: {
             is: {
-              preferredBranch: {
-                is: {
-                  areaId: { in: [areaId] },
-                },
-              },
+              preferredBranchId: { in: [branchId] },
             },
           },
         }),
@@ -143,35 +139,51 @@ describe("HR area isolation", () => {
     );
   });
 
-  it("restricts application queries to the HR officer's area", async () => {
+  it("restricts application queries to the HR officer's branch", async () => {
     await getHrApplications("hr-1", 1, 20, undefined);
 
     expect(db.volunteerApplication.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({
-          preferredBranch: {
-            is: {
-              areaId: { in: [areaId] },
-            },
-          },
+          preferredBranchId: { in: [branchId] },
         }),
       }),
     );
   });
 
-  it("restricts project queries to the HR officer's area", async () => {
+  it("restricts project queries to the HR officer's branch", async () => {
     await getHrProjects("hr-1", 1, 20, undefined);
 
     expect(db.project.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: expect.objectContaining({
-          areaId: { in: [areaId] },
-        }),
+        where: {
+          OR: [
+            {
+              volunteerAssignments: {
+                some: {
+                  branchId: { in: ["branch-1"] },
+                },
+              },
+            },
+            {
+              createdBy: {
+                is: {
+                  assignments: {
+                    some: {
+                      revokedAt: null,
+                      branchId: { in: ["branch-1"] },
+                    },
+                  },
+                },
+              },
+            },
+          ],
+        },
       }),
     );
   });
 
-  it("restricts financial queries to the HR officer's area", async () => {
+  it("restricts financial queries to the HR officer's branch", async () => {
     await getHrFinanceOverview("hr-1");
 
     expect(db.allowanceRequest.groupBy).toHaveBeenCalledWith(
@@ -180,7 +192,7 @@ describe("HR area isolation", () => {
           volunteer: {
             assignments: {
               some: {
-                project: { is: { areaId: { in: ["area-1"] } } },
+                branchId: { in: [branchId] },
               },
             },
           },
@@ -189,7 +201,7 @@ describe("HR area isolation", () => {
     );
   });
 
-  it("restricts audit logs to the HR officer's area", async () => {
+  it("restricts audit logs to the HR officer's branch", async () => {
     await getHrAuditLogs("hr-1", 1, 20, undefined);
 
     const call = db.auditLog.findMany.mock.calls[0]?.[0];
@@ -205,7 +217,7 @@ describe("HR area isolation", () => {
           assignments: {
             some: {
               revokedAt: null,
-              areaId: { in: [areaId] },
+              branchId: { in: [branchId] },
             },
           },
         },
@@ -218,7 +230,7 @@ describe("HR area isolation", () => {
           assignments: {
             some: {
               revokedAt: null,
-              areaId: { in: [areaId] },
+              branchId: { in: [branchId] },
             },
           },
         },
