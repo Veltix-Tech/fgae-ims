@@ -57,7 +57,9 @@
   font-weight: 650;
   color: var(--action);
 }
-.finance-row-btn {
+.finance-row-btn,
+.finance-table .primary.finance-row-btn,
+.finance-table .secondary.finance-row-btn {
   width: auto;
   min-height: 38px;
   padding: 6px 14px;
@@ -115,6 +117,40 @@
   background: #D97706;
 }
 .finance-page .facility-status[data-state='CLOSED'] {
+  color: var(--muted);
+  background: #F1F5F9;
+}
+.finance-page .facility-status[data-state='PAID'],
+.finance-page .facility-status[data-state='APPROVED'],
+.finance-page .facility-status[data-state='VERIFIED'] {
+  color: #065F46;
+  background: #D1FAE5;
+}
+.finance-page .facility-status[data-state='PAID'] span,
+.finance-page .facility-status[data-state='APPROVED'] span,
+.finance-page .facility-status[data-state='VERIFIED'] span {
+  background: #059669;
+}
+.finance-page .facility-status[data-state='SUBMITTED'],
+.finance-page .facility-status[data-state='PROCESSING'] {
+  color: #0C4A6E;
+  background: #E0F2FE;
+}
+.finance-page .facility-status[data-state='SUBMITTED'] span,
+.finance-page .facility-status[data-state='PROCESSING'] span {
+  background: #0284C7;
+}
+.finance-page .facility-status[data-state='RETURNED'],
+.finance-page .facility-status[data-state='FAILED'] {
+  color: #92400E;
+  background: #FEF3C7;
+}
+.finance-page .facility-status[data-state='RETURNED'] span,
+.finance-page .facility-status[data-state='FAILED'] span {
+  background: #D97706;
+}
+.finance-page .facility-status[data-state='DRAFT'],
+.finance-page .facility-status[data-state='CANCELLED'] {
   color: var(--muted);
   background: #F1F5F9;
 }

@@ -27,16 +27,6 @@
   font-size: 14px;
   line-height: 1.45;
 }
-.activities-page .activity-title-link {
-  color: var(--ink);
-  font-weight: 650;
-  text-decoration: none;
-}
-.activities-page .activity-title-link:hover {
-  color: var(--action);
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
 .activities-page .activity-list .facility-code {
   display: inline-block;
   margin-top: 2px;

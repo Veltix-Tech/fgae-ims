@@ -111,6 +111,10 @@ h1:focus { outline: none; }
 .recovery .primary:disabled:not([aria-busy='true']) { cursor: default; }
 .reset-check { display: flex; align-items: center; gap: 12px; padding: 25px 0; color: var(--muted); }
 .action-link { text-decoration: none; }
+.activity-title-link { color: var(--ink); font-weight: 650; text-decoration: none; }
+.activity-title-link:visited { color: var(--ink); }
+.activity-title-link:hover { color: var(--action); text-decoration: underline; text-underline-offset: 4px; }
+.activity-title-link:focus-visible { outline: 3px solid var(--action); outline-offset: 3px; border-radius: 4px; }
 .review-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin: 24px 0 0; }
 .review-actions > .primary, .review-actions > .secondary { width: auto; min-width: 150px; }
 .activity-detail-toolbar { align-items: center; gap: 16px; }

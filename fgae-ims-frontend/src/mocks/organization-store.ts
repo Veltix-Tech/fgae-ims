@@ -9,6 +9,7 @@ import type { AttendanceHistoryEntry, AttendanceLocationState, AttendanceStatus,
 import type { EmploymentStatus, PersonnelAccountStatus, PersonnelDocument, PersonnelHistoryEntry } from '../services/contracts/personnel'
 import type { MembershipDocument, MembershipHistoryEntry, MembershipPaymentEntry, MembershipReviewStatus, MembershipStatus } from '../services/contracts/membership'
 import type { BudgetHistoryEntry, BudgetStatus } from '../services/contracts/budgets'
+import type { AllowanceHistoryEntry, AllowanceState } from '../services/contracts/allowances'
 
 export const organizationKey = 'fgae.synthetic.areas.v1'
 export const baseLocations: WorkLocation[] = [
@@ -188,6 +189,32 @@ export interface StoredBudgetReceipt {
   id: string
   result?: unknown
 }
+export interface StoredAllowance {
+  id: string
+  title: string
+  projectId: string
+  branchId: string
+  areaId: string
+  budgetId: string | null
+  volunteerId: string
+  supervisorId: string
+  attendanceId: string | null
+  amountMinor: number
+  state: AllowanceState
+  createdBy: string
+  verifiedBy: string | null
+  approvedBy: string | null
+  notes: string
+  version: number
+  updatedAt: string
+  history?: AllowanceHistoryEntry[]
+}
+export interface StoredAllowanceReceipt {
+  actor: string
+  payload: string
+  id: string
+  result?: unknown
+}
 export interface OrganizationStore {
   projects?: ProjectMetadata[]
   projectReceipts?: Record<string, { actor: string; payload: string; record: ProjectMetadata }>
@@ -204,6 +231,8 @@ export interface OrganizationStore {
   membershipReceipts?: Record<string, StoredMembershipReceipt>
   budgets?: StoredBudget[]
   budgetReceipts?: Record<string, StoredBudgetReceipt>
+  allowances?: StoredAllowance[]
+  allowanceReceipts?: Record<string, StoredAllowanceReceipt>
   areas: Area[]
   branches?: Branch[]
   facilities?: Facility[]
@@ -223,6 +252,7 @@ export function readOrganization(): OrganizationStore {
       (d.personnel !== undefined && !Array.isArray(d.personnel)) ||
       (d.memberships !== undefined && !Array.isArray(d.memberships)) ||
       (d.budgets !== undefined && !Array.isArray(d.budgets)) ||
+      (d.allowances !== undefined && !Array.isArray(d.allowances)) ||
       !Array.isArray(d.areas) ||
       !d.receipts || typeof d.receipts !== 'object' ||
       (d.branches !== undefined && !Array.isArray(d.branches)) ||
@@ -715,4 +745,60 @@ const seedBudgets: StoredBudget[] = [
 
 export function organizationBudgets(data = readOrganization()): StoredBudget[] {
   return [...new Map([...seedBudgets, ...(data.budgets ?? [])].map(b => [b.id, b])).values()]
+}
+
+// Seeded allowance workflow records matching participant-records.ts IDs/states (P06 separation).
+const seedAllowances: StoredAllowance[] = (
+  ['SUBMITTED', 'VERIFIED', 'APPROVED', 'PROCESSING', 'PAID', 'FAILED', 'RETURNED', 'CANCELLED'] as const
+).map((state, index) => ({
+  id: `synthetic-allowance-${index}`,
+  title: `Community outreach allowance ${index + 1}`,
+  projectId: 'fictional-project-a',
+  branchId: 'fictional-branch-a',
+  areaId: 'fictional-area-a',
+  budgetId: 'synthetic-budget-a',
+  volunteerId: 'fictional-person-7',
+  supervisorId: 'fictional-person-5',
+  attendanceId: index === 0 || index === 1 ? 'attendance-2' : index === 6 ? 'attendance-1' : null,
+  amountMinor: (index + 1) * 10000,
+  state,
+  createdBy: 'fictional-person-8',
+  verifiedBy: ['VERIFIED', 'APPROVED', 'PROCESSING', 'PAID', 'FAILED'].includes(state) ? 'fictional-person-5' : null,
+  approvedBy: ['APPROVED', 'PROCESSING', 'PAID', 'FAILED'].includes(state) ? 'fictional-finance-reviewer' : null,
+  notes: `Sample development allowance covering outreach support item ${index + 1}.`,
+  version: 1,
+  updatedAt: `2026-11-${String(10 + index).padStart(2, '0')}T08:00:00Z`,
+}))
+seedAllowances.push(
+  {
+    ...seedAllowances[1]!,
+    id: 'synthetic-allowance-own-request',
+    title: 'Self-requested allowance check',
+    createdBy: 'fictional-person-6',
+    notes: 'Created by Demo 7 (Finance Officer) to verify P06 self-approval restriction.',
+  },
+  {
+    ...seedAllowances[2]!,
+    id: 'synthetic-allowance-own-approval',
+    title: 'Self-approved allowance check',
+    approvedBy: 'fictional-person-6',
+    notes: 'Approved by Demo 7 (Finance Officer) to verify P06 disbursement separation.',
+  },
+  {
+    ...seedAllowances[1]!,
+    id: 'synthetic-allowance-outside',
+    branchId: 'fictional-branch-b',
+    areaId: 'fictional-area-b',
+    projectId: 'fictional-project-b',
+    budgetId: 'synthetic-budget-b',
+    volunteerId: 'fictional-outside-volunteer',
+    supervisorId: 'fictional-outside-supervisor',
+    attendanceId: null,
+    title: 'Outside branch allowance',
+    notes: 'Scoped to Outside project and Demo branch B.',
+  },
+)
+
+export function organizationAllowances(data = readOrganization()): StoredAllowance[] {
+  return [...new Map([...seedAllowances, ...(data.allowances ?? [])].map(a => [a.id, a])).values()]
 }

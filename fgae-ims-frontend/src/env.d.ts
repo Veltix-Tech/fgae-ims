@@ -68,3 +68,4 @@ declare module '@personnel-adapter' { export const personnelService: import('./s
 declare module '@membership-adapter' { export const membershipService: import('./services/contracts/membership').MembershipService }
 declare module '@membership-reviews-adapter' { export const membershipReviewService: import('./services/contracts/membership-reviews').MembershipReviewService }
 declare module '@budgets-adapter' { export const budgetService: import('./services/contracts/budgets').BudgetService }
+declare module '@allowances-adapter' { export const allowanceService: import('./services/contracts/allowances').AllowanceService }
