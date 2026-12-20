@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'r
 import { membershipService } from '@membership-adapter'
 import { AccordionSelect } from '../../components/Accordion'
 import { Button } from '../../components/Button'
+import { FileUploadButton } from '../../components/FileUploadButton'
 import { SessionNotice } from '../../components/SessionNotice'
 import { useLocale } from '../../i18n/locale'
 import { organizationError } from '../organization/useOrganizationSession'
@@ -429,12 +430,10 @@ export function MembershipApply({
             <div className="membership-subpanel">
               <h3>{c.documentsHeading}</h3>
               <div className="membership-file-row">
-                <input
-                  ref={fileRef}
+                <FileUploadButton
                   id="membership-doc-file"
-                  type="file"
-                  accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg"
-                  aria-label={c.uploadDocumentLabel}
+                  inputRef={fileRef}
+                  ariaLabel={c.uploadDocumentLabel}
                   onChange={addFile}
                 />
                 <input

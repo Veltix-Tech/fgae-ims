@@ -108,16 +108,6 @@
   gap: 12px;
   flex-wrap: wrap;
 }
-.personnel-page .attendance-file-row input[type='file'] {
-  flex: 1 1 220px;
-  min-width: 0;
-  padding: 9px 10px;
-  border: 1px solid var(--control-border);
-  border-radius: var(--radius);
-  background: var(--canvas);
-  font: inherit;
-  font-size: 13px;
-}
 .personnel-page .attendance-subpanel .attendance-file-row input[type='text'] {
   flex: 1 1 200px;
   min-width: 0;

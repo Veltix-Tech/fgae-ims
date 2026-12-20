@@ -13,8 +13,15 @@ import {
   canReadOwnMembership,
   mapMembership,
   mapMembershipApplied,
+  mapMembershipCorrected,
+  mapMembershipDetail,
+  mapMembershipRenewed,
   membershipApplyBlocked,
+  membershipCorrectBlocked,
+  membershipRenewBlocked,
   validateMembershipApply,
+  validateMembershipCorrect,
+  validateMembershipRenew,
 } from '../services/contracts/membership'
 
 beforeAll(() => {
@@ -295,5 +302,171 @@ describe('MEM-01 and MEM-02 membership overview and application', () => {
     expect(JSON.stringify(membershipCopy.am)).not.toContain('።')
     expect(Object.keys(personnelCopy.am).sort()).toEqual(Object.keys(personnelCopy.en).sort())
     expect(JSON.stringify(personnelCopy.am)).not.toContain('።')
+  })
+
+  it('supports MEM-03 detail, MEM-04 correction/resubmission preserving history, and MEM-05 renewal policy/contract guards', async () => {
+    // Scope isolation on detail()
+    await login('member@example.test')
+    const ownActive = await membershipService.detail('synthetic-membership-9')
+    expect(ownActive.record.status).toBe('ACTIVE_MEMBER')
+    expect(ownActive.record.canCorrect).toBe(false)
+    expect(ownActive.record.canRenew).toBe(false)
+    await expect(membershipService.detail('synthetic-membership-7')).rejects.toMatchObject({ code: 'FORBIDDEN' })
+    await expect(membershipService.detail('nonexistent-mem')).rejects.toMatchObject({ code: 'NOT_FOUND' })
+
+    // Default demo config keeps renewal disabled (P04/P08 — never invent renewal rules)
+    expect(membershipRenewBlocked({
+      targetOwnerId: ownActive.record.ownerId,
+      version: ownActive.record.version,
+      categoryId: 'demo-community',
+      branchId: 'fictional-branch-a',
+      contactPhone: '',
+      statement: 'Attempting renewal while policy is disabled.',
+      documents: [],
+      assistanceReason: '',
+      acknowledged: true,
+      configVersion: ownActive.config.version,
+    }, {
+      identity: ownActive.identity,
+      record: ownActive.record,
+      config: ownActive.config,
+      branches: ownActive.branches,
+    })).toBe('renewalUnavailable')
+
+    // Multi-role volunteer/member corrects RETURNED synthetic-membership-7 -> PENDING keeping history & VOLUNTEER grant
+    await login('multi.role@example.test')
+    const returned = await membershipService.detail('synthetic-membership-7')
+    expect(returned.record.status).toBe('APPLIED')
+    expect(returned.record.review).toBe('RETURNED')
+    expect(returned.record.canCorrect).toBe(true)
+    const priorHistoryCount = returned.record.history.length
+
+    expect(membershipCorrectBlocked({
+      id: returned.record.id,
+      version: returned.record.version,
+      categoryId: 'demo-youth',
+      branchId: 'fictional-branch-a',
+      contactPhone: '+251911000777',
+      statement: 'Updated statement confirming youth tier selection.',
+      documents: [],
+      correctionNote: 'no',
+      assistanceReason: '',
+      acknowledged: true,
+      configVersion: returned.config.version,
+    }, {
+      identity: returned.identity,
+      record: returned.record,
+      config: returned.config,
+      branches: returned.branches,
+    })).toBe('correctionNoteRequired')
+
+    const correctInput = validateMembershipCorrect({
+      id: returned.record.id,
+      version: returned.record.version,
+      categoryId: 'demo-youth',
+      branchId: 'fictional-branch-a',
+      contactPhone: '+251911000777',
+      statement: 'Updated statement confirming youth tier selection.',
+      documents: [{ id: 'corr-doc-1', label: 'confirmed-category.pdf', uploadedAt: '2026-12-19T11:00:00Z' }],
+      correctionNote: 'Confirmed demo youth membership category as requested.',
+      assistanceReason: '',
+      acknowledged: true,
+      configVersion: returned.config.version,
+      idempotencyKey: 'mem-correct-key-1',
+    }, {
+      identity: returned.identity,
+      record: returned.record,
+      config: returned.config,
+      branches: returned.branches,
+    })
+
+    const resubmitted = await membershipService.correct(correctInput)
+    expect(resubmitted.replayed).toBe(false)
+    expect(resubmitted.record.status).toBe('APPLIED')
+    expect(resubmitted.record.review).toBe('PENDING')
+    expect(resubmitted.record.categoryId).toBe('demo-youth')
+    expect(resubmitted.record.canCorrect).toBe(false)
+    expect(resubmitted.record.history).toHaveLength(priorHistoryCount + 1)
+    expect(resubmitted.record.history[0]?.status).toBe('RETURNED')
+    expect(resubmitted.identity.grants.some(g => g.role === 'VOLUNTEER')).toBe(true)
+
+    // Replay returns identical result; mismatched payload or stale version throws CONFLICT
+    const replay = await membershipService.correct(correctInput)
+    expect(replay.replayed).toBe(true)
+    expect(replay.record.history).toHaveLength(priorHistoryCount + 1)
+    await expect(membershipService.correct({ ...correctInput, correctionNote: 'Changed correction text.' })).rejects.toMatchObject({ code: 'CONFLICT' })
+    await expect(membershipService.correct({ ...correctInput, idempotencyKey: 'mem-correct-key-2' })).rejects.toMatchObject({ code: 'CONFLICT' })
+
+    // Verify live renewal & detail/correction mappers enforce status/kind rules
+    const member = accounts.find(a => a.email === 'member@example.test')!
+    const renewConfig = {
+      version: 'live-renew-v1',
+      provisional: false,
+      categories: [{
+        id: 'annual-cat',
+        name: 'Annual tier',
+        description: 'Configured renewable tier',
+        duesMinor: 20000,
+        currency: 'ETB' as const,
+        renewalEnabled: true,
+        expiryMonths: 12,
+        requiresDocuments: false,
+        active: true,
+      }],
+    }
+    const renewBranches = [{ id: 'b-1', areaId: 'a-1', name: 'Branch 1', state: 'ACTIVE' as const }]
+    const renewInput = validateMembershipRenew({
+      targetOwnerId: member.id,
+      version: 1,
+      categoryId: 'annual-cat',
+      branchId: 'b-1',
+      contactPhone: '+251911222333',
+      statement: 'Requesting annual membership renewal for next term.',
+      documents: [],
+      assistanceReason: '',
+      acknowledged: true,
+      configVersion: 'live-renew-v1',
+      idempotencyKey: 'live-renew-1',
+    })
+    const activeRecord = {
+      id: 'mem-live-9',
+      ownerId: member.id,
+      ownerName: member.name,
+      ownerEmail: member.email,
+      isVolunteer: false,
+      status: 'ACTIVE_MEMBER' as const,
+      review: 'PENDING' as const,
+      categoryId: 'annual-cat',
+      category: 'Annual tier',
+      duesMinor: 20000,
+      expiresAt: '2026-12-31T23:59:59Z',
+      renewalEligible: true,
+      branchId: 'b-1',
+      branchName: 'Branch 1',
+      contactPhone: '+251911222333',
+      statement: renewInput.statement,
+      documents: [],
+      latestReviewerNote: '',
+      canApply: false,
+      canCorrect: false,
+      canRenew: false,
+      version: 2,
+      updatedAt: '2026-12-19T12:00:00Z',
+      history: [{ id: 'rh-1', kind: 'RENEWAL' as const, status: 'PENDING' as const, at: '2026-12-19T12:00:00Z', actorName: member.name, note: renewInput.statement, category: 'Annual tier', assistedBy: null, assistanceReason: null }],
+      payments: [],
+    }
+    const liveRenewSnap = {
+      ownerId: member.id,
+      targetOwnerId: member.id,
+      generatedAt: '2026-12-19T12:00:00Z',
+      config: renewConfig,
+      branches: renewBranches,
+      eligibleOwners: [{ id: member.id, name: member.name, email: member.email, status: 'ACTIVE_MEMBER' as const, review: 'PENDING' as const, isVolunteer: false }],
+      record: activeRecord,
+    }
+    expect(mapMembershipDetail(liveRenewSnap, member, 'mem-live-9').record.id).toBe('mem-live-9')
+    expect(mapMembershipRenewed({ record: activeRecord, snapshot: liveRenewSnap, replayed: false }, member, renewInput).record.status).toBe('ACTIVE_MEMBER')
+    expect(() => mapMembershipCorrected({ record: { ...activeRecord, status: 'APPLIED', id: 'wrong' }, snapshot: liveRenewSnap, replayed: false }, member, correctInput)).toThrow('INVALID_RESPONSE')
+    expect(() => mapMembershipRenewed({ record: { ...activeRecord, history: [{ ...activeRecord.history[0]!, kind: 'APPLICATION' }] }, snapshot: liveRenewSnap, replayed: false }, member, renewInput)).toThrow('INVALID_RESPONSE')
   })
 })

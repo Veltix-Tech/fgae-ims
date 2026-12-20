@@ -4,7 +4,12 @@ import {
   canReadOwnMembership,
   mapMembership,
   mapMembershipApplied,
+  mapMembershipCorrected,
+  mapMembershipDetail,
+  mapMembershipRenewed,
   validateMembershipApply,
+  validateMembershipCorrect,
+  validateMembershipRenew,
   type MembershipService,
 } from '../contracts/membership'
 
@@ -24,11 +29,37 @@ export const membershipService: MembershipService = {
       : '/membership/me'
     return mapMembership(await client.organization(path, 'GET', undefined, signal), i, trimmed)
   },
+  async detail(id, signal) {
+    const i = await guard(signal)
+    return mapMembershipDetail(
+      await client.organization(`/membership/applications/${encodeURIComponent(id)}`, 'GET', undefined, signal),
+      i,
+      id,
+    )
+  },
   async apply(input, signal) {
     const i = await guard(signal)
     const next = validateMembershipApply(input)
     return mapMembershipApplied(
       await client.organization('/membership/applications', 'POST', next, signal),
+      i,
+      next,
+    )
+  },
+  async correct(input, signal) {
+    const i = await guard(signal)
+    const next = validateMembershipCorrect(input)
+    return mapMembershipCorrected(
+      await client.organization(`/membership/applications/${encodeURIComponent(next.id)}`, 'PUT', next, signal),
+      i,
+      next,
+    )
+  },
+  async renew(input, signal) {
+    const i = await guard(signal)
+    const next = validateMembershipRenew(input)
+    return mapMembershipRenewed(
+      await client.organization('/membership/renewals', 'POST', next, signal),
       i,
       next,
     )

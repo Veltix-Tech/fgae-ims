@@ -13,45 +13,84 @@ import {
   type MembershipSnapshot,
 } from '../../services/contracts/membership'
 import { MembershipApply } from './MembershipApply'
+import { MembershipDetail } from './MembershipDetail'
+import { MembershipEdit } from './MembershipEdit'
+import { MembershipRenew } from './MembershipRenew'
 import { membershipCopy } from './copy'
 
 export function membershipMoney(amountMinor: number, locale: string) {
   return new Intl.NumberFormat(locale, { style: 'currency', currency: 'ETB' }).format(amountMinor / 100)
 }
 
-export function Membership({ mode = 'overview' }: { mode?: 'overview' | 'apply' }) {
+export function Membership({
+  id,
+  mode = 'overview',
+}: {
+  id?: string
+  mode?: 'overview' | 'apply' | 'detail' | 'edit' | 'renew'
+}) {
   const { locale, t } = useLocale()
   const c = membershipCopy[locale]
   const applying = mode === 'apply'
+  const viewingDetail = mode === 'detail' && !!id
+  const editing = mode === 'edit' && !!id
+  const renewing = mode === 'renew'
   const [ownerId, setOwnerId] = useState<string>(() => new URLSearchParams(location.search).get('owner')?.trim() ?? '')
 
   const loader = useCallback((signal: AbortSignal) => {
+    if (id && (viewingDetail || editing)) return membershipService.detail(id, signal)
     return membershipService.load(ownerId || undefined, signal)
-  }, [ownerId])
+  }, [editing, id, ownerId, viewingDetail])
 
   const { data, busy, error, load } = useOrganizationSession<MembershipSnapshot>(loader, canReadOwnMembership)
 
   useEffect(() => {
+    if (viewingDetail || editing) return
     const url = new URL(location.href)
     if (ownerId) url.searchParams.set('owner', ownerId)
     else url.searchParams.delete('owner')
     history.replaceState(null, '', url)
-  }, [ownerId])
+  }, [editing, ownerId, viewingDetail])
 
   const isAdmin = data ? canAssistMembership(data.identity) : false
-  const subtitle = applying ? c.applyIntro : isAdmin ? c.introAdmin : c.introSelf
+  const headingText = viewingDetail
+    ? c.detailTitle
+    : editing
+      ? c.editTitle
+      : renewing
+        ? c.renewTitle
+        : applying
+          ? c.applyTitle
+          : c.title
+  const subtitle = viewingDetail
+    ? c.detailIntro
+    : editing
+      ? c.editIntro
+      : renewing
+        ? c.renewIntro
+        : applying
+          ? c.applyIntro
+          : isAdmin
+            ? c.introAdmin
+            : c.introSelf
+  const backHref = editing && id
+    ? `/membership/applications/${encodeURIComponent(id)}`
+    : ownerId && !viewingDetail
+      ? `/membership?owner=${encodeURIComponent(ownerId)}`
+      : '/membership'
+  const backLabel = editing && id ? c.backApplication : c.backMembership
 
   return (
     <section className="workspace-page areas-page review-page membership-page motion-enter" aria-labelledby="membership-heading">
-      {applying && (
-        <a className="text-link" href={ownerId ? `/membership?owner=${encodeURIComponent(ownerId)}` : '/membership'}>
-          {c.backMembership}
+      {mode !== 'overview' && (
+        <a className="text-link" href={backHref}>
+          {backLabel}
         </a>
       )}
       <div className="application-heading">
         <div>
           <p className="eyebrow">{c.title}</p>
-          <h1 id="membership-heading">{applying ? c.applyTitle : c.title}</h1>
+          <h1 id="membership-heading">{headingText}</h1>
           <p className="form-subtitle">{subtitle}</p>
         </div>
       </div>
@@ -60,7 +99,7 @@ export function Membership({ mode = 'overview' }: { mode?: 'overview' | 'apply' 
       {error === 'homeSignInNote' ? <SessionNotice /> : error && (
         <div className="feedback error" role="alert">
           <p>{t(error === 'orgNotFound' ? 'recordNotFound' : error)}</p>
-          {applying && (error === 'orgNotFound' || error === 'mgrDeniedNote') && (
+          {mode !== 'overview' && (error === 'orgNotFound' || error === 'mgrDeniedNote') && (
             <a className="secondary action-link" href="/membership">{c.backMembership}</a>
           )}
           <Button className="secondary" onClick={() => void load()}>{t('appRetry')}</Button>
@@ -68,22 +107,15 @@ export function Membership({ mode = 'overview' }: { mode?: 'overview' | 'apply' 
       )}
 
       {!error && data && (
-        applying
-          ? (
-            <MembershipApply
-              key={`${data.targetOwnerId}:${data.record.version}:${data.config.version}`}
-              snapshot={data}
-              onSelectOwner={setOwnerId}
-              reload={load}
-            />
-          )
-          : (
-            <MembershipOverview
-              snapshot={data}
-              onSelectOwner={setOwnerId}
-              reload={load}
-            />
-          )
+        viewingDetail
+          ? <MembershipDetail snapshot={data} />
+          : editing
+            ? <MembershipEdit key={`${data.record.id}:${data.record.version}:${data.config.version}`} snapshot={data} reload={load} />
+            : renewing
+              ? <MembershipRenew key={`${data.targetOwnerId}:${data.record.version}:${data.config.version}`} snapshot={data} onSelectOwner={setOwnerId} reload={load} />
+              : applying
+                ? <MembershipApply key={`${data.targetOwnerId}:${data.record.version}:${data.config.version}`} snapshot={data} onSelectOwner={setOwnerId} reload={load} />
+                : <MembershipOverview snapshot={data} onSelectOwner={setOwnerId} reload={load} />
       )}
     </section>
   )
@@ -161,6 +193,24 @@ function MembershipOverview({
                 {c.applyButton}
               </a>
             )}
+            {r.canCorrect && (
+              <a className="primary action-link directory-create" href={`/membership/applications/${encodeURIComponent(r.id)}/edit`}>
+                {c.correctButton}
+              </a>
+            )}
+            {r.review !== null && (
+              <a className="secondary action-link personnel-row-btn" href={`/membership/applications/${encodeURIComponent(r.id)}`}>
+                {c.viewApplicationButton}
+              </a>
+            )}
+            {r.status === 'ACTIVE_MEMBER' && (
+              <a
+                className="secondary action-link personnel-row-btn"
+                href={r.ownerId !== snapshot.identity.id ? `/membership/renew?owner=${encodeURIComponent(r.ownerId)}` : '/membership/renew'}
+              >
+                {r.canRenew ? c.renewButton : c.renewalStatusButton}
+              </a>
+            )}
             <Button className="secondary facility-refresh" aria-label={c.refresh} title={c.refresh} onClick={() => void reload()}>
               <ArrowClockwiseIcon size={19} aria-hidden="true" />
             </Button>
@@ -182,7 +232,7 @@ function MembershipOverview({
         {r.review === 'RETURNED' && (
           <div className="membership-banner" data-tone="warn" role="status">
             <h3>{c.returnedBannerTitle}</h3>
-            <p>{c.returnedBannerNote}</p>
+            <p>{c.returnedBannerNoteLive}</p>
             {r.latestReviewerNote && <p className="membership-reviewer-quote">{r.latestReviewerNote}</p>}
           </div>
         )}
@@ -253,6 +303,8 @@ function MembershipOverview({
                     <div className="project-history-head">
                       <div>
                         <strong>{c[`review${h.status}` as const]}</strong>
+                        {' · '}
+                        <span>{h.kind === 'RENEWAL' ? c.kindRenewal : c.kindApplication}</span>
                         {' · '}
                         <span>{h.actorName}</span>
                         {h.category && <span className="field-hint"> · {h.category}</span>}

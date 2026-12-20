@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'r
 import { personnelService } from '@personnel-adapter'
 import { AccordionSelect } from '../../components/Accordion'
 import { Button } from '../../components/Button'
+import { FileUploadButton } from '../../components/FileUploadButton'
 import { SessionNotice } from '../../components/SessionNotice'
 import { useLocale } from '../../i18n/locale'
 import { organizationError } from '../organization/useOrganizationSession'
@@ -385,13 +386,13 @@ export function PersonnelEdit({ detail, reload }: { detail: PersonnelDetail; rel
             ) : <p className="field-hint">{c.noDocuments}</p>}
 
             <div className="field">
-              <label htmlFor="personnel-doc-file">{c.uploadDocumentLabel}</label>
+              <span className="accordion-label">{c.uploadDocumentLabel}</span>
               <div className="attendance-file-row">
-                <input
+                <FileUploadButton
                   id="personnel-doc-file"
-                  ref={fileRef}
-                  type="file"
-                  accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg"
+                  inputRef={fileRef}
+                  ariaLabel={c.uploadDocumentLabel}
+                  hint=""
                   disabled={busy}
                   onChange={handleAddFile}
                 />

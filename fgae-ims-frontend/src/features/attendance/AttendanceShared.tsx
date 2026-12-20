@@ -1,6 +1,7 @@
 import { useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { attendanceService } from '@attendance-adapter'
 import { Button } from '../../components/Button'
+import { FileUploadButton } from '../../components/FileUploadButton'
 import { useLocale } from '../../i18n/locale'
 import { organizationError } from '../organization/useOrganizationSession'
 import { projectDate } from '../projects/Projects'
@@ -479,13 +480,13 @@ export function AttendanceFormFields({
       <div className="attendance-subpanel">
         <h3>{c.evidenceSectionTitle}</h3>
         <div className="field">
-          <label htmlFor={`${idPrefix}-evidence-file`}>{c.uploadEvidenceLabel}</label>
+          <span className="accordion-label">{c.uploadEvidenceLabel}</span>
           <div className="attendance-file-row">
-            <input
+            <FileUploadButton
               id={`${idPrefix}-evidence-file`}
-              ref={fileRef}
-              type="file"
-              accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg"
+              inputRef={fileRef}
+              ariaLabel={c.uploadEvidenceLabel}
+              hint=""
               disabled={disabled}
               onChange={selectFile}
             />

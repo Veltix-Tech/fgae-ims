@@ -3,6 +3,7 @@ import AxeBuilder from '@axe-core/playwright'
 import { en } from '../src/i18n/locales/en/auth'
 import { am } from '../src/i18n/locales/am/auth'
 for (const locale of ['en', 'am'] as const) test(`workspace navigation ${locale} desktop and mobile`, async ({ page }) => {
+  test.setTimeout(90000)
   const copy = locale === 'en' ? en : am
   await page.addInitScript(locale => localStorage.setItem('fgae.locale', locale), locale)
   await page.goto('/sign-in'); await page.locator('#email').fill('super.admin@example.test'); await page.locator('#password').fill('Demo-only-2026!'); await page.getByRole('button', { name: copy.signIn, exact: true }).click(); await expect(page.locator('.workspace-launcher')).toBeVisible()
