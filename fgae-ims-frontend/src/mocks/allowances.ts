@@ -30,6 +30,7 @@ import {
   mapAllowanceSaved,
   validateAllowanceCreate,
   validateAllowanceDecision,
+  validateAllowanceEdit,
   type AllowanceDecisionAction,
   type AllowanceHistoryEntry,
   type AllowanceRecord,
@@ -359,6 +360,92 @@ export const allowanceService: AllowanceService = {
         },
       })
       return mapAllowanceSaved(result, identity, { id: created.id })
+    })
+  },
+
+  async update(input, signal) {
+    return lockedOrganization(async () => {
+      const identity = await guardCreate(signal)
+      const next = validateAllowanceEdit(input)
+      const { idempotencyKey, ...rest } = next
+      const payload = JSON.stringify({ kind: 'allowance-update', ...rest })
+      const store = readOrganization()
+      const receipt = store.allowanceReceipts?.[idempotencyKey]
+      if (receipt) {
+        if (receipt.actor !== identity.id || receipt.payload !== payload || !receipt.result) {
+          throw new AreaError('CONFLICT')
+        }
+        return mapAllowanceSaved(
+          { ...(receipt.result as { record: AllowanceRecord; history: AllowanceHistoryEntry[] }), replayed: true },
+          identity,
+          { id: next.id, version: next.version },
+        )
+      }
+
+      const list = organizationAllowances(store)
+      const target = list.find(a => a.id === next.id)
+      if (!target) throw new AreaError('NOT_FOUND')
+      if (!isGlobalAdmin(identity) && !identity.grants.some(g => g.role === 'PROJECT_MANAGER' && g.scope.kind === 'project' && g.scope.id === target.projectId)) {
+        throw new AreaError('FORBIDDEN')
+      }
+      if (target.state !== 'DRAFT' && target.state !== 'RETURNED') throw new AreaError('CONFLICT')
+      if (target.version !== next.version) throw new AreaError('CONFLICT')
+
+      const project = organizationProjects(store).find(p => p.id === next.projectId)
+      const budget = organizationBudgets(store).find(b => b.id === next.budgetId)
+      if (!project || !budget || budget.projectId !== project.id) throw new AreaError('VALIDATION')
+      if (!isGlobalAdmin(identity) && !identity.grants.some(g => g.role === 'PROJECT_MANAGER' && g.scope.kind === 'project' && g.scope.id === project.id)) {
+        throw new AreaError('FORBIDDEN')
+      }
+      if (budget.status !== 'ACTIVE') throw new AreaError('IMPACT_BLOCKED')
+
+      const current = await guardCreate(signal)
+      if (current.id !== identity.id) throw new AreaError('FORBIDDEN')
+      signal?.throwIfAborted()
+
+      const at = new Date().toISOString()
+      const nextState: AllowanceState = next.submitNow ? 'SUBMITTED' : target.state
+      const entry: AllowanceHistoryEntry = {
+        id: `allow-hist-${crypto.randomUUID().slice(0, 8)}`,
+        action: next.submitNow ? 'SUBMIT' : 'UPDATE',
+        actorId: identity.id,
+        actorName: identity.name,
+        at,
+        state: nextState,
+        reason: next.reason,
+        overrideByAdmin: false,
+      }
+      const updated: StoredAllowance = {
+        ...target,
+        title: next.title,
+        projectId: project.id,
+        branchId: budget.branchId,
+        areaId: budget.areaId,
+        budgetId: budget.id,
+        volunteerId: next.volunteerId,
+        supervisorId: next.supervisorId,
+        attendanceId: next.attendanceId || null,
+        amountMinor: next.amountMinor,
+        notes: next.notes,
+        state: nextState,
+        version: target.version + 1,
+        updatedAt: at,
+        history: [...initialHistory(target), entry],
+      }
+      const nextStore = {
+        ...store,
+        allowances: list.map(a => (a.id === updated.id ? updated : a)),
+      }
+      const record = hydrate(updated, identity, nextStore)
+      const result = { record, history: updated.history!, replayed: false }
+      writeOrganization({
+        ...nextStore,
+        allowanceReceipts: {
+          ...store.allowanceReceipts,
+          [idempotencyKey]: { actor: identity.id, payload, id: updated.id, result },
+        },
+      })
+      return mapAllowanceSaved(result, identity, { id: updated.id, version: target.version })
     })
   },
 

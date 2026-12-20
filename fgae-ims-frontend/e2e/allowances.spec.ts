@@ -82,6 +82,10 @@ for (const locale of ['en', 'am'] as const) {
     await expectNoButtonOverlap(page, '.activity-detail-actions > a, .activity-detail-actions > button')
     await expectNoButtonOverlap(page, '.review-actions > a, .review-actions > button')
     await responsive(page, `allowance-detail-${locale}`)
+
+    await page.goto('/allowances/synthetic-allowance-6/edit')
+    await expect(page.locator('#allowances-heading')).toHaveText(c.editTitle)
+    await responsive(page, `allowance-edit-${locale}`)
   })
 }
 

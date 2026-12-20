@@ -9,6 +9,7 @@ import {
   mapAllowanceSaved,
   validateAllowanceCreate,
   validateAllowanceDecision,
+  validateAllowanceEdit,
   type AllowanceService,
 } from '../contracts/allowances'
 
@@ -49,6 +50,15 @@ export const allowanceService: AllowanceService = {
       await client.organization('/allowances', 'POST', next, signal),
       identity,
       {},
+    )
+  },
+  async update(input, signal) {
+    const identity = await guardCreate(signal)
+    const next = validateAllowanceEdit(input)
+    return mapAllowanceSaved(
+      await client.organization(`/allowances/${encodeURIComponent(next.id)}`, 'PUT', next, signal),
+      identity,
+      { id: next.id, version: next.version },
     )
   },
   async decide(input, signal) {

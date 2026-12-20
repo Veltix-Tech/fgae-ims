@@ -13,9 +13,11 @@ import { Button } from '../../components/Button'
 import { SessionNotice } from '../../components/SessionNotice'
 import { useLocale } from '../../i18n/locale'
 import { useOrganizationSession } from '../organization/useOrganizationSession'
+import { AreaError } from '../../services/contracts/areas'
 import {
   allowanceStates,
   canCreateAllowance,
+  canEditAllowanceRecord,
   canReadAllowances,
   type AllowanceDetail as AllowanceDetailData,
   type AllowanceOptions,
@@ -25,6 +27,7 @@ import { membershipMoney } from '../membership/Membership'
 import { projectDate } from '../projects/Projects'
 import { AllowanceCreate } from './AllowanceCreate'
 import { AllowanceDetail } from './AllowanceDetail'
+import { AllowanceEdit } from './AllowanceEdit'
 import { allowanceCopy } from './copy'
 
 export function Allowances({
@@ -32,46 +35,62 @@ export function Allowances({
   mode = 'list',
 }: {
   id?: string
-  mode?: 'list' | 'create' | 'detail'
+  mode?: 'list' | 'create' | 'detail' | 'edit'
 }) {
   const { locale, t } = useLocale()
   const c = allowanceCopy[locale]
   const creating = mode === 'create'
+  const editing = mode === 'edit' && !!id
   const viewingDetail = mode === 'detail' && !!id
 
   const loader = useCallback(
-    (signal: AbortSignal) => {
+    async (signal: AbortSignal) => {
       if (creating) return allowanceService.options(signal)
+      if (editing && id) {
+        const [detail, options] = await Promise.all([
+          allowanceService.detail(id, signal),
+          allowanceService.options(signal),
+        ])
+        if (!canEditAllowanceRecord(detail.identity, detail.record)) {
+          throw new AreaError(
+            detail.record.state === 'DRAFT' || detail.record.state === 'RETURNED' ? 'FORBIDDEN' : 'CONFLICT',
+          )
+        }
+        return { ...detail, options }
+      }
       if (viewingDetail && id) return allowanceService.detail(id, signal)
       return allowanceService.load(signal)
     },
-    [creating, id, viewingDetail],
+    [creating, editing, id, viewingDetail],
   )
 
-  const guard = creating ? canCreateAllowance : canReadAllowances
+  const guard = creating || editing ? canCreateAllowance : canReadAllowances
   const { data, busy, error, load } = useOrganizationSession<
-    AllowanceSnapshot | AllowanceOptions | AllowanceDetailData
+    AllowanceSnapshot | AllowanceOptions | (AllowanceDetailData & { options?: AllowanceOptions })
   >(loader, guard)
 
   const variant = data && 'variant' in data ? data.variant : null
-  const heading = creating ? c.createTitle : viewingDetail ? c.detailTitle : c.title
+  const heading = creating ? c.createTitle : editing ? c.editTitle : viewingDetail ? c.detailTitle : c.title
   const subtitle = creating
     ? c.createIntro
-    : viewingDetail
-      ? c.detailIntro
-      : variant === 'global'
-        ? c.introGlobal
-        : variant === 'finance'
-          ? c.introFinance
-          : variant === 'project'
-            ? c.introProject
-            : variant === 'evidence'
-              ? c.introEvidence
-              : c.introOwn
+    : editing
+      ? c.editIntro
+      : viewingDetail
+        ? c.detailIntro
+        : variant === 'global'
+          ? c.introGlobal
+          : variant === 'finance'
+            ? c.introFinance
+            : variant === 'project'
+              ? c.introProject
+              : variant === 'evidence'
+                ? c.introEvidence
+                : c.introOwn
 
   return (
     <section className="workspace-page areas-page review-page finance-page membership-page motion-enter" aria-labelledby="allowances-heading">
       {(viewingDetail || creating) && <a className="text-link" href="/allowances">{c.backList}</a>}
+      {editing && id && <a className="text-link" href={`/allowances/${encodeURIComponent(id)}`}>{c.backDetail}</a>}
 
       <div className="application-heading">
         <div>
@@ -92,9 +111,11 @@ export function Allowances({
       ) : (
         error && (
           <div className="feedback error" role="alert">
-            <p>{t(error === 'orgNotFound' ? 'recordNotFound' : error)}</p>
-            {(viewingDetail || creating) && (error === 'orgNotFound' || error === 'mgrDeniedNote') && (
-              <a className="secondary action-link" href="/allowances">{c.backList}</a>
+            <p>{editing && error === 'orgStale' ? c.notEditableError : t(error === 'orgNotFound' ? 'recordNotFound' : error)}</p>
+            {(viewingDetail || creating || editing) && (error === 'orgNotFound' || error === 'mgrDeniedNote' || error === 'orgStale') && (
+              <a className="secondary action-link" href={editing && id ? `/allowances/${encodeURIComponent(id)}` : '/allowances'}>
+                {editing && id ? c.backDetail : c.backList}
+              </a>
             )}
             <Button className="secondary" onClick={() => void load()}>{t('appRetry')}</Button>
           </div>
@@ -102,6 +123,14 @@ export function Allowances({
       )}
 
       {!error && data && creating && <AllowanceCreate options={data as AllowanceOptions} />}
+      {!error && data && editing && (data as AllowanceDetailData & { options?: AllowanceOptions }).options && (
+        <AllowanceEdit
+          key={`${(data as AllowanceDetailData).record.id}:${(data as AllowanceDetailData).record.version}`}
+          record={(data as AllowanceDetailData).record}
+          options={(data as AllowanceDetailData & { options: AllowanceOptions }).options}
+          reload={load}
+        />
+      )}
       {!error && data && viewingDetail && (
         <AllowanceDetail
           key={`${(data as AllowanceDetailData).record.id}:${(data as AllowanceDetailData).record.version}`}

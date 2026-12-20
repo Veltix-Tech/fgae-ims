@@ -10,6 +10,7 @@ import type { EmploymentStatus, PersonnelAccountStatus, PersonnelDocument, Perso
 import type { MembershipDocument, MembershipHistoryEntry, MembershipPaymentEntry, MembershipReviewStatus, MembershipStatus } from '../services/contracts/membership'
 import type { BudgetHistoryEntry, BudgetStatus } from '../services/contracts/budgets'
 import type { AllowanceHistoryEntry, AllowanceState } from '../services/contracts/allowances'
+import type { PayoutAttempt } from '../services/contracts/payouts'
 
 export const organizationKey = 'fgae.synthetic.areas.v1'
 export const baseLocations: WorkLocation[] = [
@@ -208,6 +209,7 @@ export interface StoredAllowance {
   version: number
   updatedAt: string
   history?: AllowanceHistoryEntry[]
+  payoutAttempts?: PayoutAttempt[]
 }
 export interface StoredAllowanceReceipt {
   actor: string
@@ -233,6 +235,7 @@ export interface OrganizationStore {
   budgetReceipts?: Record<string, StoredBudgetReceipt>
   allowances?: StoredAllowance[]
   allowanceReceipts?: Record<string, StoredAllowanceReceipt>
+  payoutReceipts?: Record<string, StoredAllowanceReceipt>
   areas: Area[]
   branches?: Branch[]
   facilities?: Facility[]

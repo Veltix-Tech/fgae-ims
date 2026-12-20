@@ -17,7 +17,7 @@ export type AllowanceState = typeof allowanceStates[number]
 
 export const allowanceDecisionActions = ['SUBMIT', 'VERIFY_EVIDENCE', 'APPROVE', 'RETURN', 'CANCEL'] as const
 export type AllowanceDecisionAction = typeof allowanceDecisionActions[number]
-export type AllowanceHistoryAction = 'CREATE' | AllowanceDecisionAction
+export type AllowanceHistoryAction = 'CREATE' | 'UPDATE' | AllowanceDecisionAction
 export type AllowanceViewVariant = 'global' | 'project' | 'finance' | 'evidence' | 'own'
 
 export function canCreateAllowance(identity: Identity): boolean {
@@ -198,12 +198,23 @@ export type AllowanceValidationBlock =
   | 'forbidden'
   | null
 
+export interface AllowanceEditInput extends Omit<AllowanceCreateInput, 'idempotencyKey'> {
+  id: string
+  version: number
+  reason: string
+  idempotencyKey: string
+}
+
 export interface AllowanceService {
   load(signal?: AbortSignal): Promise<AllowanceSnapshot>
   options(signal?: AbortSignal): Promise<AllowanceOptions>
   detail(id: string, signal?: AbortSignal): Promise<AllowanceDetail>
   create(
     input: AllowanceCreateInput,
+    signal?: AbortSignal,
+  ): Promise<{ identity: Identity; record: AllowanceRecord; history: AllowanceHistoryEntry[]; replayed: boolean }>
+  update(
+    input: AllowanceEditInput,
     signal?: AbortSignal,
   ): Promise<{ identity: Identity; record: AllowanceRecord; history: AllowanceHistoryEntry[]; replayed: boolean }>
   decide(
@@ -220,7 +231,7 @@ const hasSecretKey = (v: unknown) =>
   !!v && typeof v === 'object' && ['password', 'salt', 'digest', 'hash', 'token', 'secret'].some(k => k in v)
 const fail = (): never => { throw new AreaError('INVALID_RESPONSE') }
 const validStates = new Set<AllowanceState>(allowanceStates)
-const validActions = new Set<AllowanceHistoryAction>(['CREATE', ...allowanceDecisionActions])
+const validActions = new Set<AllowanceHistoryAction>(['CREATE', 'UPDATE', ...allowanceDecisionActions])
 
 export function allowanceCreateBlocked(input: {
   title: string
@@ -273,6 +284,35 @@ export function validateAllowanceCreate(input: AllowanceCreateInput): AllowanceC
     idempotencyKey: input.idempotencyKey,
   }
   if (allowanceCreateBlocked(n) || !text(n.idempotencyKey) || n.idempotencyKey.length > 100) {
+    throw new AreaError('VALIDATION')
+  }
+  return n
+}
+
+export function validateAllowanceEdit(input: AllowanceEditInput): AllowanceEditInput {
+  if (hasSecretKey(input)) throw new AreaError('VALIDATION')
+  const n: AllowanceEditInput = {
+    id: input.id.trim(),
+    version: input.version,
+    title: input.title.trim(),
+    projectId: input.projectId.trim(),
+    budgetId: input.budgetId.trim(),
+    volunteerId: input.volunteerId.trim(),
+    supervisorId: input.supervisorId.trim(),
+    attendanceId: input.attendanceId.trim(),
+    amountMinor: input.amountMinor,
+    notes: input.notes.trim(),
+    submitNow: Boolean(input.submitNow),
+    reason: input.reason.trim(),
+    idempotencyKey: input.idempotencyKey,
+  }
+  if (
+    !text(n.id) ||
+    !Number.isSafeInteger(n.version) || n.version < 1 ||
+    allowanceCreateBlocked(n) ||
+    n.reason.length < 5 || n.reason.length > 500 ||
+    !text(n.idempotencyKey) || n.idempotencyKey.length > 100
+  ) {
     throw new AreaError('VALIDATION')
   }
   return n
@@ -343,6 +383,18 @@ function validHistory(entries: unknown): entries is AllowanceHistoryEntry[] {
         typeof h.reason === 'string' &&
         typeof h.overrideByAdmin === 'boolean',
     )
+  )
+}
+
+export function canEditAllowanceRecord(
+  identity: Identity,
+  row: { projectId: string; state: AllowanceState },
+): boolean {
+  if (!canCreateAllowance(identity)) return false
+  if (row.state !== 'DRAFT' && row.state !== 'RETURNED') return false
+  return (
+    isGlobalAdmin(identity) ||
+    identity.grants.some(g => g.role === 'PROJECT_MANAGER' && g.scope.kind === 'project' && g.scope.id === row.projectId)
   )
 }
 

@@ -7,9 +7,11 @@ import { useLocale } from '../../i18n/locale'
 import { organizationError } from '../organization/useOrganizationSession'
 import { canReadAttendance } from '../../services/contracts/attendance'
 import { canReadBudgets } from '../../services/contracts/budgets'
+import { canReadPayouts } from '../../services/contracts/payouts'
 import { isGlobalAdmin } from '../../services/contracts/participant-overview'
 import {
   allowanceDecisionBlocked,
+  canEditAllowanceRecord,
   validateAllowanceDecision,
   type AllowanceDecisionAction,
   type AllowanceDetail as AllowanceDetailData,
@@ -49,6 +51,10 @@ export function AllowanceDetail({
   const history = [...(saved?.history ?? detail.history)].sort((a, b) => Date.parse(b.at) - Date.parse(a.at))
   const canOpenBudget = !!currentRecord.budgetId && canReadBudgets(detail.identity)
   const canOpenAttendance = !!currentRecord.attendanceId && canReadAttendance(detail.identity)
+  const canEdit = canEditAllowanceRecord(detail.identity, currentRecord)
+  const canOpenPayout =
+    canReadPayouts(detail.identity) &&
+    ['APPROVED', 'PROCESSING', 'PAID', 'FAILED'].includes(currentRecord.state)
   const selectedAction = action ?? r.allowedActions[0] ?? null
   const needsReason =
     !!selectedAction &&
@@ -154,6 +160,16 @@ export function AllowanceDetail({
             {canOpenBudget && (
               <a className="secondary action-link" href={`/budgets/${encodeURIComponent(currentRecord.budgetId!)}`}>
                 {c.openBudget}
+              </a>
+            )}
+            {canEdit && (
+              <a className="primary action-link" href={`/allowances/${encodeURIComponent(currentRecord.id)}/edit`}>
+                {c.editButton}
+              </a>
+            )}
+            {canOpenPayout && (
+              <a className="primary action-link" href={`/payouts/${encodeURIComponent(currentRecord.id)}`}>
+                {c.openPayout}
               </a>
             )}
           </div>

@@ -11,6 +11,7 @@ import {
   allowanceCreateBlocked,
   allowanceDecisionBlocked,
   canCreateAllowance,
+  canEditAllowanceRecord,
   canReadAllowances,
   canSeeAllowanceAmounts,
   mapAllowanceDetail,
@@ -19,6 +20,7 @@ import {
   mapAllowanceSaved,
   validateAllowanceCreate,
   validateAllowanceDecision,
+  validateAllowanceEdit,
 } from '../services/contracts/allowances'
 
 beforeAll(() => {
@@ -296,5 +298,65 @@ describe('ALLOW-01..03 volunteer allowances, evidence verification and P06 appro
 
     expect(Object.keys(allowanceCopy.am).sort()).toEqual(Object.keys(allowanceCopy.en).sort())
     expect(JSON.stringify(allowanceCopy.am)).not.toContain('።')
+  })
+
+  it('supports ALLOW-04 editing DRAFT/RETURNED requests with reason, state guard, replay, and live PUT contract', async () => {
+    await login('project.manager@example.test')
+    const returned = await allowanceService.detail('synthetic-allowance-6')
+    expect(returned.record.state).toBe('RETURNED')
+    expect(canEditAllowanceRecord(returned.identity, returned.record)).toBe(true)
+
+    const approved = await allowanceService.detail('synthetic-allowance-2')
+    expect(canEditAllowanceRecord(approved.identity, approved.record)).toBe(false)
+    await expect(allowanceService.update({
+      id: approved.record.id,
+      version: approved.record.version,
+      title: 'Cannot edit approved',
+      projectId: approved.record.projectId,
+      budgetId: approved.record.budgetId!,
+      volunteerId: approved.record.volunteerId,
+      supervisorId: approved.record.supervisorId,
+      attendanceId: '',
+      amountMinor: 30000,
+      notes: '',
+      submitNow: false,
+      reason: 'Attempting illegal edit on approved record.',
+      idempotencyKey: 'allow-edit-blocked',
+    })).rejects.toMatchObject({ code: 'CONFLICT' })
+
+    const editInput = validateAllowanceEdit({
+      id: returned.record.id,
+      version: returned.record.version,
+      title: 'Community outreach allowance 7 revised',
+      projectId: returned.record.projectId,
+      budgetId: returned.record.budgetId!,
+      volunteerId: returned.record.volunteerId,
+      supervisorId: returned.record.supervisorId,
+      attendanceId: 'attendance-1',
+      amountMinor: 75000,
+      notes: 'Clarified transport receipts.',
+      submitNow: true,
+      reason: 'Corrected amount and resubmitted after reviewer note.',
+      idempotencyKey: 'allow-edit-ok-1',
+    })
+    const saved = await allowanceService.update(editInput)
+    expect(saved.replayed).toBe(false)
+    expect(saved.record.version).toBe(2)
+    expect(saved.record.state).toBe('SUBMITTED')
+    expect(saved.record.amountMinor).toBe(75000)
+    expect((await allowanceService.update(editInput)).replayed).toBe(true)
+    await expect(allowanceService.update({ ...editInput, idempotencyKey: 'allow-edit-stale' })).rejects.toMatchObject({ code: 'CONFLICT' })
+
+    await login('finance.officer@example.test')
+    await expect(allowanceService.update({ ...editInput, idempotencyKey: 'allow-edit-denied' })).rejects.toMatchObject({ code: 'FORBIDDEN' })
+
+    const pm = accounts.find(a => a.email === 'project.manager@example.test')!
+    const liveRow = { ...saved.record, version: 3 }
+    const fetcher = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response(JSON.stringify({ success: true, data: { record: liveRow, history: saved.history, replayed: false } }), { status: 200 }))
+    const client = new AuthClient('/api', fetcher)
+    const rawPut = await client.organization(`/allowances/${liveRow.id}`, 'PUT', { idempotencyKey: 'put-1' })
+    expect(fetcher.mock.calls[0]?.[0]).toBe(`/api/allowances/${liveRow.id}`)
+    expect(mapAllowanceSaved(rawPut, pm, { id: liveRow.id, version: 2 }).record.version).toBe(3)
   })
 })
