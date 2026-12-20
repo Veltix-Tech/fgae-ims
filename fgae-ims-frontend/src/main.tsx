@@ -161,12 +161,24 @@ if (payoutsRoute?.[1]) {
   try { payoutId = decodeURIComponent(payoutsRoute[1]) } catch { payoutId = 'invalid-path' }
 }
 const payoutsPage = payoutsRoute ? (payoutId ? 'payouts-detail' : 'payouts-list') : undefined
-const page = personnelPage ?? membershipPage ?? memReviewPage ?? budgetsPage ?? allowancesPage ?? payoutsPage ?? projectPage ?? activityPage ?? branchProgressPage ?? assignmentPage ?? attendancePage ?? volunteerPage ?? reviewPage ?? facilityPage ?? branchPage ?? areaPage ?? accessPage ?? portfolioPage ?? participantPage ?? managerPage ?? (window.location.pathname === '/workspaces/hr' ? 'hr' : window.location.pathname === '/workspaces/super-admin' ? 'overview' : window.location.pathname === '/account' ? 'account' : window.location.pathname === '/my-application/edit' ? 'corrections' : window.location.pathname === '/my-application' ? 'application' : window.location.pathname === '/register' ? 'register' : window.location.pathname === '/first-login' ? 'first' : window.location.pathname === '/reset-password' ? 'reset' : window.location.pathname === '/forgot-password' ? 'recovery' : 'sign-in')
-const protectedEntry = !personnelPage && !membershipPage && !memReviewPage && !budgetsPage && !allowancesPage && !payoutsPage && !projectPage && !activityPage && !branchProgressPage && !assignmentPage && !attendancePage && !volunteerPage && !reviewPage && !facilityPage && !branchPage && !areaPage && !accessPage && !portfolioPage && !participantPage && !managerPage && !['/', '/sign-in', '/forgot-password', '/reset-password', '/first-login', '/register', '/my-application', '/my-application/edit', '/account', '/workspaces/super-admin', '/workspaces/hr'].includes(window.location.pathname)
+const paymentsRoute = /^\/payments(?:\/([^/]+))?$/.exec(window.location.pathname)
+let paymentId: string | undefined
+if (paymentsRoute?.[1] && paymentsRoute[1] !== 'new' && paymentsRoute[1] !== 'return') {
+  try { paymentId = decodeURIComponent(paymentsRoute[1]) } catch { paymentId = 'invalid-path' }
+}
+const paymentsPage = paymentsRoute
+  ? (paymentsRoute[1] === 'new'
+    ? 'payments-create'
+    : paymentsRoute[1] === 'return'
+      ? undefined
+      : paymentId ? 'payments-detail' : 'payments-list')
+  : undefined
+const page = personnelPage ?? membershipPage ?? memReviewPage ?? budgetsPage ?? allowancesPage ?? payoutsPage ?? paymentsPage ?? projectPage ?? activityPage ?? branchProgressPage ?? assignmentPage ?? attendancePage ?? volunteerPage ?? reviewPage ?? facilityPage ?? branchPage ?? areaPage ?? accessPage ?? portfolioPage ?? participantPage ?? managerPage ?? (window.location.pathname === '/workspaces/hr' ? 'hr' : window.location.pathname === '/workspaces/super-admin' ? 'overview' : window.location.pathname === '/account' ? 'account' : window.location.pathname === '/my-application/edit' ? 'corrections' : window.location.pathname === '/my-application' ? 'application' : window.location.pathname === '/register' ? 'register' : window.location.pathname === '/first-login' ? 'first' : window.location.pathname === '/reset-password' ? 'reset' : window.location.pathname === '/forgot-password' ? 'recovery' : 'sign-in')
+const protectedEntry = !personnelPage && !membershipPage && !memReviewPage && !budgetsPage && !allowancesPage && !payoutsPage && !paymentsPage && !projectPage && !activityPage && !branchProgressPage && !assignmentPage && !attendancePage && !volunteerPage && !reviewPage && !facilityPage && !branchPage && !areaPage && !accessPage && !portfolioPage && !participantPage && !managerPage && !['/', '/sign-in', '/forgot-password', '/reset-password', '/first-login', '/register', '/my-application', '/my-application/edit', '/account', '/workspaces/super-admin', '/workspaces/hr'].includes(window.location.pathname)
 // C-AUTH-06: the email link carries a fragment token, consumed into memory and removed from history.
 const resetTokens = page === 'reset' ? new URLSearchParams(window.location.hash.slice(1)).getAll('token') : []
 const resetToken = resetTokens.length === 1 && resetTokens[0]!.length <= 2048 ? resetTokens[0]! : ''
 if (page === 'reset') history.replaceState(null, '', '/reset-password')
 if (page === 'sign-in' && window.location.pathname !== '/sign-in') history.replaceState(null, '', '/sign-in')
 installActionLinkRipple()
-createRoot(document.getElementById('root')!).render(<StrictMode><LocaleProvider><App personnelId={personnelId} membershipAppId={membershipAppId} memReviewId={memReviewId} budgetId={budgetId} allowanceId={allowanceId} payoutId={payoutId} projectId={projectId} activityId={activityId} assignmentId={assignmentId} attendanceId={attendanceId} volunteerId={volunteerId} reviewId={reviewId} facilityId={facilityId} branchId={branchId} areaId={areaId} accessId={accessId} page={page} protectedEntry={protectedEntry} resetToken={resetToken} /></LocaleProvider></StrictMode>)
+createRoot(document.getElementById('root')!).render(<StrictMode><LocaleProvider><App personnelId={personnelId} membershipAppId={membershipAppId} memReviewId={memReviewId} budgetId={budgetId} allowanceId={allowanceId} payoutId={payoutId} paymentId={paymentId} projectId={projectId} activityId={activityId} assignmentId={assignmentId} attendanceId={attendanceId} volunteerId={volunteerId} reviewId={reviewId} facilityId={facilityId} branchId={branchId} areaId={areaId} accessId={accessId} page={page} protectedEntry={protectedEntry} resetToken={resetToken} /></LocaleProvider></StrictMode>)

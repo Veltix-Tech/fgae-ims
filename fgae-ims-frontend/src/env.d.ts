@@ -70,3 +70,4 @@ declare module '@membership-reviews-adapter' { export const membershipReviewServ
 declare module '@budgets-adapter' { export const budgetService: import('./services/contracts/budgets').BudgetService }
 declare module '@allowances-adapter' { export const allowanceService: import('./services/contracts/allowances').AllowanceService }
 declare module '@payouts-adapter' { export const payoutService: import('./services/contracts/payouts').PayoutService }
+declare module '@payments-adapter' { export const paymentService: import('./services/contracts/payments').PaymentService }

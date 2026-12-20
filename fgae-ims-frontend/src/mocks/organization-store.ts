@@ -11,6 +11,7 @@ import type { MembershipDocument, MembershipHistoryEntry, MembershipPaymentEntry
 import type { BudgetHistoryEntry, BudgetStatus } from '../services/contracts/budgets'
 import type { AllowanceHistoryEntry, AllowanceState } from '../services/contracts/allowances'
 import type { PayoutAttempt } from '../services/contracts/payouts'
+import type { PaymentChannel, PaymentState } from '../services/contracts/payments'
 
 export const organizationKey = 'fgae.synthetic.areas.v1'
 export const baseLocations: WorkLocation[] = [
@@ -217,6 +218,23 @@ export interface StoredAllowanceReceipt {
   id: string
   result?: unknown
 }
+export interface StoredPayment {
+  id: string
+  title: string
+  feeCode: string
+  payerId: string
+  projectId: string
+  branchId: string
+  areaId: string
+  amountMinor: number
+  state: PaymentState
+  channel: PaymentChannel
+  providerRef: string | null
+  receiptNumber: string | null
+  confirmedAt: string | null
+  version: number
+  updatedAt: string
+}
 export interface OrganizationStore {
   projects?: ProjectMetadata[]
   projectReceipts?: Record<string, { actor: string; payload: string; record: ProjectMetadata }>
@@ -236,6 +254,8 @@ export interface OrganizationStore {
   allowances?: StoredAllowance[]
   allowanceReceipts?: Record<string, StoredAllowanceReceipt>
   payoutReceipts?: Record<string, StoredAllowanceReceipt>
+  payments?: StoredPayment[]
+  paymentReceipts?: Record<string, StoredAllowanceReceipt>
   areas: Area[]
   branches?: Branch[]
   facilities?: Facility[]
@@ -256,6 +276,7 @@ export function readOrganization(): OrganizationStore {
       (d.memberships !== undefined && !Array.isArray(d.memberships)) ||
       (d.budgets !== undefined && !Array.isArray(d.budgets)) ||
       (d.allowances !== undefined && !Array.isArray(d.allowances)) ||
+      (d.payments !== undefined && !Array.isArray(d.payments)) ||
       !Array.isArray(d.areas) ||
       !d.receipts || typeof d.receipts !== 'object' ||
       (d.branches !== undefined && !Array.isArray(d.branches)) ||
@@ -804,4 +825,44 @@ seedAllowances.push(
 
 export function organizationAllowances(data = readOrganization()): StoredAllowance[] {
   return [...new Map([...seedAllowances, ...(data.allowances ?? [])].map(a => [a.id, a])).values()]
+}
+
+// Fictional sample membership fee/collection records (P08 — never confirmed policy).
+const seedPayments: StoredPayment[] = (['PENDING', 'SUCCESSFUL', 'FAILED', 'CANCELLED'] as const).map((state, index) => ({
+  id: `synthetic-collection-${index}`,
+  title: `Demo collection ${index + 1}`,
+  feeCode: 'DEMO-MEM-ANNUAL',
+  payerId: 'fictional-person-7',
+  projectId: 'fictional-project-a',
+  branchId: 'fictional-branch-a',
+  areaId: 'fictional-area-a',
+  amountMinor: 15000,
+  state,
+  channel: 'MOBILE_MONEY',
+  providerRef: state === 'PENDING' ? `PROV-PEND-${index}` : state === 'SUCCESSFUL' ? `PROV-OK-${index}` : null,
+  receiptNumber: state === 'SUCCESSFUL' ? `RCT-DEMO-00${index + 1}` : null,
+  confirmedAt: state === 'SUCCESSFUL' ? '2026-11-17T08:30:00Z' : null,
+  version: 1,
+  updatedAt: `2026-11-${String(14 + index).padStart(2, '0')}T08:00:00Z`,
+}))
+seedPayments.push({
+  id: 'synthetic-member-pay-1',
+  title: 'Demo community membership dues',
+  feeCode: 'DEMO-MEM-ANNUAL',
+  payerId: 'fictional-person-9',
+  projectId: 'fictional-project-a',
+  branchId: 'fictional-branch-a',
+  areaId: 'fictional-area-a',
+  amountMinor: 15000,
+  state: 'SUCCESSFUL',
+  channel: 'BANK_TRANSFER',
+  providerRef: 'PROV-MEM-009',
+  receiptNumber: 'RCT-DEMO-009',
+  confirmedAt: '2026-11-02T08:00:00Z',
+  version: 1,
+  updatedAt: '2026-11-02T08:00:00Z',
+})
+
+export function organizationPayments(data = readOrganization()): StoredPayment[] {
+  return [...new Map([...seedPayments, ...(data.payments ?? [])].map(p => [p.id, p])).values()]
 }

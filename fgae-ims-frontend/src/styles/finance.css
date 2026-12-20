@@ -122,13 +122,15 @@
 }
 .finance-page .facility-status[data-state='PAID'],
 .finance-page .facility-status[data-state='APPROVED'],
-.finance-page .facility-status[data-state='VERIFIED'] {
+.finance-page .facility-status[data-state='VERIFIED'],
+.finance-page .facility-status[data-state='SUCCESSFUL'] {
   color: #065F46;
   background: #D1FAE5;
 }
 .finance-page .facility-status[data-state='PAID'] span,
 .finance-page .facility-status[data-state='APPROVED'] span,
-.finance-page .facility-status[data-state='VERIFIED'] span {
+.finance-page .facility-status[data-state='VERIFIED'] span,
+.finance-page .facility-status[data-state='SUCCESSFUL'] span {
   background: #059669;
 }
 .finance-page .facility-status[data-state='SUBMITTED'],
@@ -141,18 +143,91 @@
   background: #0284C7;
 }
 .finance-page .facility-status[data-state='RETURNED'],
-.finance-page .facility-status[data-state='FAILED'] {
+.finance-page .facility-status[data-state='FAILED'],
+.finance-page .facility-status[data-state='PENDING'] {
   color: #92400E;
   background: #FEF3C7;
 }
 .finance-page .facility-status[data-state='RETURNED'] span,
-.finance-page .facility-status[data-state='FAILED'] span {
+.finance-page .facility-status[data-state='FAILED'] span,
+.finance-page .facility-status[data-state='PENDING'] span {
   background: #D97706;
 }
 .finance-page .facility-status[data-state='DRAFT'],
 .finance-page .facility-status[data-state='CANCELLED'] {
   color: var(--muted);
   background: #F1F5F9;
+}
+.finance-page .application-card.finance-receipt-card {
+  border-inline-start: 4px solid #059669;
+}
+.finance-page .payment-metrics {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.finance-page .payment-detail-metrics {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.finance-page .finance-ack-field {
+  margin-top: 16px;
+}
+@media (max-width: 900px) {
+  .finance-page .payment-detail-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 720px) {
+  .finance-page .payment-metrics,
+  .finance-page .payment-detail-metrics {
+    grid-template-columns: 1fr;
+  }
+  .finance-page .activity-detail-toolbar {
+    align-items: flex-start;
+  }
+}
+.finance-page .directory-toolbar > .action-link,
+.finance-page .activity-detail-actions > .secondary {
+  gap: 8px;
+}
+.finance-page .field .finance-ack-label {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  cursor: pointer;
+  line-height: 1.45;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 500;
+  margin-bottom: 0;
+  padding-block: 6px;
+}
+.finance-page .field .finance-ack-label input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  min-height: 18px;
+  padding: 0;
+  margin: 2px 0 0;
+  flex: 0 0 18px;
+  accent-color: var(--action);
+}
+@media print {
+  .site-header,
+  .site-footer,
+  .workspace-nav,
+  .mobile-nav-trigger,
+  .skip-link,
+  .review-actions,
+  .activity-detail-actions,
+  .finance-page .text-link {
+    display: none !important;
+  }
+  .application-layout.workspace-shell {
+    display: block;
+    padding: 0;
+  }
+  .application-card {
+    box-shadow: none;
+    border-color: #CBD5E1;
+  }
 }
 .finance-metrics dd {
   font-variant-numeric: tabular-nums;
