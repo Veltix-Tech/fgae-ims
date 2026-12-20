@@ -13,39 +13,121 @@ import { Button } from '../../components/Button'
 import { SessionNotice } from '../../components/SessionNotice'
 import { useLocale } from '../../i18n/locale'
 import { useOrganizationSession } from '../organization/useOrganizationSession'
+import { AreaError } from '../../services/contracts/areas'
 import {
   budgetStatuses,
   canReadBudgets,
+  canWriteBudgets,
+  type BudgetDetail as BudgetDetailData,
+  type BudgetOptions,
   type BudgetSnapshot,
 } from '../../services/contracts/budgets'
 import { membershipMoney } from '../membership/Membership'
+import { BudgetDetail } from './BudgetDetail'
+import { BudgetForm } from './BudgetForm'
 import { budgetCopy } from './copy'
 
-export function Budgets() {
+export function Budgets({
+  id,
+  mode = 'list',
+}: {
+  id?: string
+  mode?: 'list' | 'create' | 'detail' | 'edit'
+}) {
   const { locale, t } = useLocale()
   const c = budgetCopy[locale]
-  const loader = useCallback((signal: AbortSignal) => budgetService.load(signal), [])
-  const { data, busy, error, load } = useOrganizationSession<BudgetSnapshot>(loader, canReadBudgets)
+  const creating = mode === 'create'
+  const editing = mode === 'edit' && !!id
+  const viewingDetail = mode === 'detail' && !!id
+
+  const loader = useCallback(
+    async (signal: AbortSignal) => {
+      if (creating) return budgetService.options(signal)
+      if (editing && id) {
+        const res = await budgetService.detail(id, signal)
+        if (!canWriteBudgets(res.identity)) throw new AreaError('FORBIDDEN')
+        return res
+      }
+      if (viewingDetail && id) return budgetService.detail(id, signal)
+      return budgetService.load(signal)
+    },
+    [creating, editing, id, viewingDetail],
+  )
+
+  const guard = creating || editing ? canWriteBudgets : canReadBudgets
+  const { data, busy, error, load } = useOrganizationSession<
+    BudgetSnapshot | BudgetOptions | BudgetDetailData
+  >(loader, guard)
+
+  const heading = creating
+    ? c.createTitle
+    : editing
+      ? c.editTitle
+      : viewingDetail
+        ? c.detailTitle
+        : c.title
+  const subtitle = creating
+    ? c.createIntro
+    : editing
+      ? c.editIntro
+      : viewingDetail
+        ? c.detailIntro
+        : (data as BudgetSnapshot | null)?.canWrite
+          ? c.introGlobal
+          : c.introScoped
 
   return (
-    <section className="workspace-page areas-page review-page finance-page motion-enter" aria-labelledby="budgets-heading">
+    <section className="workspace-page areas-page review-page finance-page membership-page motion-enter" aria-labelledby="budgets-heading">
+      {viewingDetail && <a className="text-link" href="/budgets">{c.backList}</a>}
+      {creating && <a className="text-link" href="/budgets">{c.backList}</a>}
+      {editing && id && <a className="text-link" href={`/budgets/${encodeURIComponent(id)}`}>{c.backDetail}</a>}
+
       <div className="application-heading">
         <div>
           <p className="eyebrow">{t('financeNav')}</p>
-          <h1 id="budgets-heading">{c.title}</h1>
-          <p className="form-subtitle">{data?.canWrite ? c.introGlobal : c.introScoped}</p>
+          <h1 id="budgets-heading">{heading}</h1>
+          <p className="form-subtitle">{subtitle}</p>
         </div>
       </div>
 
-      {busy && <p className="session-check" role="status"><span className="spinner" aria-hidden="true" />{c.loading}</p>}
-      {error === 'homeSignInNote' ? <SessionNotice /> : error && (
-        <div className="feedback error" role="alert">
-          <p>{t(error === 'orgNotFound' ? 'recordNotFound' : error)}</p>
-          <Button className="secondary" onClick={() => void load()}>{t('appRetry')}</Button>
-        </div>
+      {busy && (
+        <p className="session-check" role="status">
+          <span className="spinner" aria-hidden="true" />
+          {creating || editing || viewingDetail ? c.loadingDetail : c.loading}
+        </p>
+      )}
+      {error === 'homeSignInNote' ? (
+        <SessionNotice />
+      ) : (
+        error && (
+          <div className="feedback error" role="alert">
+            <p>{t(error === 'orgNotFound' ? 'recordNotFound' : error)}</p>
+            {(viewingDetail || editing || creating) && (error === 'orgNotFound' || error === 'mgrDeniedNote') && (
+              <a className="secondary action-link" href="/budgets">{c.backList}</a>
+            )}
+            <Button className="secondary" onClick={() => void load()}>{t('appRetry')}</Button>
+          </div>
+        )
       )}
 
-      {!error && data && <BudgetDirectory data={data} reload={load} />}
+      {!error && data && creating && (
+        <BudgetForm mode="create" options={{ projects: (data as BudgetOptions).projects, branches: (data as BudgetOptions).branches }} />
+      )}
+      {!error && data && viewingDetail && (
+        <BudgetDetail detail={data as BudgetDetailData} />
+      )}
+      {!error && data && editing && (
+        <BudgetForm
+          key={`${(data as BudgetDetailData).record.id}:${(data as BudgetDetailData).record.version}`}
+          mode="edit"
+          record={(data as BudgetDetailData).record}
+          options={(data as BudgetDetailData).options ?? { projects: [], branches: [] }}
+          reload={load}
+        />
+      )}
+      {!error && data && mode === 'list' && (
+        <BudgetDirectory data={data as BudgetSnapshot} reload={load} />
+      )}
     </section>
   )
 }
@@ -98,15 +180,21 @@ function BudgetDirectory({ data, reload }: { data: BudgetSnapshot; reload: () =>
     '--label-4': `"${c.committedCol}"`,
     '--label-5': `"${c.availableCol}"`,
     '--label-6': `"${c.statusCol}"`,
+    '--label-7': `"${c.actionsCol}"`,
   } as CSSProperties
 
   return (
     <section className="application-card area-directory">
-      <div className="directory-toolbar">
+      <div className="directory-toolbar activity-detail-toolbar">
         <div className="directory-toolbar-heading">
           <h2>{c.title}</h2>
-          <p className="field-hint">{data.canWrite ? c.adminPlannedNote : c.readOnlyNote}</p>
+          <p className="field-hint">{data.canWrite ? c.adminManageNote : c.readOnlyNote}</p>
         </div>
+        {data.canWrite && (
+          <div className="activity-detail-actions">
+            <a className="primary action-link" href="/budgets/new">{c.createButton}</a>
+          </div>
+        )}
       </div>
 
       {/* Totals come directly from the service snapshot DTO — never invented client-side */}
@@ -212,13 +300,16 @@ function BudgetDirectory({ data, reload }: { data: BudgetSnapshot; reload: () =>
                   <th scope="col">{c.committedCol}</th>
                   <th scope="col">{c.availableCol}</th>
                   <th scope="col">{c.statusCol}</th>
+                  <th scope="col">{c.actionsCol}</th>
                 </tr>
               </thead>
               <tbody>
                 {filtered.map(r => (
                   <tr key={r.id}>
                     <th scope="row">
-                      <span>{r.title}</span>
+                      <a className="activity-title-link" href={`/budgets/${encodeURIComponent(r.id)}`}>
+                        {r.title}
+                      </a>
                       <span className="field-hint finance-cell-sub">{r.code} · {c.yearCol} {r.fiscalYear}</span>
                     </th>
                     <td>
@@ -230,6 +321,26 @@ function BudgetDirectory({ data, reload }: { data: BudgetSnapshot; reload: () =>
                     <td className="personnel-org-num finance-available">{membershipMoney(r.availableMinor, locale)}</td>
                     <td>
                       <span className="facility-status" data-state={r.status}><span aria-hidden="true" />{c[r.status]}</span>
+                    </td>
+                    <td>
+                      <div className="finance-row-actions">
+                        <a
+                          className="secondary action-link finance-row-btn"
+                          href={`/budgets/${encodeURIComponent(r.id)}`}
+                          aria-label={`${c.viewAction}: ${r.title}`}
+                        >
+                          {c.viewAction}
+                        </a>
+                        {data.canWrite && (
+                          <a
+                            className="secondary action-link finance-row-btn"
+                            href={`/budgets/${encodeURIComponent(r.id)}/edit`}
+                            aria-label={`${c.editButton}: ${r.title}`}
+                          >
+                            {c.editAction}
+                          </a>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))}

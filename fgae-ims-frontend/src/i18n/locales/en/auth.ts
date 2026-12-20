@@ -121,6 +121,8 @@ export const en = {
   membershipRenewNav: 'Renewal', membershipRenewTitle: 'Membership renewal · FGAE IMS',
   memReviewNav: 'Membership reviews', memReviewTitle: 'Membership reviews · FGAE IMS', memReviewDetailTitle: 'Membership review details · FGAE IMS',
   financeNav: 'Finance', budgetsNav: 'Budgets', budgetsTitle: 'Budgets · FGAE IMS',
+  budgetsNewNav: 'Create budget', budgetCreateTitle: 'Create budget · FGAE IMS',
+  budgetDetailTitle: 'Budget details · FGAE IMS', budgetEditTitle: 'Edit budget · FGAE IMS',
   SUPER_ADMIN: 'Super Admin', HR: 'HR', AREA_MANAGER: 'Area Manager', BRANCH_MANAGER: 'Branch Manager',
   VOLUNTEER_MANAGER: 'Volunteer Manager', FIELD_SUPERVISOR: 'Field Supervisor', FINANCE_OFFICER: 'Finance Officer',
   VOLUNTEER: 'Volunteer', PROJECT_MANAGER: 'Project Manager', MEMBER: 'Member',

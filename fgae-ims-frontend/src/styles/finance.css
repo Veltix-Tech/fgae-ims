@@ -64,6 +64,42 @@
   font-size: 13px;
   white-space: nowrap;
 }
+.finance-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.finance-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+.finance-diff-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 16px;
+  margin: 8px 0 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--canvas);
+  font-size: 13px;
+}
+.finance-diff-grid dt {
+  font-weight: 600;
+  color: var(--muted);
+  margin-bottom: 2px;
+}
+.finance-diff-grid dd {
+  margin: 0;
+  color: var(--ink);
+}
+@media (max-width: 720px) {
+  .finance-form-grid,
+  .finance-diff-grid {
+    grid-template-columns: 1fr;
+  }
+}
 .finance-page .facility-status[data-state='ACTIVE'] {
   color: #065F46;
   background: #D1FAE5;
@@ -125,4 +161,5 @@
   .finance-table tbody td:nth-child(4)::before { content: var(--label-4) ": "; font-size: 12px; font-weight: 600; color: var(--muted); }
   .finance-table tbody td:nth-child(5)::before { content: var(--label-5) ": "; font-size: 12px; font-weight: 600; color: var(--muted); }
   .finance-table tbody td:nth-child(6)::before { content: var(--label-6) ": "; font-size: 12px; font-weight: 600; color: var(--muted); }
+  .finance-table tbody td:nth-child(7)::before { content: var(--label-7) ": "; font-size: 12px; font-weight: 600; color: var(--muted); }
 }

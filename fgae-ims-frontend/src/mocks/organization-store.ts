@@ -8,7 +8,7 @@ import type { AssignmentHistoryEntry, AssignmentState, ConflictPolicy } from '..
 import type { AttendanceHistoryEntry, AttendanceLocationState, AttendanceStatus, VerificationStatus } from '../services/contracts/attendance'
 import type { EmploymentStatus, PersonnelAccountStatus, PersonnelDocument, PersonnelHistoryEntry } from '../services/contracts/personnel'
 import type { MembershipDocument, MembershipHistoryEntry, MembershipPaymentEntry, MembershipReviewStatus, MembershipStatus } from '../services/contracts/membership'
-import type { BudgetStatus } from '../services/contracts/budgets'
+import type { BudgetHistoryEntry, BudgetStatus } from '../services/contracts/budgets'
 
 export const organizationKey = 'fgae.synthetic.areas.v1'
 export const baseLocations: WorkLocation[] = [
@@ -180,6 +180,13 @@ export interface StoredBudget {
   notes: string
   version: number
   updatedAt: string
+  history?: BudgetHistoryEntry[]
+}
+export interface StoredBudgetReceipt {
+  actor: string
+  payload: string
+  id: string
+  result?: unknown
 }
 export interface OrganizationStore {
   projects?: ProjectMetadata[]
@@ -196,6 +203,7 @@ export interface OrganizationStore {
   memberships?: StoredMembership[]
   membershipReceipts?: Record<string, StoredMembershipReceipt>
   budgets?: StoredBudget[]
+  budgetReceipts?: Record<string, StoredBudgetReceipt>
   areas: Area[]
   branches?: Branch[]
   facilities?: Facility[]
