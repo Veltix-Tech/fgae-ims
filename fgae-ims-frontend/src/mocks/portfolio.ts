@@ -1,9 +1,9 @@
-import {organizationProjects} from './organization-store'
+import {organizationBudgets,organizationProjects} from './organization-store'
 import {readMembershipRows} from './membership'
 import { authService } from './auth'
 import { accounts } from './identities'
 import { readAllocations, readAssignments, readAttendance, readWorkLocations } from './operations'
-import { allowanceRecords, budgetRecords } from './participant-records'
+import { allowanceRecords } from './participant-records'
 import { findAccount, readProfile, readRegisteredIdentities, applyAccessDirectory } from './credentials'
 import { canReadPortfolio, canReadProject, canReadMembership, mapPortfolio, type PortfolioService, type ProjectRow, type MembershipRow, type DirectoryUser } from '../services/contracts/portfolio'
 import { ManagerError } from '../services/contracts/manager-overview'
@@ -13,7 +13,7 @@ export function projectSummaries(): ProjectRow[] {
   return organizationProjects().map(project => {
     const {id,name,state,startDate,endDate}=project
     return { id,name,state,startAt: `${startDate}T00:00:00+03:00`, endAt: `${endDate}T23:59:59+03:00`,
-      availableMinor: budgetRecords.filter(row => row.projectId === id).reduce((sum, row) => sum + row.availableMinor, 0),
+      availableMinor: organizationBudgets().filter(row => row.projectId === id).reduce((sum, row) => sum + row.availableMinor, 0),
       work: readAllocations().filter(row => row.projectId === id).map(row => {
         const assigned = allAssignments.filter(item => item.workId === row.id && item.state !== 'TERMINATED')
         return { id: row.id, title: row.title, state: row.state, dueAt: row.dueAt, volunteerIds: [...new Set(assigned.map(item => item.volunteerId))], attendance: currentAttendance.filter(item => assigned.some(assignment => assignment.id === item.assignmentId)).map(item => ({ id: item.id, verification: item.verification })) }

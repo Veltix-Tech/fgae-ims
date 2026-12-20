@@ -8,6 +8,7 @@ import type { AssignmentHistoryEntry, AssignmentState, ConflictPolicy } from '..
 import type { AttendanceHistoryEntry, AttendanceLocationState, AttendanceStatus, VerificationStatus } from '../services/contracts/attendance'
 import type { EmploymentStatus, PersonnelAccountStatus, PersonnelDocument, PersonnelHistoryEntry } from '../services/contracts/personnel'
 import type { MembershipDocument, MembershipHistoryEntry, MembershipPaymentEntry, MembershipReviewStatus, MembershipStatus } from '../services/contracts/membership'
+import type { BudgetStatus } from '../services/contracts/budgets'
 
 export const organizationKey = 'fgae.synthetic.areas.v1'
 export const baseLocations: WorkLocation[] = [
@@ -164,6 +165,22 @@ export interface StoredMembershipReceipt {
   id: string
   result?: unknown
 }
+export interface StoredBudget {
+  id: string
+  code: string
+  title: string
+  projectId: string
+  branchId: string
+  areaId: string
+  allocatedMinor: number
+  committedMinor: number
+  availableMinor: number
+  status: BudgetStatus
+  fiscalYear: string
+  notes: string
+  version: number
+  updatedAt: string
+}
 export interface OrganizationStore {
   projects?: ProjectMetadata[]
   projectReceipts?: Record<string, { actor: string; payload: string; record: ProjectMetadata }>
@@ -178,6 +195,7 @@ export interface OrganizationStore {
   personnelReceipts?: Record<string, StoredPersonnelReceipt>
   memberships?: StoredMembership[]
   membershipReceipts?: Record<string, StoredMembershipReceipt>
+  budgets?: StoredBudget[]
   areas: Area[]
   branches?: Branch[]
   facilities?: Facility[]
@@ -196,6 +214,7 @@ export function readOrganization(): OrganizationStore {
       (d.attendance !== undefined && !Array.isArray(d.attendance)) ||
       (d.personnel !== undefined && !Array.isArray(d.personnel)) ||
       (d.memberships !== undefined && !Array.isArray(d.memberships)) ||
+      (d.budgets !== undefined && !Array.isArray(d.budgets)) ||
       !Array.isArray(d.areas) ||
       !d.receipts || typeof d.receipts !== 'object' ||
       (d.branches !== undefined && !Array.isArray(d.branches)) ||
@@ -648,4 +667,44 @@ const seedMemberships: StoredMembership[] = [
 
 export function organizationMemberships(data = readOrganization()): StoredMembership[] {
   return [...new Map([...seedMemberships, ...(data.memberships ?? [])].map(m => [m.ownerId, m])).values()]
+}
+
+// Fictional sample budget allocations (ETB minor units); live availability always comes from backend service.
+const seedBudgets: StoredBudget[] = [
+  {
+    id: 'synthetic-budget-a',
+    code: 'BUD-DEMO-A',
+    title: 'Demo outreach allocation',
+    projectId: 'fictional-project-a',
+    branchId: 'fictional-branch-a',
+    areaId: 'fictional-area-a',
+    allocatedMinor: 400000,
+    committedMinor: 150000,
+    availableMinor: 250000,
+    status: 'ACTIVE',
+    fiscalYear: '2026',
+    notes: 'Sample development allocation covering outreach volunteer allowances at Demo branch A.',
+    version: 1,
+    updatedAt: '2026-11-16T08:00:00Z',
+  },
+  {
+    id: 'synthetic-budget-b',
+    code: 'BUD-DEMO-B',
+    title: 'Demo branch B allocation',
+    projectId: 'fictional-project-b',
+    branchId: 'fictional-branch-b',
+    areaId: 'fictional-area-b',
+    allocatedMinor: 180000,
+    committedMinor: 60000,
+    availableMinor: 120000,
+    status: 'ACTIVE',
+    fiscalYear: '2026',
+    notes: 'Sample development allocation scoped to Outside project and Demo branch B.',
+    version: 1,
+    updatedAt: '2026-11-15T08:00:00Z',
+  },
+]
+
+export function organizationBudgets(data = readOrganization()): StoredBudget[] {
+  return [...new Map([...seedBudgets, ...(data.budgets ?? [])].map(b => [b.id, b])).values()]
 }

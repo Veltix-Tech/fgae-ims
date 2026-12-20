@@ -66,3 +66,5 @@ declare module '@assignments-adapter' { export const assignmentService: import('
 declare module '@attendance-adapter' { export const attendanceService: import('./services/contracts/attendance').AttendanceService }
 declare module '@personnel-adapter' { export const personnelService: import('./services/contracts/personnel').PersonnelService }
 declare module '@membership-adapter' { export const membershipService: import('./services/contracts/membership').MembershipService }
+declare module '@membership-reviews-adapter' { export const membershipReviewService: import('./services/contracts/membership-reviews').MembershipReviewService }
+declare module '@budgets-adapter' { export const budgetService: import('./services/contracts/budgets').BudgetService }

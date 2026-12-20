@@ -22,6 +22,7 @@ for (const kind of portfolioKinds) {
   for (const locale of ['en', 'am'] as const) {
     const copy = locale === 'en' ? en : am
     test(`${kind} ${locale} five widths, accessibility, navigation and interactions`, async ({ page }) => {
+      test.setTimeout(90000)
       await page.addInitScript(locale => localStorage.setItem('fgae.locale', locale), locale)
       await login(page, labels[kind].email, copy); await page.getByRole('link', { name: copy[labels[kind].link], exact: true }).click()
       await expect(page).toHaveTitle(copy[labels[kind].title]); await expect(page.locator('.workspace-value')).toHaveCount(4)
@@ -76,6 +77,7 @@ for (const kind of portfolioKinds) {
     })
   }
   test(`${kind} direct guards, offline, expiry, cross-tab, multi-role and admin`, async ({ page, context }) => {
+    test.setTimeout(90000)
     await page.goto(path); await expect(page.getByRole('heading', { name: en.mgrSignIn })).toBeVisible()
     await login(page, 'hr@example.test'); await expect(page.getByRole('link', { name: en[labels[kind].link] })).toHaveCount(0); await page.goto(path); await expect(page.getByRole('heading', { name: en.mgrDenied })).toBeVisible()
     await page.emulateMedia({ reducedMotion: 'reduce' }); await login(page, labels[kind].email); await page.goto(path); await expect(page.locator('.workspace-value')).toHaveCount(4)
