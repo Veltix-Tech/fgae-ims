@@ -188,6 +188,57 @@
 .finance-page .activity-detail-actions > .secondary {
   gap: 8px;
 }
+.finance-page .facility-status[data-state='REJECTED'] {
+  color: #991B1B;
+  background: #FEE2E2;
+}
+.finance-page .facility-status[data-state='REJECTED'] span {
+  background: #DC2626;
+}
+.finance-page .facility-status[data-state='COMPLETED'],
+.finance-page .facility-status[data-state='INACTIVE'],
+.finance-page .facility-status[data-state='ENDED'] {
+  color: var(--muted);
+  background: #F1F5F9;
+}
+.notice-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.notice-item {
+  padding: 16px;
+  border: 1px solid var(--divider);
+  border-radius: 12px;
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.notice-item.is-unread {
+  border-inline-start: 4px solid var(--action);
+}
+.notice-item-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.notice-item-body {
+  margin: 0;
+  color: var(--ink);
+  font-size: 14px;
+}
+.notice-item .activity-detail-actions > .finance-row-btn {
+  width: auto;
+  flex: 0 0 auto;
+  min-height: 38px;
+  padding: 6px 14px;
+  font-size: 13px;
+}
 .finance-page .field .finance-ack-label {
   display: flex;
   align-items: flex-start;

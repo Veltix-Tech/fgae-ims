@@ -256,6 +256,7 @@ export interface OrganizationStore {
   payoutReceipts?: Record<string, StoredAllowanceReceipt>
   payments?: StoredPayment[]
   paymentReceipts?: Record<string, StoredAllowanceReceipt>
+  notificationsRead?: Record<string, string[]>
   areas: Area[]
   branches?: Branch[]
   facilities?: Facility[]
@@ -277,6 +278,7 @@ export function readOrganization(): OrganizationStore {
       (d.budgets !== undefined && !Array.isArray(d.budgets)) ||
       (d.allowances !== undefined && !Array.isArray(d.allowances)) ||
       (d.payments !== undefined && !Array.isArray(d.payments)) ||
+      (d.notificationsRead !== undefined && (!d.notificationsRead || typeof d.notificationsRead !== 'object' || Array.isArray(d.notificationsRead))) ||
       !Array.isArray(d.areas) ||
       !d.receipts || typeof d.receipts !== 'object' ||
       (d.branches !== undefined && !Array.isArray(d.branches)) ||

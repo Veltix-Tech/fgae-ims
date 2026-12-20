@@ -71,3 +71,5 @@ declare module '@budgets-adapter' { export const budgetService: import('./servic
 declare module '@allowances-adapter' { export const allowanceService: import('./services/contracts/allowances').AllowanceService }
 declare module '@payouts-adapter' { export const payoutService: import('./services/contracts/payouts').PayoutService }
 declare module '@payments-adapter' { export const paymentService: import('./services/contracts/payments').PaymentService }
+declare module '@reports-adapter' { export const reportService: import('./services/contracts/reports').ReportService }
+declare module '@notifications-adapter' { export const notificationService: import('./services/contracts/notifications').NotificationService }

@@ -980,3 +980,38 @@ export const paymentCopy = {
     footnote: 'በP08 እና J07 መሰረት ክፍያ መጀመር በመጠባበቅ ላይ ያለ መዝገብ ብቻ ይፈጥራል፤ ደረሰኞች የሚፈጠሩት ከተረጋገጠ የአቅራቢ ማረጋገጫ በኋላ ብቻ ነው',
   },
 } as const
+
+export const paymentReturnCopy = {
+  en: {
+    title: 'Payment status check',
+    intro: 'Retrieve authoritative payment confirmation directly from the service after returning from a payment provider.',
+    backList: 'Back to payments',
+    loading: 'Checking authoritative payment status…',
+    untrustedTitle: 'Redirect parameters ignored',
+    untrustedBody: 'Payment status values in the return link are never trusted. The result shown below was retrieved directly from the service.',
+    missingTitle: 'No payment selected',
+    missingBody: 'Enter a payment ID or provider reference to check its verified status, or open your payment history.',
+    lookupLabel: 'Payment ID or provider reference',
+    lookupHelp: 'Example: provider reference shown on your checkout request.',
+    lookupButton: 'Check status',
+    lookupRequired: 'Enter a payment ID or provider reference.',
+    notFound: 'No payment matching that ID or reference was found in your scope.',
+    footnote: 'Only verified server confirmation can mark a payment Successful or issue a receipt (P08 / J07).',
+  },
+  am: {
+    title: 'የክፍያ ሁኔታ ማረጋገጫ',
+    intro: 'ከክፍያ አቅራቢ ከተመለሱ በኋላ ትክክለኛውን የክፍያ ማረጋገጫ ከአገልግሎቱ በቀጥታ ያግኙ',
+    backList: 'ወደ ገቢዎች ይመለሱ',
+    loading: 'ትክክለኛ የክፍያ ሁኔታ በመፈተሽ ላይ…',
+    untrustedTitle: 'የመመለሻ አገናኝ መለኪያዎች ተዘለዋል',
+    untrustedBody: 'በመመለሻ አገናኙ ውስጥ ያሉ የክፍያ ሁኔታ እሴቶች በፍጹም አይታመኑም፤ ከታች የሚታየው ውጤት በቀጥታ ከአገልግሎቱ የተገኘ ነው',
+    missingTitle: 'ምንም ክፍያ አልተመረጠም',
+    missingBody: 'የተረጋገጠ ሁኔታውን ለማየት የክፍያ መለያ ወይም የአቅራቢ ማጣቀሻ ያስገቡ ወይም የገቢዎች ታሪክዎን ይክፈቱ',
+    lookupLabel: 'የክፍያ መለያ ወይም የአቅራቢ ማጣቀሻ',
+    lookupHelp: 'ምሳሌ: በክፍያ ጥያቄዎ ላይ የታየው የአቅራቢ ማጣቀሻ',
+    lookupButton: 'ሁኔታ ፈትሽ',
+    lookupRequired: 'የክፍያ መለያ ወይም የአቅራቢ ማጣቀሻ ያስገቡ',
+    notFound: 'በወሰንዎ ውስጥ ከዚህ መለያ ወይም ማጣቀሻ ጋር የሚስማማ ክፍያ አልተገኘም',
+    footnote: 'ክፍያን ተሳክቷል ማለትና ደረሰኝ መስጠት የሚቻለው በተረጋገጠ የአገልግሎት ማረጋገጫ ብቻ ነው (P08 / J07)',
+  },
+} as const
