@@ -235,6 +235,27 @@ export interface StoredPayment {
   version: number
   updatedAt: string
 }
+export interface StoredSettings {
+  vmReviewMode: 'PEER_REQUIRED' | 'SUPER_ADMIN_ONLY'
+  membershipRenewalEnabled: boolean
+  membershipNote: string
+  feesEnabled: boolean
+  annualFeeMinor: number
+  youthFeeMinor: number
+  feeRequiredBeforeApproval: boolean
+  assignmentConflictPolicy: ConflictPolicy
+  version: number
+  updatedAt: string
+}
+export interface StoredSettingsHistory {
+  id: string
+  at: string
+  actorId: string
+  actorName: string
+  action: 'SETTINGS_UPDATE'
+  reason: string
+  summary: string
+}
 export interface OrganizationStore {
   projects?: ProjectMetadata[]
   projectReceipts?: Record<string, { actor: string; payload: string; record: ProjectMetadata }>
@@ -257,6 +278,9 @@ export interface OrganizationStore {
   payments?: StoredPayment[]
   paymentReceipts?: Record<string, StoredAllowanceReceipt>
   notificationsRead?: Record<string, string[]>
+  settings?: StoredSettings
+  settingsHistory?: StoredSettingsHistory[]
+  settingsReceipts?: Record<string, StoredAllowanceReceipt>
   areas: Area[]
   branches?: Branch[]
   facilities?: Facility[]
@@ -279,6 +303,7 @@ export function readOrganization(): OrganizationStore {
       (d.allowances !== undefined && !Array.isArray(d.allowances)) ||
       (d.payments !== undefined && !Array.isArray(d.payments)) ||
       (d.notificationsRead !== undefined && (!d.notificationsRead || typeof d.notificationsRead !== 'object' || Array.isArray(d.notificationsRead))) ||
+      (d.settingsHistory !== undefined && !Array.isArray(d.settingsHistory)) ||
       !Array.isArray(d.areas) ||
       !d.receipts || typeof d.receipts !== 'object' ||
       (d.branches !== undefined && !Array.isArray(d.branches)) ||

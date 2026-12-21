@@ -135,6 +135,8 @@ export const am: Record<TranslationKey, string> = {
   reportsNav: 'ሪፖርቶች', reportsTitle: 'ሪፖርቶች · FGAE IMS',
   notificationsNav: 'ማሳወቂያዎች', notificationsTitle: 'ማሳወቂያዎች · FGAE IMS',
   navInsights: 'ሪፖርቶች እና ማሳወቂያዎች',
+  auditNav: 'የኦዲት መዝገብ', auditTitle: 'የኦዲት መዝገብ · FGAE IMS',
+  settingsNav: 'የፖሊሲ ቅንብሮች', settingsTitle: 'የፖሊሲ ቅንብሮች · FGAE IMS',
   SUPER_ADMIN: 'ዋና አስተዳዳሪ', HR: 'የሰው ኃይል', AREA_MANAGER: 'የክልል ሥራ አስኪያጅ', BRANCH_MANAGER: 'የቅርንጫፍ ሥራ አስኪያጅ',
   VOLUNTEER_MANAGER: 'የበጎ ፈቃደኞች አስተዳዳሪ', FIELD_SUPERVISOR: 'የመስክ ተቆጣጣሪ', FINANCE_OFFICER: 'የፋይናንስ ኦፊሰር',
   VOLUNTEER: 'በጎ ፈቃደኛ', PROJECT_MANAGER: 'የፕሮጀክት ሥራ አስኪያጅ', MEMBER: 'አባል',

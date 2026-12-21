@@ -134,6 +134,8 @@ export const en = {
   reportsNav: 'Reports', reportsTitle: 'Reports · FGAE IMS',
   notificationsNav: 'Notifications', notificationsTitle: 'Notifications · FGAE IMS',
   navInsights: 'Reports & updates',
+  auditNav: 'Audit log', auditTitle: 'Audit log · FGAE IMS',
+  settingsNav: 'Policy settings', settingsTitle: 'Policy settings · FGAE IMS',
   SUPER_ADMIN: 'Super Admin', HR: 'HR', AREA_MANAGER: 'Area Manager', BRANCH_MANAGER: 'Branch Manager',
   VOLUNTEER_MANAGER: 'Volunteer Manager', FIELD_SUPERVISOR: 'Field Supervisor', FINANCE_OFFICER: 'Finance Officer',
   VOLUNTEER: 'Volunteer', PROJECT_MANAGER: 'Project Manager', MEMBER: 'Member',
