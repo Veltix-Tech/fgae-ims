@@ -10,6 +10,7 @@ import {
 import { AccordionSelect } from '../../components/Accordion'
 import { AnimatedResults } from '../../components/AnimatedResults'
 import { Button } from '../../components/Button'
+import { BackToFinanceDashboardLink } from '../../components/BackToFinanceDashboardLink'
 import { DatePicker } from '../../components/DatePicker'
 import { SessionNotice } from '../../components/SessionNotice'
 import { useLocale } from '../../i18n/locale'
@@ -165,6 +166,7 @@ export function Reports() {
 
   return (
     <section className="workspace-page areas-page review-page finance-page membership-page motion-enter" aria-labelledby="reports-heading">
+      <BackToFinanceDashboardLink />
       <div className="application-heading">
         <div>
           <p className="eyebrow">{c.eyebrow}</p>

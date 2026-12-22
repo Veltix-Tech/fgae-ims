@@ -148,6 +148,8 @@ export const en = {
   evalDetailTitle: 'Evaluation details · FGAE IMS',
   attTodayNav: 'Today’s attendance', attTodayTitle: 'Today’s attendance · FGAE IMS',
   attReportsNav: 'Attendance reports', attReportsTitle: 'Attendance reports · FGAE IMS',
+  financeDashboardNav: 'Finance dashboard', financeDashboardTitle: 'Finance dashboard · FGAE IMS',
+  backToFinanceDashboard: 'Back to finance dashboard',
   SUPER_ADMIN: 'Super Admin', HR: 'HR', AREA_MANAGER: 'Area Manager', BRANCH_MANAGER: 'Branch Manager',
   VOLUNTEER_MANAGER: 'Volunteer Manager', FIELD_SUPERVISOR: 'Field Supervisor', FINANCE_OFFICER: 'Finance Officer',
   VOLUNTEER: 'Volunteer', PROJECT_MANAGER: 'Project Manager', MEMBER: 'Member',

@@ -10,6 +10,7 @@ import {
 import { AccordionSelect } from '../../components/Accordion'
 import { AnimatedResults } from '../../components/AnimatedResults'
 import { Button } from '../../components/Button'
+import { BackToFinanceDashboardLink } from '../../components/BackToFinanceDashboardLink'
 import { SessionNotice } from '../../components/SessionNotice'
 import { useLocale } from '../../i18n/locale'
 import { useOrganizationSession } from '../organization/useOrganizationSession'
@@ -89,6 +90,7 @@ export function Allowances({
 
   return (
     <section className="workspace-page areas-page review-page finance-page membership-page motion-enter" aria-labelledby="allowances-heading">
+      {!viewingDetail && !creating && !editing && <BackToFinanceDashboardLink />}
       {(viewingDetail || creating) && <a className="text-link" href="/allowances">{c.backList}</a>}
       {editing && id && <a className="text-link" href={`/allowances/${encodeURIComponent(id)}`}>{c.backDetail}</a>}
 

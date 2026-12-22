@@ -10,6 +10,7 @@ import {
 import { AccordionSelect } from '../../components/Accordion'
 import { AnimatedResults } from '../../components/AnimatedResults'
 import { Button } from '../../components/Button'
+import { BackToFinanceDashboardLink } from '../../components/BackToFinanceDashboardLink'
 import { SessionNotice } from '../../components/SessionNotice'
 import { useLocale } from '../../i18n/locale'
 import { useOrganizationSession } from '../organization/useOrganizationSession'
@@ -50,6 +51,7 @@ export function Payouts({ id, mode = 'list' }: { id?: string; mode?: 'list' | 'd
 
   return (
     <section className="workspace-page areas-page review-page finance-page membership-page motion-enter" aria-labelledby="payouts-heading">
+      {!viewingDetail && <BackToFinanceDashboardLink />}
       {viewingDetail && <a className="text-link" href="/payouts">{c.backList}</a>}
 
       <div className="application-heading">

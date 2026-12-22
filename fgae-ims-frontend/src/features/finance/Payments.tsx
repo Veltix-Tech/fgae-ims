@@ -11,6 +11,7 @@ import {
 import { AccordionSelect } from '../../components/Accordion'
 import { AnimatedResults } from '../../components/AnimatedResults'
 import { Button } from '../../components/Button'
+import { BackToFinanceDashboardLink } from '../../components/BackToFinanceDashboardLink'
 import { SessionNotice } from '../../components/SessionNotice'
 import { useLocale } from '../../i18n/locale'
 import { useOrganizationSession } from '../organization/useOrganizationSession'
@@ -63,6 +64,7 @@ export function Payments({ id, mode = 'list' }: { id?: string; mode?: 'list' | '
 
   return (
     <section className="workspace-page areas-page review-page finance-page membership-page motion-enter" aria-labelledby="payments-heading">
+      {!creating && !viewingDetail && <BackToFinanceDashboardLink />}
       {(creating || viewingDetail) && <a className="text-link" href="/payments">{c.backList}</a>}
 
       <div className="application-heading">

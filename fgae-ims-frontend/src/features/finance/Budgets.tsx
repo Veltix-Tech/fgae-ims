@@ -10,6 +10,7 @@ import {
 import { AccordionSelect } from '../../components/Accordion'
 import { AnimatedResults } from '../../components/AnimatedResults'
 import { Button } from '../../components/Button'
+import { BackToFinanceDashboardLink } from '../../components/BackToFinanceDashboardLink'
 import { SessionNotice } from '../../components/SessionNotice'
 import { useLocale } from '../../i18n/locale'
 import { useOrganizationSession } from '../organization/useOrganizationSession'
@@ -78,6 +79,7 @@ export function Budgets({
 
   return (
     <section className="workspace-page areas-page review-page finance-page membership-page motion-enter" aria-labelledby="budgets-heading">
+      {!viewingDetail && !creating && !editing && <BackToFinanceDashboardLink />}
       {viewingDetail && <a className="text-link" href="/budgets">{c.backList}</a>}
       {creating && <a className="text-link" href="/budgets">{c.backList}</a>}
       {editing && id && <a className="text-link" href={`/budgets/${encodeURIComponent(id)}`}>{c.backDetail}</a>}

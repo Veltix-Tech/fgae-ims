@@ -149,6 +149,8 @@ export const am: Record<TranslationKey, string> = {
   evalDetailTitle: 'የግምገማ ዝርዝር · FGAE IMS',
   attTodayNav: 'የዛሬ ተገኝነት', attTodayTitle: 'የዛሬ ተገኝነት · FGAE IMS',
   attReportsNav: 'የተገኝነት ሪፖርቶች', attReportsTitle: 'የተገኝነት ሪፖርቶች · FGAE IMS',
+  financeDashboardNav: 'የፋይናንስ ዳሽቦርድ', financeDashboardTitle: 'የፋይናንስ ዳሽቦርድ · FGAE IMS',
+  backToFinanceDashboard: 'ወደ ፋይናንስ ዳሽቦርድ ይመለሱ',
   SUPER_ADMIN: 'ዋና አስተዳዳሪ', HR: 'የሰው ኃይል', AREA_MANAGER: 'የክልል ሥራ አስኪያጅ', BRANCH_MANAGER: 'የቅርንጫፍ ሥራ አስኪያጅ',
   VOLUNTEER_MANAGER: 'የበጎ ፈቃደኞች አስተዳዳሪ', FIELD_SUPERVISOR: 'የመስክ ተቆጣጣሪ', FINANCE_OFFICER: 'የፋይናንስ ኦፊሰር',
   VOLUNTEER: 'በጎ ፈቃደኛ', PROJECT_MANAGER: 'የፕሮጀክት ሥራ አስኪያጅ', MEMBER: 'አባል',
