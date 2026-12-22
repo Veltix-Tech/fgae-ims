@@ -281,6 +281,11 @@ export interface OrganizationStore {
   settings?: StoredSettings
   settingsHistory?: StoredSettingsHistory[]
   settingsReceipts?: Record<string, StoredAllowanceReceipt>
+  organizations?: StoredOrganizationRecord[]
+  organizationReceipts?: Record<string, StoredAllowanceReceipt>
+  tasks?: StoredTask[]
+  taskReceipts?: Record<string, StoredAllowanceReceipt>
+  taskSupervisors?: StoredTaskSupervisor[]
   areas: Area[]
   branches?: Branch[]
   facilities?: Facility[]
@@ -304,6 +309,9 @@ export function readOrganization(): OrganizationStore {
       (d.payments !== undefined && !Array.isArray(d.payments)) ||
       (d.notificationsRead !== undefined && (!d.notificationsRead || typeof d.notificationsRead !== 'object' || Array.isArray(d.notificationsRead))) ||
       (d.settingsHistory !== undefined && !Array.isArray(d.settingsHistory)) ||
+      (d.organizations !== undefined && !Array.isArray(d.organizations)) ||
+      (d.tasks !== undefined && !Array.isArray(d.tasks)) ||
+      (d.taskSupervisors !== undefined && !Array.isArray(d.taskSupervisors)) ||
       !Array.isArray(d.areas) ||
       !d.receipts || typeof d.receipts !== 'object' ||
       (d.branches !== undefined && !Array.isArray(d.branches)) ||
@@ -892,4 +900,178 @@ seedPayments.push({
 
 export function organizationPayments(data = readOrganization()): StoredPayment[] {
   return [...new Map([...seedPayments, ...(data.payments ?? [])].map(p => [p.id, p])).values()]
+}
+
+export interface StoredOrganizationRecord {
+  id: string
+  code: string
+  name: string
+  description: string | null
+  email: string | null
+  phone: string | null
+  website: string | null
+  address: string | null
+  status: 'ACTIVE' | 'INACTIVE'
+  version: number
+  updatedAt: string
+}
+
+export interface StoredDepartment {
+  id: string
+  code: string
+  name: string
+  isActive: boolean
+}
+
+export type StoredTaskPriority = 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT'
+
+export interface StoredTask {
+  id: string
+  projectId: string
+  departmentId: string
+  title: string
+  description: string | null
+  priority: StoredTaskPriority
+  startDate: string | null
+  dueDate: string | null
+  expectedDeliverables: string | null
+  version: number
+  updatedAt: string
+}
+
+export interface StoredTaskSupervisor {
+  id: string
+  taskId: string
+  supervisorId: string
+  assignedById: string
+  status: 'ACTIVE' | 'REASSIGNED' | 'CANCELLED'
+  notes: string | null
+  assignedAt: string
+  endedAt: string | null
+}
+
+const seedOrganizations: StoredOrganizationRecord[] = [
+  {
+    id: 'fictional-org-fgae',
+    code: 'FGAE-HQ',
+    name: 'Family Guidance Association of Ethiopia',
+    description: 'Demonstration parent organization record synced with backend Organization schema.',
+    email: 'info@example.test',
+    phone: '+251115514111',
+    website: 'https://fgae.example.test',
+    address: 'Addis Ababa, Ethiopia',
+    status: 'ACTIVE',
+    version: 1,
+    updatedAt: '2026-11-01T08:00:00Z',
+  },
+  {
+    id: 'fictional-org-youth',
+    code: 'FGAE-YOUTH',
+    name: 'Demo Youth Outreach Network',
+    description: 'Sample regional affiliate record for testing inactive/active status toggling.',
+    email: 'youth@example.test',
+    phone: null,
+    website: null,
+    address: 'Adama, Oromia',
+    status: 'INACTIVE',
+    version: 1,
+    updatedAt: '2026-11-05T08:00:00Z',
+  },
+]
+
+export const sampleDepartments: StoredDepartment[] = [
+  { id: 'dept-health', code: 'HEALTH', name: 'Health Services', isActive: true },
+  { id: 'dept-outreach', code: 'OUTREACH', name: 'Community Outreach', isActive: true },
+  { id: 'dept-youth', code: 'YOUTH', name: 'Youth Programs', isActive: true },
+  { id: 'dept-me', code: 'ME', name: 'Monitoring & Evaluation', isActive: true },
+]
+
+const seedTasks: StoredTask[] = [
+  {
+    id: 'synthetic-task-1',
+    projectId: 'fictional-project-a',
+    departmentId: 'dept-outreach',
+    title: 'Conduct neighborhood awareness visits',
+    description: 'Door-to-door community education covering preventive health services in Demo branch A.',
+    priority: 'HIGH',
+    startDate: '2026-11-10',
+    dueDate: '2026-12-10',
+    expectedDeliverables: 'Attendance register and 30 household visit summaries.',
+    version: 1,
+    updatedAt: '2026-11-10T08:00:00Z',
+  },
+  {
+    id: 'synthetic-task-2',
+    projectId: 'fictional-project-a',
+    departmentId: 'dept-youth',
+    title: 'Facilitate youth peer forum',
+    description: 'Lead two interactive peer discussion sessions at the branch youth center.',
+    priority: 'URGENT',
+    startDate: '2026-11-15',
+    dueDate: '2026-12-05',
+    expectedDeliverables: 'Session facilitation notes and participant count sheet.',
+    version: 1,
+    updatedAt: '2026-11-15T08:00:00Z',
+  },
+  {
+    id: 'synthetic-task-3',
+    projectId: 'fictional-project-a',
+    departmentId: 'dept-me',
+    title: 'Compile monthly outreach summary',
+    description: 'Consolidate verified attendance logs into the monthly branch progress brief.',
+    priority: 'MEDIUM',
+    startDate: '2026-11-20',
+    dueDate: '2026-12-20',
+    expectedDeliverables: 'Signed monthly summary spreadsheet.',
+    version: 1,
+    updatedAt: '2026-11-18T08:00:00Z',
+  },
+  {
+    id: 'synthetic-task-4',
+    projectId: 'fictional-project-b',
+    departmentId: 'dept-health',
+    title: 'Distribute clinic orientation kits',
+    description: 'Prepare and deliver orientation booklets across Demo branch B.',
+    priority: 'LOW',
+    startDate: '2026-11-12',
+    dueDate: '2026-12-18',
+    expectedDeliverables: 'Signed kit handover receipts.',
+    version: 1,
+    updatedAt: '2026-11-12T08:00:00Z',
+  },
+]
+
+const seedTaskSupervisors: StoredTaskSupervisor[] = [
+  {
+    id: 'synthetic-tsup-1',
+    taskId: 'synthetic-task-1',
+    supervisorId: 'fictional-person-5',
+    assignedById: 'fictional-person-8',
+    status: 'ACTIVE',
+    notes: 'Primary supervisor for Demo branch A outreach visits.',
+    assignedAt: '2026-11-10T09:00:00Z',
+    endedAt: null,
+  },
+  {
+    id: 'synthetic-tsup-2',
+    taskId: 'synthetic-task-2',
+    supervisorId: 'fictional-person-5',
+    assignedById: 'fictional-person-8',
+    status: 'ACTIVE',
+    notes: 'Oversees youth center peer forums.',
+    assignedAt: '2026-11-15T09:00:00Z',
+    endedAt: null,
+  },
+]
+
+export function organizationRecords(data = readOrganization()): StoredOrganizationRecord[] {
+  return [...new Map([...seedOrganizations, ...(data.organizations ?? [])].map(o => [o.id, o])).values()]
+}
+
+export function organizationTasks(data = readOrganization()): StoredTask[] {
+  return [...new Map([...seedTasks, ...(data.tasks ?? [])].map(t => [t.id, t])).values()]
+}
+
+export function organizationTaskSupervisors(data = readOrganization()): StoredTaskSupervisor[] {
+  return [...new Map([...seedTaskSupervisors, ...(data.taskSupervisors ?? [])].map(s => [s.id, s])).values()]
 }
