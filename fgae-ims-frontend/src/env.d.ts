@@ -78,3 +78,4 @@ declare module '@settings-adapter' { export const settingsService: import('./ser
 declare module '@organizations-adapter' { export const organizationService: import('./services/contracts/organizations').OrganizationService }
 declare module '@tasks-adapter' { export const taskService: import('./services/contracts/tasks').TaskService }
 declare module '@task-workflow-adapter' { export const taskWorkflowService: import('./services/contracts/task-workflow').TaskWorkflowService }
+declare module '@evaluations-adapter' { export const evaluationService: import('./services/contracts/evaluations').EvaluationService }

@@ -291,6 +291,8 @@ export interface OrganizationStore {
   taskAssignmentReceipts?: Record<string, StoredAllowanceReceipt>
   taskProgress?: StoredTaskProgressSubmission[]
   taskProgressReceipts?: Record<string, StoredAllowanceReceipt>
+  evaluations?: StoredPerformanceEvaluation[]
+  evaluationReceipts?: Record<string, StoredAllowanceReceipt>
   areas: Area[]
   branches?: Branch[]
   facilities?: Facility[]
@@ -319,6 +321,7 @@ export function readOrganization(): OrganizationStore {
       (d.taskSupervisors !== undefined && !Array.isArray(d.taskSupervisors)) ||
       (d.taskAssignments !== undefined && !Array.isArray(d.taskAssignments)) ||
       (d.taskProgress !== undefined && !Array.isArray(d.taskProgress)) ||
+      (d.evaluations !== undefined && !Array.isArray(d.evaluations)) ||
       !Array.isArray(d.areas) ||
       !d.receipts || typeof d.receipts !== 'object' ||
       (d.branches !== undefined && !Array.isArray(d.branches)) ||
@@ -1216,4 +1219,83 @@ export function organizationTaskAssignments(data = readOrganization()): StoredTa
 
 export function organizationTaskProgress(data = readOrganization()): StoredTaskProgressSubmission[] {
   return [...new Map([...seedTaskProgress, ...(data.taskProgress ?? [])].map(p => [p.id, p])).values()]
+}
+
+export type StoredEvaluationStatus = 'PENDING_CONFIRMATION' | 'CONFIRMED' | 'RETURNED_FOR_REVISION'
+export type StoredEvaluationDecision = 'CONFIRMED' | 'RETURNED_FOR_REVISION'
+
+export interface StoredEvaluationVersion {
+  id: string
+  evaluationId: string
+  version: number
+  overallRating: number
+  feedback: string
+  strengths: string | null
+  areasForImprovement: string | null
+  createdById: string
+  submittedAt: string
+}
+
+export interface StoredEvaluationReview {
+  id: string
+  evaluationId: string
+  versionId: string
+  reviewerId: string
+  decision: StoredEvaluationDecision
+  notes: string | null
+  reviewedAt: string
+}
+
+export interface StoredPerformanceEvaluation {
+  id: string
+  taskAssignmentId: string
+  status: StoredEvaluationStatus
+  currentVersion: number
+  confirmedById: string | null
+  confirmedAt: string | null
+  createdAt: string
+  updatedAt: string
+  versions: StoredEvaluationVersion[]
+  reviews: StoredEvaluationReview[]
+}
+
+const seedEvaluations: StoredPerformanceEvaluation[] = [
+  {
+    id: 'synthetic-eval-1',
+    taskAssignmentId: 'synthetic-tassign-1',
+    status: 'RETURNED_FOR_REVISION',
+    currentVersion: 1,
+    confirmedById: null,
+    confirmedAt: null,
+    createdAt: '2026-11-21T09:00:00Z',
+    updatedAt: '2026-11-22T10:30:00Z',
+    versions: [
+      {
+        id: 'synthetic-eval-v1',
+        evaluationId: 'synthetic-eval-1',
+        version: 1,
+        overallRating: 8,
+        feedback: 'Strong community rapport and thorough household documentation throughout outreach.',
+        strengths: 'Clear communication, reliable punctuality, accurate visit summaries.',
+        areasForImprovement: 'Follow up earlier on rescheduled afternoon households.',
+        createdById: 'fictional-person-5',
+        submittedAt: '2026-11-21T09:00:00Z',
+      },
+    ],
+    reviews: [
+      {
+        id: 'synthetic-eval-rev-1',
+        evaluationId: 'synthetic-eval-1',
+        versionId: 'synthetic-eval-v1',
+        reviewerId: 'fictional-person-8',
+        decision: 'RETURNED_FOR_REVISION',
+        notes: 'Please add a short note on final household count once remaining visits close.',
+        reviewedAt: '2026-11-22T10:30:00Z',
+      },
+    ],
+  },
+]
+
+export function organizationEvaluations(data = readOrganization()): StoredPerformanceEvaluation[] {
+  return [...new Map([...seedEvaluations, ...(data.evaluations ?? [])].map(e => [e.id, e])).values()]
 }

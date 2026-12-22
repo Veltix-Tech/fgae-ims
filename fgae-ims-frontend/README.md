@@ -397,3 +397,10 @@ Batch 2 is approved on `origin/eyob`, matching `origin/Dev` task delegation, ass
 - **Task supervisors (`/tasks/:taskId/supervisors`)**: Active supervisor summary, inline assign/reassign form, and preserved delegation history (`/api/v1/tasks/{taskId}/supervisor-assignments`).
 - **Task assignments (`/task-assignments`)**: Scoped volunteer task assignment queue with inline creation, duplicate guard, progress bars, and `PENDING -> IN_PROGRESS -> COMPLETED` transitions (`/api/v1/task-assignments`).
 - **Task progress (`/task-assignments/:taskAssignmentId/progress`)**: Volunteer progress submission form (with modernized evidence file upload) and Field Supervisor `Approve` / `Request revision` review cards (`/api/v1/task-assignments/{taskAssignmentId}/progress`, `/api/v1/task-progress/{submissionId}/review`).
+
+## Backend gap-closure review batch 3 (approved)
+
+Batch 3 is approved on `origin/eyob`, matching `origin/Dev` progress and performance-evaluation contracts:
+- **My task progress (`/task-progress/my`)**: Volunteer own progress submissions with progress bars, evidence chips, and supervisor feedback (`/api/v1/task-progress/my`).
+- **Performance evaluations (`/performance-evaluations`)**: Role-scoped evaluations list (`AREA_MANAGER`, `PROJECT_MANAGER`, `FIELD_SUPERVISOR`, `SUPER_ADMIN`; own-only `/my` for `VOLUNTEER`) with average rating, filters, and equal-width row actions (`/api/v1/performance-evaluations`).
+- **Submit evaluation (`/task-assignments/:taskAssignmentId/evaluations`)**: 1–10 pill rating selector, feedback/strengths/improvements form, versioned resubmission on `RETURNED_FOR_REVISION`, and immutable version/review history (`/api/v1/task-assignments/{taskAssignmentId}/evaluations`).
