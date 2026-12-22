@@ -21,13 +21,10 @@ import {
 } from '../../services/contracts/projects'
 import { ProjectEditor } from './ProjectEditor'
 import { projectCopy } from './copy'
+import { formatDisplayDate, formatMoney } from '../../lib/formatters'
 
-export const projectDate = (value: string, locale: string) =>
-  new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'Africa/Addis_Ababa', calendar: 'gregory' }).format(
-    new Date(value.length === 10 ? `${value}T12:00:00+03:00` : value),
-  )
-export const projectMoney = (value: number, locale: string) =>
-  new Intl.NumberFormat(locale, { style: 'currency', currency: 'ETB' }).format(value / 100)
+export const projectDate = (value: string, locale: string) => formatDisplayDate(value, locale, false)
+export const projectMoney = (value: number, locale: string) => formatMoney(value, locale, 'ETB')
 
 export function Projects({ id, create = false, edit = false }: { id?: string; create?: boolean; edit?: boolean }) {
   const { locale, t } = useLocale()

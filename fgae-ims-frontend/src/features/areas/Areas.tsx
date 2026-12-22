@@ -1,4 +1,5 @@
 import { SessionNotice } from '../../components/SessionNotice'
+import { formatDisplayDate } from '../../lib/formatters'
 import { DirectoryToolbar } from '../../components/DirectoryToolbar'
 import { BuildingsIcon, ArrowUpRightIcon, ArrowClockwiseIcon } from '@phosphor-icons/react'
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
@@ -66,7 +67,7 @@ export function Areas({ mode, areaId }: { mode: 'list' | 'create' | 'detail'; ar
   }
   const area = snapshot?.areas.find(a => a.id === (saved ?? areaId))
   const title = saved ? 'orgSaved' : mode === 'list' ? 'orgAreas' : mode === 'detail' ? 'orgDetail' : review ? 'orgReview' : 'orgCreate'
-  const date = (at: string) => new Intl.DateTimeFormat(locale,{calendar:'gregory',timeZone:'Africa/Addis_Ababa',dateStyle:'medium',timeStyle:'short'}).format(new Date(at))
+  const date = (at: string) => formatDisplayDate(at, locale, true)
   const facts = (a: Pick<AreaInput,'code'|'name'|'description'>) => <dl className="portfolio-facts"><div><dt>{t('orgName')}</dt><dd>{a.name}</dd></div><div><dt>{t('orgCode')}</dt><dd>{a.code}</dd></div><div className="area-description"><dt>{t('orgDescription')}</dt><dd>{a.description || t('orgNoDescription')}</dd></div></dl>
   return <section className="workspace-page portfolio-page areas-page motion-enter" aria-labelledby="areas-heading">
     {mode !== 'list' && <a href="/areas" className="text-link">{t('orgBack')}</a>}

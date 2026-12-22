@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { CalendarBlankIcon, CaretLeftIcon, CaretRightIcon, XIcon } from '@phosphor-icons/react'
 import { useLocale } from '../i18n/locale'
+import { formatDisplayDate } from '../lib/formatters'
 
 export interface DatePickerProps {
   id: string
@@ -41,13 +42,7 @@ function todayAddis(): string {
 function formatReadable(iso: string, locale: 'en' | 'am'): string | null {
   const parsed = parseIso(iso)
   if (!parsed) return null
-  const dt = new Date(Date.UTC(parsed.year, parsed.month, parsed.day, 12))
-  return new Intl.DateTimeFormat(locale === 'am' ? 'am-ET' : 'en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-    timeZone: 'UTC',
-  }).format(dt)
+  return formatDisplayDate(iso, locale, false, 'UTC')
 }
 
 const copy = {

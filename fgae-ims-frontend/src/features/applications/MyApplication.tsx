@@ -1,4 +1,5 @@
 import { signInReturnHref } from '../../permissions/return-destination'
+import { formatDisplayDate } from '../../lib/formatters'
 import { canCorrect } from '../../services/contracts/corrections'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ArrowClockwiseIcon, ArrowLeftIcon, CheckCircleIcon, ClockIcon, FileTextIcon, InfoIcon, SignOutIcon } from '@phosphor-icons/react'
@@ -65,7 +66,7 @@ export function MyApplication({ service = applicationService }: { service?: Appl
     } catch { setError('logoutFailed') }
     finally { loggingOut.current = false; setSigningOut(false) }
   }
-  const date = (value: string, birth = false) => new Intl.DateTimeFormat(locale, { dateStyle: 'medium', ...(birth ? {} : { timeStyle: 'short' as const }), calendar: 'gregory', timeZone: birth ? 'UTC' : 'Africa/Addis_Ababa' }).format(new Date(value))
+  const date = (value: string, birth = false) => formatDisplayDate(value, locale, !birth, birth ? 'UTC' : 'Africa/Addis_Ababa')
   const record = snapshot?.application
   const gate = error === 'appSignIn' || error === 'appDenied'
   return <section className="application-page motion-enter" aria-labelledby="application-heading" aria-busy={busy || signingOut}>

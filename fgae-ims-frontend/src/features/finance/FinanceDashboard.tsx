@@ -5,6 +5,7 @@ import { Button } from '../../components/Button'
 import { SessionNotice } from '../../components/SessionNotice'
 import { useLocale } from '../../i18n/locale'
 import { buildXlsxBlob, triggerFileDownload } from '../../lib/xlsx-export'
+import { formatMoneyAmount } from '../../lib/formatters'
 import { organizationError, useOrganizationSession } from '../organization/useOrganizationSession'
 import { canReadBudgets } from '../../services/contracts/budgets'
 import { canReadAllowances } from '../../services/contracts/allowances'
@@ -27,8 +28,7 @@ export function FinanceDashboard() {
   const { locale, t } = useLocale()
   const c = financeDashboardCopy[locale]
   const number = (n: number) => new Intl.NumberFormat(locale).format(n)
-  const money = (amount: number, currency: string) =>
-    `${currency} ${new Intl.NumberFormat(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(amount)}`
+  const money = (amount: number, currency: string) => formatMoneyAmount(amount, locale, currency)
 
   const loader = useCallback(
     (signal: AbortSignal) => financeDashboardService.load(signal),

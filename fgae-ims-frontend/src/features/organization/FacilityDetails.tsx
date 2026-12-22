@@ -1,4 +1,5 @@
 import {facilityService} from '@facilities-adapter'
+import {formatDisplayDate} from '../../lib/formatters'
 import {Accordion} from '../../components/Accordion'
 import {Button} from '../../components/Button'
 import {DirectoryToolbar} from '../../components/DirectoryToolbar'
@@ -9,7 +10,7 @@ import {useOrganizationSession} from './useOrganizationSession'
 import {FacilityFacts} from './FacilityFacts'
 export function FacilityDetails({facilityId}:{facilityId:string}) {
  const {t,locale}=useLocale();const {data,busy,error,load}=useOrganizationSession(facilityService.load);const facility=data?.snapshot.facilities.find(f=>f.id===facilityId)
- const date=(at:string)=>new Intl.DateTimeFormat(locale,{calendar:'gregory',timeZone:'Africa/Addis_Ababa',dateStyle:'medium',timeStyle:'short'}).format(new Date(at))
+ const date=(at:string)=>formatDisplayDate(at,locale,true)
  return <section className="workspace-page areas-page motion-enter" aria-labelledby="facility-detail-heading">
   <a className="text-link" href="/facilities">{t('facilityBack')}</a>
   <div className="application-heading"><div><p className="eyebrow">{t('orgScope')}</p><h1 id="facility-detail-heading">{t('facilityDetail')}</h1><p className="form-subtitle">{t('facilityDetailIntro')}</p></div></div>

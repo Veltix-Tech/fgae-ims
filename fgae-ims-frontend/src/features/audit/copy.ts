@@ -67,7 +67,7 @@ export const auditCopy = {
     actionCol: 'እርምጃ እና መዝገብ',
     moduleCol: 'ክፍል',
     actorCol: 'ፈጻሚ',
-    atCol: 'ጊዜ (ግሪጎሪያን)',
+    atCol: 'ጊዜ (ዓ.ም)',
     reasonCol: 'ምክንያት / ማጠቃለያ',
     empty: 'ከእነዚህ ማጣሪያዎች ጋር የሚስማማ የኦዲት መዝገብ የለም',
     csvGeneratedLabel: 'የተፈጠረበት ቀን',

@@ -140,7 +140,7 @@ export const financeDashboardCopy = {
     allowanceCol: 'ጥያቄ እና በጎ ፈቃደኛ',
     scopeCol: 'ፕሮጀክት / ቅርንጫፍ',
     amountCol: 'መጠን',
-    submittedCol: 'የቀረበበት ቀን (ግሪጎሪያን)',
+    submittedCol: 'የቀረበበት ቀን (ዓ.ም)',
     statusCol: 'ሁኔታ',
     actionsCol: 'እርምጃዎች',
     approveButton: 'አጽድቅ',

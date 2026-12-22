@@ -1,4 +1,5 @@
 import { signInReturnHref } from '../../permissions/return-destination'
+import { formatDisplayDate } from '../../lib/formatters'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ArrowClockwiseIcon, ArrowRightIcon, BuildingsIcon, CheckCircleIcon, ClipboardTextIcon, ClockIcon, GearSixIcon, SquaresFourIcon, SignOutIcon, ArrowUUpLeftIcon } from '@phosphor-icons/react'
 import { overviewService } from '@overview-adapter'
@@ -46,7 +47,7 @@ export function SuperAdmin() {
   }
   const data = snapshot?.overview
   const gate = error === 'homeSignIn' || error === 'homeDenied'
-  const date = (value: string) => new Intl.DateTimeFormat(locale, { calendar: 'gregory', timeZone: 'Africa/Addis_Ababa', dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value))
+  const date = (value: string) => formatDisplayDate(value, locale, true)
   const number = (value: number) => new Intl.NumberFormat(locale).format(value)
   const metrics = data ? [
     { label: 'homeTotal', note: 'homeTotalNote', value: applicationStates.reduce((sum, state) => sum + data.counts[state], 0), icon: ClipboardTextIcon },

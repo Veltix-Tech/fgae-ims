@@ -17,9 +17,10 @@ import { MembershipDetail } from './MembershipDetail'
 import { MembershipEdit } from './MembershipEdit'
 import { MembershipRenew } from './MembershipRenew'
 import { membershipCopy } from './copy'
+import { formatMoney } from '../../lib/formatters'
 
 export function membershipMoney(amountMinor: number, locale: string) {
-  return new Intl.NumberFormat(locale, { style: 'currency', currency: 'ETB' }).format(amountMinor / 100)
+  return formatMoney(amountMinor, locale, 'ETB')
 }
 
 export function Membership({

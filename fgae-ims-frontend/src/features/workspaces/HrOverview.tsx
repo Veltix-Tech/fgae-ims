@@ -1,4 +1,5 @@
 import { signInReturnHref } from '../../permissions/return-destination'
+import { formatDisplayDate } from '../../lib/formatters'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ArrowClockwiseIcon, ArrowRightIcon, BuildingsIcon, CheckCircleIcon, IdentificationCardIcon, BriefcaseIcon, ClockIcon, GearSixIcon, SquaresFourIcon, SignOutIcon, UsersThreeIcon } from '@phosphor-icons/react'
 import { hrOverviewService } from '@hr-overview-adapter'
@@ -47,7 +48,7 @@ export function HrOverview() {
   }
   const data = snapshot?.overview
   const gate = error === 'hrSignIn' || error === 'hrDenied'
-  const date = (value: string) => new Intl.DateTimeFormat(locale, { calendar: 'gregory', timeZone: 'Africa/Addis_Ababa', dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value))
+  const date = (value: string) => formatDisplayDate(value, locale, true)
   const number = (value: number) => new Intl.NumberFormat(locale).format(value)
   const metrics = data ? [
     { label: 'hrTotal', note: 'hrTotalNote', value: data.counts.total, icon: UsersThreeIcon },

@@ -106,7 +106,7 @@ export const attendanceOpsCopy = {
     rateMetric: 'የማረጋገጫ መጠን',
     breakdownHeading: 'በሁኔታ ክፍፍል',
     tableCaption: 'የተጣሩ የበጎ ፈቃደኞች ተገኝነት ሪፖርት መዝገቦች',
-    dateCol: 'ቀን (ግሪጎሪያን)',
+    dateCol: 'ቀን (ዓ.ም)',
     volunteerCol: 'በጎ ፈቃደኛ',
     projectCol: 'ፕሮጀክት / ተግባር',
     branchCol: 'ቅርንጫፍ',

@@ -1,8 +1,8 @@
 @import './tokens.css';
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--canvas); color: var(--ink); font-family: 'Noto Sans Variable', 'Noto Sans Ethiopic Variable', sans-serif; font-size: 14px; line-height: 1.6; }
-html[lang='am'] body { font-family: 'Noto Sans Ethiopic Variable', 'Noto Sans Variable', sans-serif; }
-button, input, select { font: inherit; }
+body { margin: 0; background: var(--canvas); color: var(--ink); font-family: 'Noto Sans Variable', 'Noto Serif Ethiopic Variable', sans-serif; font-size: 14px; line-height: 1.6; }
+html[lang='am'] body { font-family: 'Noto Serif Ethiopic Variable', 'Noto Sans Variable', sans-serif; }
+button, input, select, textarea { font: inherit; }
 button, select { cursor: pointer; }
 button:disabled { cursor: default; }
 button { touch-action: manipulation; }
@@ -17,7 +17,7 @@ h1, h2, h3, p { margin: 0; }
 .site-header { padding: 25px 5%; display: flex; justify-content: space-between; align-items: center; gap: 20px; background: var(--surface); border-bottom: 1px solid var(--divider); }
 .brand { display: flex; align-items: center; gap: 13px; }
 .brand img { flex: none; }
-.wordmark { display: block; font-size: 23px; font-weight: 800; letter-spacing: -.8px; line-height: 1.2; }
+.wordmark { display: block; font-family: 'Noto Sans Variable', 'Noto Serif Ethiopic Variable', sans-serif; font-size: 23px; font-weight: 800; letter-spacing: -.8px; line-height: 1.2; }
 .wordmark-divider { color: #96A9B8; padding: 0 10px; font-weight: 400; }
 .ims { font-weight: 450; }
 .brand p { color: var(--muted); font-size: 11px; margin-top: 5px; }

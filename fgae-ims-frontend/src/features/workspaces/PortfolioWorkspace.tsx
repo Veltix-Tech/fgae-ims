@@ -1,6 +1,7 @@
 import {UserTable} from '../users/UserTable'
 import {canAdminUsers} from '../../services/contracts/user-access'
 import { signInReturnHref } from '../../permissions/return-destination'
+import { formatDisplayDate, formatMoney } from '../../lib/formatters'
 import { DirectoryToolbar } from '../../components/DirectoryToolbar'
 import { AccordionSelect } from '../../components/Accordion'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -65,9 +66,9 @@ export function PortfolioWorkspace({ kind }: { kind: PortfolioKind }) {
   }
   const data = snapshot?.overview
   const gate = error === 'mgrSignIn' || error === 'mgrDenied'
-  const date = (value: string) => new Intl.DateTimeFormat(locale, { calendar: 'gregory', timeZone: 'Africa/Addis_Ababa', dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value))
+  const date = (value: string) => formatDisplayDate(value, locale, true)
   const number = (value: number) => new Intl.NumberFormat(locale).format(value)
-  const money = (value: number) => new Intl.NumberFormat(locale, { style: 'currency', currency: 'ETB' }).format(value / 100)
+  const money = (value: number) => formatMoney(value, locale, 'ETB')
   const work = data?.projects.flatMap(project => project.work) ?? []
   const metrics: { label: TranslationKey; value: number; monetary?: boolean }[] = !data ? [] : kind === 'project-manager' ? [
     { label: 'portProjects', value: data.projects.length }, { label: 'portActivities', value: work.filter(row => row.state === 'ACTIVE').length }, { label: 'portVolunteers', value: new Set(work.flatMap(row => row.volunteerIds)).size }, { label: 'portAvailable', value: data.projects.reduce((sum, row) => sum + row.availableMinor, 0), monetary: true },
