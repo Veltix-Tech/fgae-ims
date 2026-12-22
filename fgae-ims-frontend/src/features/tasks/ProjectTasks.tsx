@@ -201,7 +201,7 @@ export function ProjectTasks({ projectId }: { projectId: string }) {
             <AnimatedResults changeKey={JSON.stringify([q, priorityFilter, deptFilter, current])}>
               {filtered.length ? (
                 <div tabIndex={0} role="region" aria-labelledby="project-tasks-caption" className="table-wrapper finance-table-wrap">
-                  <table className="finance-table tasks-table" style={tableLabels}>
+                  <table className="finance-table tasks-table task-table" style={tableLabels}>
                     <caption id="project-tasks-caption">{c.tableCaption}</caption>
                     <thead>
                       <tr>
@@ -210,7 +210,7 @@ export function ProjectTasks({ projectId }: { projectId: string }) {
                         <th scope="col">{c.priorityCol}</th>
                         <th scope="col">{c.datesCol}</th>
                         <th scope="col">{c.supervisorCol}</th>
-                        <th scope="col">{c.actionsCol}</th>
+                        <th scope="col" className="task-actions-col">{c.actionsCol}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -233,17 +233,22 @@ export function ProjectTasks({ projectId }: { projectId: string }) {
                             {r.startDate ? projectDate(r.startDate, locale) : '—'} – {r.dueDate ? projectDate(r.dueDate, locale) : '—'}
                           </td>
                           <td>{r.supervisorName ?? c.unassigned}</td>
-                          <td>
-                            {data.canWrite ? (
-                              <Button
-                                className="secondary finance-row-btn"
-                                type="button"
-                                aria-label={`${c.editButton}: ${r.title}`}
-                                onClick={() => { setNotice(null); setEditing(r) }}
-                              >
-                                {c.editButton}
-                              </Button>
-                            ) : '—'}
+                          <td className="task-actions-col">
+                            <div className="finance-row-actions">
+                              <a className="secondary action-link finance-row-btn" href={`/tasks/${encodeURIComponent(r.id)}/supervisors`}>
+                                {c.supervisorsLink}
+                              </a>
+                              {data.canWrite && (
+                                <Button
+                                  className="secondary finance-row-btn"
+                                  type="button"
+                                  aria-label={`${c.editButton}: ${r.title}`}
+                                  onClick={() => { setNotice(null); setEditing(r) }}
+                                >
+                                  {c.editButton}
+                                </Button>
+                              )}
+                            </div>
                           </td>
                         </tr>
                       ))}

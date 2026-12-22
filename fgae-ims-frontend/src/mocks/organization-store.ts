@@ -286,6 +286,11 @@ export interface OrganizationStore {
   tasks?: StoredTask[]
   taskReceipts?: Record<string, StoredAllowanceReceipt>
   taskSupervisors?: StoredTaskSupervisor[]
+  taskSupervisorReceipts?: Record<string, StoredAllowanceReceipt>
+  taskAssignments?: StoredTaskAssignment[]
+  taskAssignmentReceipts?: Record<string, StoredAllowanceReceipt>
+  taskProgress?: StoredTaskProgressSubmission[]
+  taskProgressReceipts?: Record<string, StoredAllowanceReceipt>
   areas: Area[]
   branches?: Branch[]
   facilities?: Facility[]
@@ -312,6 +317,8 @@ export function readOrganization(): OrganizationStore {
       (d.organizations !== undefined && !Array.isArray(d.organizations)) ||
       (d.tasks !== undefined && !Array.isArray(d.tasks)) ||
       (d.taskSupervisors !== undefined && !Array.isArray(d.taskSupervisors)) ||
+      (d.taskAssignments !== undefined && !Array.isArray(d.taskAssignments)) ||
+      (d.taskProgress !== undefined && !Array.isArray(d.taskProgress)) ||
       !Array.isArray(d.areas) ||
       !d.receipts || typeof d.receipts !== 'object' ||
       (d.branches !== undefined && !Array.isArray(d.branches)) ||
@@ -1074,4 +1081,139 @@ export function organizationTasks(data = readOrganization()): StoredTask[] {
 
 export function organizationTaskSupervisors(data = readOrganization()): StoredTaskSupervisor[] {
   return [...new Map([...seedTaskSupervisors, ...(data.taskSupervisors ?? [])].map(s => [s.id, s])).values()]
+}
+
+export type StoredTaskAssignmentStatus = 'PENDING' | 'IN_PROGRESS' | 'COMPLETED'
+
+export interface StoredTaskAssignment {
+  id: string
+  taskId: string
+  volunteerAssignmentId: string
+  volunteerId: string
+  assignedById: string
+  status: StoredTaskAssignmentStatus
+  assignedAt: string
+  completedAt: string | null
+  version: number
+  updatedAt: string
+}
+
+export type StoredTaskProgressStatus = 'SUBMITTED' | 'APPROVED' | 'REVISION_REQUESTED'
+export type StoredTaskProgressDecision = 'APPROVED' | 'REVISION_REQUESTED'
+
+export interface StoredTaskProgressEvidence {
+  id: string
+  submissionId: string
+  originalName: string
+  mediaType: string
+  byteSize: number
+  uploadedAt: string
+}
+
+export interface StoredTaskProgressReview {
+  id: string
+  submissionId: string
+  reviewerId: string
+  decision: StoredTaskProgressDecision
+  notes: string | null
+  reviewedAt: string
+}
+
+export interface StoredTaskProgressSubmission {
+  id: string
+  taskAssignmentId: string
+  submittedById: string
+  progressPercent: number
+  description: string
+  workCompleted: string | null
+  challenges: string | null
+  status: StoredTaskProgressStatus
+  submittedAt: string
+  updatedAt: string
+  evidence: StoredTaskProgressEvidence[]
+  reviews: StoredTaskProgressReview[]
+}
+
+const seedTaskAssignments: StoredTaskAssignment[] = [
+  {
+    id: 'synthetic-tassign-1',
+    taskId: 'synthetic-task-1',
+    volunteerAssignmentId: 'assignment-1',
+    volunteerId: 'fictional-person-7',
+    assignedById: 'fictional-person-5',
+    status: 'IN_PROGRESS',
+    assignedAt: '2026-11-16T10:00:00Z',
+    completedAt: null,
+    version: 1,
+    updatedAt: '2026-11-18T09:00:00Z',
+  },
+  {
+    id: 'synthetic-tassign-2',
+    taskId: 'synthetic-task-2',
+    volunteerAssignmentId: 'assignment-1',
+    volunteerId: 'fictional-person-7',
+    assignedById: 'fictional-person-5',
+    status: 'PENDING',
+    assignedAt: '2026-11-19T08:30:00Z',
+    completedAt: null,
+    version: 1,
+    updatedAt: '2026-11-19T08:30:00Z',
+  },
+]
+
+const seedTaskProgress: StoredTaskProgressSubmission[] = [
+  {
+    id: 'synthetic-tprog-1',
+    taskAssignmentId: 'synthetic-tassign-1',
+    submittedById: 'fictional-person-7',
+    progressPercent: 60,
+    description: 'Completed 18 of 30 household awareness visits across Demo branch A.',
+    workCompleted: 'Logged visits 1-18 with preventive health handouts distributed.',
+    challenges: 'Two households were unavailable during morning hours and rescheduled.',
+    status: 'SUBMITTED',
+    submittedAt: '2026-11-20T14:00:00Z',
+    updatedAt: '2026-11-20T14:00:00Z',
+    evidence: [
+      {
+        id: 'synthetic-tprog-ev-1',
+        submissionId: 'synthetic-tprog-1',
+        originalName: 'household-visit-log.pdf',
+        mediaType: 'application/pdf',
+        byteSize: 245760,
+        uploadedAt: '2026-11-20T14:02:00Z',
+      },
+    ],
+    reviews: [],
+  },
+  {
+    id: 'synthetic-tprog-2',
+    taskAssignmentId: 'synthetic-tassign-1',
+    submittedById: 'fictional-person-7',
+    progressPercent: 30,
+    description: 'Initial neighborhood briefing and first 9 visits completed.',
+    workCompleted: 'Prepared leaflet bundles and visited east block.',
+    challenges: null,
+    status: 'APPROVED',
+    submittedAt: '2026-11-18T11:00:00Z',
+    updatedAt: '2026-11-18T15:30:00Z',
+    evidence: [],
+    reviews: [
+      {
+        id: 'synthetic-tprog-rev-1',
+        submissionId: 'synthetic-tprog-2',
+        reviewerId: 'fictional-person-5',
+        decision: 'APPROVED',
+        notes: 'Good initial outreach pace and accurate visit notes.',
+        reviewedAt: '2026-11-18T15:30:00Z',
+      },
+    ],
+  },
+]
+
+export function organizationTaskAssignments(data = readOrganization()): StoredTaskAssignment[] {
+  return [...new Map([...seedTaskAssignments, ...(data.taskAssignments ?? [])].map(a => [a.id, a])).values()]
+}
+
+export function organizationTaskProgress(data = readOrganization()): StoredTaskProgressSubmission[] {
+  return [...new Map([...seedTaskProgress, ...(data.taskProgress ?? [])].map(p => [p.id, p])).values()]
 }

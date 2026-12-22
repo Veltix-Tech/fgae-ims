@@ -390,3 +390,10 @@ Following a read-only crosscheck against `origin/Dev` (`9d0612e`, backend unmodi
 - **Organizations (`/organizations`)**: Active global `SUPER_ADMIN` directory with inline create/edit, `ACTIVE`/`INACTIVE` status toggle, duplicate-code check, optimistic version conflict handling, and idempotent replay (`/organizations`).
 - **Project tasks (`/projects/:projectId/tasks`)**: Project task directory linked to departments, priorities, optional dates, and expected deliverables; editable by assigned `PROJECT_MANAGER` and global `SUPER_ADMIN`, read-only for other permitted managers/supervisors (`/api/v1/projects/{projectId}/tasks`).
 - **Supervised tasks (`/tasks/supervised`)**: Delegated task queue for `FIELD_SUPERVISOR` (own) and global `SUPER_ADMIN` (all) with inline expandable eligible volunteer lookup (`/api/v1/tasks/supervised`, `/api/v1/tasks/{taskId}/eligible-volunteers`).
+
+## Backend gap-closure review batch 2 (approved)
+
+Batch 2 is approved on `origin/eyob`, matching `origin/Dev` task delegation, assignment, and progress contracts:
+- **Task supervisors (`/tasks/:taskId/supervisors`)**: Active supervisor summary, inline assign/reassign form, and preserved delegation history (`/api/v1/tasks/{taskId}/supervisor-assignments`).
+- **Task assignments (`/task-assignments`)**: Scoped volunteer task assignment queue with inline creation, duplicate guard, progress bars, and `PENDING -> IN_PROGRESS -> COMPLETED` transitions (`/api/v1/task-assignments`).
+- **Task progress (`/task-assignments/:taskAssignmentId/progress`)**: Volunteer progress submission form (with modernized evidence file upload) and Field Supervisor `Approve` / `Request revision` review cards (`/api/v1/task-assignments/{taskAssignmentId}/progress`, `/api/v1/task-progress/{submissionId}/review`).

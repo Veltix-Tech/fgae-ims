@@ -77,3 +77,4 @@ declare module '@audit-adapter' { export const auditService: import('./services/
 declare module '@settings-adapter' { export const settingsService: import('./services/contracts/settings').SettingsService }
 declare module '@organizations-adapter' { export const organizationService: import('./services/contracts/organizations').OrganizationService }
 declare module '@tasks-adapter' { export const taskService: import('./services/contracts/tasks').TaskService }
+declare module '@task-workflow-adapter' { export const taskWorkflowService: import('./services/contracts/task-workflow').TaskWorkflowService }
