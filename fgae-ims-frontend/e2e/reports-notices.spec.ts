@@ -100,7 +100,7 @@ test('PAY-04 ignores fake URL status, REPORT-01 downloads UTF-8 BOM CSV with emp
   await page.getByRole('button', { name: nc.markAllRead, exact: true }).click()
   await expect(page.locator('.notice-item.is-unread')).toHaveCount(0)
 
-  // REPORT-01 CSV download + empty-denominator check
+  // REPORT-01 CSV + Excel download + empty-denominator check
   await login(page, 'super.admin@example.test')
   await page.goto('/reports')
   const [download] = await Promise.all([
@@ -114,6 +114,20 @@ test('PAY-04 ignores fake URL status, REPORT-01 downloads UTF-8 BOM CSV with emp
   expect(content.startsWith('\uFEFF')).toBe(true)
   expect(content).toContain('Africa/Addis_Ababa')
   expect(content).toContain('ETB')
+
+  const [xlsxDownload] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('button', { name: rc.exportExcel, exact: true }).click(),
+  ])
+  expect(xlsxDownload.suggestedFilename()).toMatch(/^fgae-report-.*-en\.xlsx$/)
+  const xStream = await xlsxDownload.createReadStream()
+  const chunks: Buffer[] = []
+  for await (const chunk of xStream!) chunks.push(chunk as Buffer)
+  const xlsxBuf = Buffer.concat(chunks)
+  expect(xlsxBuf[0]).toBe(0x50)
+  expect(xlsxBuf[1]).toBe(0x4b)
+  expect(xlsxBuf[2]).toBe(0x03)
+  expect(xlsxBuf[3]).toBe(0x04)
 
   await page.goto('/reports?from=2030-01-01&to=2030-01-31')
   await expect(page.getByText(rc.attendanceEmptyDenominator)).toBeVisible()

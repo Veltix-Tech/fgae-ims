@@ -22,14 +22,17 @@ import { AreaError } from '../services/contracts/areas'
 import { isGlobalAdmin } from '../services/contracts/participant-overview'
 import type { Identity } from '../services/contracts/auth'
 import {
+  canConfirmEvaluation,
   canReadAllEvaluations,
   canReadEvaluations,
   canReadMyTaskProgress,
   canSubmitEvaluation,
   mapEvaluationContext,
+  mapEvaluationDetail,
   mapEvaluations,
   mapEvaluationSaved,
   mapMyTaskProgress,
+  validateReviewEvaluationInput,
   validateSubmitEvaluationInput,
   type EvaluationRecord,
   type EvaluationService,
@@ -320,6 +323,92 @@ export const evaluationService: EvaluationService = {
         evaluationReceipts: {
           ...store.evaluationReceipts,
           [idempotencyKey]: { actor: identity.id, payload, id: saved.id, result },
+        },
+      })
+      return mapEvaluationSaved(result, identity)
+    })
+  },
+
+  async getEvaluationDetail(evaluationId, signal) {
+    const identity = await guardEval(signal)
+    const store = readOrganization()
+    const raw = organizationEvaluations(store).find(e => e.id === evaluationId)
+    if (!raw) throw new AreaError('NOT_FOUND')
+    const evaluation = hydrateEvaluation(raw, identity, store)
+    if (!evaluation) throw new AreaError('NOT_FOUND')
+    const canSee =
+      isGlobalAdmin(identity) ||
+      identity.grants.some(g => g.role === 'AREA_MANAGER') ||
+      identity.grants.some(g => g.role === 'PROJECT_MANAGER' && (g.scope.kind === 'global' || g.scope.id === evaluation.projectId)) ||
+      (identity.grants.some(g => g.role === 'FIELD_SUPERVISOR') && (!evaluation.supervisorId || evaluation.supervisorId === identity.id)) ||
+      evaluation.volunteerId === identity.id
+    if (!canSee) throw new AreaError('FORBIDDEN')
+    return mapEvaluationDetail(
+      {
+        ownerId: identity.id,
+        complete: true,
+        generatedAt: new Date().toISOString(),
+        evaluation,
+        canConfirm: canConfirmEvaluation(identity, evaluation.projectId) && evaluation.status === 'PENDING_CONFIRMATION',
+      },
+      identity,
+      evaluationId,
+    )
+  },
+
+  async reviewEvaluation(input, signal) {
+    return lockedOrganization(async () => {
+      const identity = await guardEval(signal)
+      const next = validateReviewEvaluationInput(input)
+      const { idempotencyKey, ...rest } = next
+      const payload = JSON.stringify({ kind: 'eval-review', ...rest })
+      const store = readOrganization()
+      const receipt = store.evaluationReceipts?.[idempotencyKey]
+      if (receipt) {
+        if (receipt.actor !== identity.id || receipt.payload !== payload || !receipt.result) {
+          throw new AreaError('CONFLICT')
+        }
+        return mapEvaluationSaved({ ...(receipt.result as { evaluation: EvaluationRecord }), replayed: true }, identity)
+      }
+
+      const list = organizationEvaluations(store)
+      const target = list.find(e => e.id === next.evaluationId)
+      if (!target) throw new AreaError('NOT_FOUND')
+      const hydrated = hydrateEvaluation(target, identity, store)
+      if (!hydrated) throw new AreaError('NOT_FOUND')
+      if (!canConfirmEvaluation(identity, hydrated.projectId)) throw new AreaError('FORBIDDEN')
+      if (target.status !== 'PENDING_CONFIRMATION') throw new AreaError('CONFLICT')
+
+      const latestVer = [...target.versions].sort((a, b) => b.version - a.version)[0]!
+      const now = new Date().toISOString()
+      const updated: StoredPerformanceEvaluation = {
+        ...target,
+        status: next.decision,
+        confirmedById: next.decision === 'CONFIRMED' ? identity.id : target.confirmedById,
+        confirmedAt: next.decision === 'CONFIRMED' ? now : target.confirmedAt,
+        updatedAt: now,
+        reviews: [
+          ...target.reviews,
+          {
+            id: `eval-rev-${crypto.randomUUID().slice(0, 8)}`,
+            evaluationId: target.id,
+            versionId: latestVer.id,
+            reviewerId: identity.id,
+            decision: next.decision,
+            notes: next.notes,
+            reviewedAt: now,
+          },
+        ],
+      }
+      const nextList = list.map(e => (e.id === updated.id ? updated : e))
+      const evaluation = hydrateEvaluation(updated, identity, { ...store, evaluations: nextList })!
+      const result = { evaluation, replayed: false }
+      writeOrganization({
+        ...store,
+        evaluations: nextList,
+        evaluationReceipts: {
+          ...store.evaluationReceipts,
+          [idempotencyKey]: { actor: identity.id, payload, id: updated.id, result },
         },
       })
       return mapEvaluationSaved(result, identity)

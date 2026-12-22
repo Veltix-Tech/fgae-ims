@@ -3,6 +3,7 @@ import { projectService } from '@projects-adapter'
 import { Accordion, AccordionSelect } from '../../components/Accordion'
 import { AnimatedResults } from '../../components/AnimatedResults'
 import { Button } from '../../components/Button'
+import { DatePicker } from '../../components/DatePicker'
 import { SessionNotice } from '../../components/SessionNotice'
 import { useLocale } from '../../i18n/locale'
 import { organizationError } from '../organization/useOrganizationSession'
@@ -208,11 +209,11 @@ export function ProjectEditor({ old, impact, identity, reload }: {
                 </div>
                 <div className="field">
                   <label htmlFor="project-startDate">{c.startDate}</label>
-                  <input id="project-startDate" type="date" min="1900-01-01" max="9999-12-31" value={form.startDate} required disabled={busy} onChange={e => change('startDate', e.target.value)} />
+                  <DatePicker id="project-startDate" min="1900-01-01" max="2100-12-31" value={form.startDate} required disabled={busy} onChange={v => change('startDate', v)} />
                 </div>
                 <div className="field">
                   <label htmlFor="project-endDate">{c.endDate}</label>
-                  <input id="project-endDate" type="date" min="1900-01-01" max="9999-12-31" value={form.endDate} required disabled={busy} onChange={e => change('endDate', e.target.value)} />
+                  <DatePicker id="project-endDate" min="1900-01-01" max="2100-12-31" value={form.endDate} required disabled={busy} onChange={v => change('endDate', v)} />
                 </div>
               </div>
               {editing && (

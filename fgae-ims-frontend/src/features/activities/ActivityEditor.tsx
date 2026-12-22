@@ -3,6 +3,7 @@ import { activityService } from '@activities-adapter'
 import { Accordion, AccordionSelect } from '../../components/Accordion'
 import { AnimatedResults } from '../../components/AnimatedResults'
 import { Button } from '../../components/Button'
+import { DatePicker } from '../../components/DatePicker'
 import { SessionNotice } from '../../components/SessionNotice'
 import { useLocale } from '../../i18n/locale'
 import { organizationError } from '../organization/useOrganizationSession'
@@ -490,11 +491,11 @@ export function ActivityEditor({ data, old, reload }: { data?: ActivitySnapshot;
                 </div>
                 <div className="field">
                   <label htmlFor="activity-startDate">{c.startDate}</label>
-                  <input id="activity-startDate" type="date" min="1900-01-01" max="9999-12-31" required disabled={busy} value={form.startDate} onChange={e => update('startDate', e.target.value)} />
+                  <DatePicker id="activity-startDate" min="1900-01-01" max="2100-12-31" required disabled={busy} value={form.startDate} onChange={v => update('startDate', v)} />
                 </div>
                 <div className="field">
                   <label htmlFor="activity-endDate">{c.endDate}</label>
-                  <input id="activity-endDate" type="date" min="1900-01-01" max="9999-12-31" required disabled={busy} value={form.endDate} onChange={e => update('endDate', e.target.value)} />
+                  <DatePicker id="activity-endDate" min="1900-01-01" max="2100-12-31" required disabled={busy} value={form.endDate} onChange={v => update('endDate', v)} />
                 </div>
                 <div className="field">
                   <label htmlFor="activity-location">{c.locationRequirement}</label>
@@ -575,7 +576,7 @@ export function ActivityEditor({ data, old, reload }: { data?: ActivitySnapshot;
                       </div>
                       <div className="field">
                         <label htmlFor={`allocation-due-${index}`}>{c.dueDate}</label>
-                        <input id={`allocation-due-${index}`} type="date" min="1900-01-01" max="9999-12-31" required disabled={busy} value={row.dueDate} onChange={e => updateAllocation(index, { dueDate: e.target.value })} />
+                        <DatePicker id={`allocation-due-${index}`} min="1900-01-01" max="2100-12-31" required disabled={busy} value={row.dueDate} onChange={v => updateAllocation(index, { dueDate: v })} />
                       </div>
                       {form.allocations.length > 1 && (
                         <Button

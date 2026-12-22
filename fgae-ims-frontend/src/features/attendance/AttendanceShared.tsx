@@ -1,6 +1,7 @@
 import { useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { attendanceService } from '@attendance-adapter'
 import { Button } from '../../components/Button'
+import { DatePicker } from '../../components/DatePicker'
 import { FileUploadButton } from '../../components/FileUploadButton'
 import { useLocale } from '../../i18n/locale'
 import { organizationError } from '../organization/useOrganizationSession'
@@ -361,15 +362,14 @@ export function AttendanceFormFields({
     <>
       <div className="field">
         <label htmlFor={`${idPrefix}-date`}>{c.dateLabel}</label>
-        <input
+        <DatePicker
           id={`${idPrefix}-date`}
-          type="date"
           min={startDate}
           max={endDate}
           required
           disabled={disabled}
           value={values.date}
-          onChange={e => onChange({ date: e.target.value })}
+          onChange={v => onChange({ date: v })}
         />
         <p className="field-hint">
           {c.assignmentWindowHint}: {projectDate(startDate, locale)} – {projectDate(endDate, locale)}

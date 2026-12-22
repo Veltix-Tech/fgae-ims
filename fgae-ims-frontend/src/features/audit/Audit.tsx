@@ -11,6 +11,7 @@ import {
 import { AccordionSelect } from '../../components/Accordion'
 import { AnimatedResults } from '../../components/AnimatedResults'
 import { Button } from '../../components/Button'
+import { DatePicker } from '../../components/DatePicker'
 import { SessionNotice } from '../../components/SessionNotice'
 import { useLocale } from '../../i18n/locale'
 import { useOrganizationSession } from '../organization/useOrganizationSession'
@@ -207,11 +208,11 @@ export function Audit() {
                 />
                 <div className="field">
                   <label htmlFor="audit-from">{c.fromLabel}</label>
-                  <input id="audit-from" type="date" value={filters.from} onChange={e => updateFilter('from', e.target.value)} />
+                  <DatePicker id="audit-from" value={filters.from} max={filters.to || undefined} onChange={v => updateFilter('from', v)} />
                 </div>
                 <div className="field">
                   <label htmlFor="audit-to">{c.toLabel}</label>
-                  <input id="audit-to" type="date" value={filters.to} onChange={e => updateFilter('to', e.target.value)} />
+                  <DatePicker id="audit-to" value={filters.to} min={filters.from || undefined} onChange={v => updateFilter('to', v)} />
                 </div>
               </div>
             </div>

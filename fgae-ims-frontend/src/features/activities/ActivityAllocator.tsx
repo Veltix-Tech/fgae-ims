@@ -3,6 +3,7 @@ import { activityService } from '@activities-adapter'
 import { Accordion, AccordionSelect } from '../../components/Accordion'
 import { AnimatedResults } from '../../components/AnimatedResults'
 import { Button } from '../../components/Button'
+import { DatePicker } from '../../components/DatePicker'
 import { SessionNotice } from '../../components/SessionNotice'
 import { useLocale } from '../../i18n/locale'
 import { organizationError } from '../organization/useOrganizationSession'
@@ -383,15 +384,14 @@ export function ActivityAllocator({ detail, reload }: { detail: ActivityDetail; 
                       </div>
                       <div className="field">
                         <label htmlFor={`branch-alloc-due-${index}`}>{c.branchDueDate}</label>
-                        <input
+                        <DatePicker
                           id={`branch-alloc-due-${index}`}
-                          type="date"
                           min={detail.record.startDate}
                           max={parentAlloc.dueDate}
                           required
                           disabled={busy}
                           value={row.dueDate}
-                          onChange={e => updateRow(index, { dueDate: e.target.value })}
+                          onChange={v => updateRow(index, { dueDate: v })}
                         />
                       </div>
                       <Button

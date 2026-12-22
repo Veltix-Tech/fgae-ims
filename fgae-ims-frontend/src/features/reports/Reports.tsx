@@ -10,8 +10,10 @@ import {
 import { AccordionSelect } from '../../components/Accordion'
 import { AnimatedResults } from '../../components/AnimatedResults'
 import { Button } from '../../components/Button'
+import { DatePicker } from '../../components/DatePicker'
 import { SessionNotice } from '../../components/SessionNotice'
 import { useLocale } from '../../i18n/locale'
+import { buildXlsxBlob, triggerFileDownload } from '../../lib/xlsx-export'
 import { useOrganizationSession } from '../organization/useOrganizationSession'
 import {
   buildReportCsv,
@@ -109,14 +111,45 @@ export function Reports() {
       statusLabel,
     })
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `fgae-report-${data.generatedAt.slice(0, 10)}-${locale}.csv`
-    document.body.appendChild(a)
-    a.click()
-    a.remove()
-    setTimeout(() => URL.revokeObjectURL(url), 1000)
+    triggerFileDownload(blob, `fgae-report-${data.generatedAt.slice(0, 10)}-${locale}.csv`)
+  }
+
+  function handleExportExcel() {
+    if (!data) return
+    const appliedSummary = Object.entries(filters)
+      .filter(([, v]) => !!v)
+      .map(([k, v]) => `${k}=${v}`)
+      .join('; ') || c.noFilters
+
+    const blob = buildXlsxBlob({
+      sheetName: c.excelSheetName,
+      meta: [
+        [c.csvGeneratedLabel, data.generatedAt],
+        [c.csvTimezoneLabel, data.timezone],
+        [c.csvCurrencyLabel, data.currency],
+        [c.csvFiltersLabel, appliedSummary],
+        [c.csvRowsLabel, data.rows.length],
+      ],
+      headers: [
+        c.moduleCol,
+        c.recordCol,
+        c.scopeCol,
+        c.dateCol,
+        c.statusCol,
+        c.amountCol,
+        c.currencyCol,
+      ],
+      rows: data.rows.map(r => [
+        modLabel(r.module),
+        r.title,
+        r.scopeLabel,
+        r.date,
+        statusLabel(r.status),
+        r.amountMinor === null ? null : r.amountMinor / 100,
+        r.amountMinor === null ? '' : data.currency,
+      ]),
+    })
+    triggerFileDownload(blob, `fgae-report-${data.generatedAt.slice(0, 10)}-${locale}.xlsx`)
   }
 
   const pages = data ? Math.max(1, Math.ceil(data.rows.length / 8)) : 1
@@ -161,15 +194,21 @@ export function Reports() {
       {!error && data && (
         <div className="membership-stack">
           <section className="application-card" aria-labelledby="reports-metrics-heading">
-            <div className="directory-toolbar">
+            <div className="task-summary-toolbar">
               <div className="directory-toolbar-heading">
                 <h2 id="reports-metrics-heading">{c.metricsHeading}</h2>
                 <p className="field-hint">{c.exportScopeNote}</p>
               </div>
-              <Button className="primary directory-create" type="button" onClick={handleExportCsv}>
-                <DownloadSimpleIcon size={18} aria-hidden="true" />
-                {c.exportCsv}
-              </Button>
+              <div className="finance-row-actions">
+                <Button className="primary finance-row-btn" type="button" onClick={handleExportExcel}>
+                  <DownloadSimpleIcon size={17} aria-hidden="true" />
+                  <span>{c.exportExcel}</span>
+                </Button>
+                <Button className="secondary finance-row-btn" type="button" onClick={handleExportCsv}>
+                  <DownloadSimpleIcon size={17} aria-hidden="true" />
+                  <span>{c.exportCsv}</span>
+                </Button>
+              </div>
             </div>
 
             <dl className="review-facts activity-metrics finance-metrics payment-detail-metrics">
@@ -293,11 +332,11 @@ export function Reports() {
                 <div className="facility-filter-fields">
                   <div className="field">
                     <label htmlFor="reports-from">{c.fromLabel}</label>
-                    <input id="reports-from" type="date" value={filters.from} onChange={e => updateFilter('from', e.target.value)} />
+                    <DatePicker id="reports-from" value={filters.from} max={filters.to || undefined} onChange={v => updateFilter('from', v)} />
                   </div>
                   <div className="field">
                     <label htmlFor="reports-to">{c.toLabel}</label>
-                    <input id="reports-to" type="date" value={filters.to} onChange={e => updateFilter('to', e.target.value)} />
+                    <DatePicker id="reports-to" value={filters.to} min={filters.from || undefined} onChange={v => updateFilter('to', v)} />
                   </div>
                   <AccordionSelect
                     id="reports-status-filter"

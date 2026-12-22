@@ -193,7 +193,7 @@ export function Evaluations() {
                       return (
                         <tr key={r.id}>
                           <th scope="row">
-                            <a className="activity-title-link" href={`/task-assignments/${encodeURIComponent(r.taskAssignmentId)}/evaluations`}>
+                            <a className="activity-title-link" href={`/performance-evaluations/${encodeURIComponent(r.id)}`}>
                               {r.taskTitle}
                             </a>
                             <span className="field-hint finance-cell-sub">{r.volunteerName}</span>

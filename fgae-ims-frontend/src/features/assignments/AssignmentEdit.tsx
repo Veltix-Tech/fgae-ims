@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { assignmentService } from '@assignments-adapter'
 import { AccordionSelect } from '../../components/Accordion'
 import { Button } from '../../components/Button'
+import { DatePicker } from '../../components/DatePicker'
 import { SessionNotice } from '../../components/SessionNotice'
 import { useLocale } from '../../i18n/locale'
 import { organizationError } from '../organization/useOrganizationSession'
@@ -248,28 +249,26 @@ export function AssignmentEdit({ detail, reload }: { detail: AssignmentDetail; r
               <div className="access-form-grid">
                 <div className="field">
                   <label htmlFor="assignment-edit-start">{c.startDateLabel}</label>
-                  <input
+                  <DatePicker
                     id="assignment-edit-start"
-                    type="date"
                     min={imp.activityStartDate}
                     max={imp.branchDueDate}
                     required
                     disabled={busy}
                     value={startDate}
-                    onChange={e => { setStartDate(e.target.value); setConflictAck(false); setError(null); setConfirmed(false) }}
+                    onChange={v => { setStartDate(v); setConflictAck(false); setError(null); setConfirmed(false) }}
                   />
                 </div>
                 <div className="field">
                   <label htmlFor="assignment-edit-end">{c.endDateLabel}</label>
-                  <input
+                  <DatePicker
                     id="assignment-edit-end"
-                    type="date"
                     min={imp.activityStartDate}
                     max={imp.branchDueDate}
                     required
                     disabled={busy}
                     value={endDate}
-                    onChange={e => { setEndDate(e.target.value); setConflictAck(false); setError(null); setConfirmed(false) }}
+                    onChange={v => { setEndDate(v); setConflictAck(false); setError(null); setConfirmed(false) }}
                   />
                 </div>
               </div>

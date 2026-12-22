@@ -5,9 +5,11 @@ import {
   canReadEvaluations,
   canReadMyTaskProgress,
   mapEvaluationContext,
+  mapEvaluationDetail,
   mapEvaluations,
   mapEvaluationSaved,
   mapMyTaskProgress,
+  validateReviewEvaluationInput,
   validateSubmitEvaluationInput,
   type EvaluationService,
 } from '../contracts/evaluations'
@@ -55,6 +57,27 @@ export const evaluationService: EvaluationService = {
     return mapEvaluationSaved(
       await client.organization(
         `/api/v1/task-assignments/${encodeURIComponent(next.taskAssignmentId)}/evaluations`,
+        'POST',
+        next,
+        signal,
+      ),
+      identity,
+    )
+  },
+  async getEvaluationDetail(evaluationId, signal) {
+    const identity = await guardEval(signal)
+    return mapEvaluationDetail(
+      await client.organization(`/api/v1/performance-evaluations/${encodeURIComponent(evaluationId)}`, 'GET', undefined, signal),
+      identity,
+      evaluationId,
+    )
+  },
+  async reviewEvaluation(input, signal) {
+    const identity = await guardEval(signal)
+    const next = validateReviewEvaluationInput(input)
+    return mapEvaluationSaved(
+      await client.organization(
+        `/api/v1/performance-evaluations/${encodeURIComponent(next.evaluationId)}/review`,
         'POST',
         next,
         signal,

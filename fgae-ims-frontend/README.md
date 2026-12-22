@@ -373,7 +373,7 @@ The approved fee payments and collections batch adds **PAY-01** (`/payments`), *
 
 The approved provider return, reports and notifications batch adds **PAY-04** (`/payments/return`), **REPORT-01** (`/reports`), and **NOTICE-01** (`/notifications`):
 - **Payment status check (`/payments/return`)**: Ignores untrusted redirect query flags (`status`, `state`, `result`, `paid`, `receipt`), fetches authoritative state directly from the service (`paymentService.detail` / scoped reference lookup), and reuses the verified receipt view.
-- **Reports (`/reports`)**: Role-scoped operational and financial metrics (with explicit attendance approval denominator and empty-denominator state), verbatim service budget availability, URL-persisted filters, and UTF-8 BOM CSV export of all filtered results with formula-injection escaping (`GET /reports`).
+- **Reports (`/reports`)**: Role-scoped operational and financial metrics (with explicit attendance approval denominator and empty-denominator state), verbatim service budget availability, URL-persisted filters, and both UTF-8 BOM CSV and styled `.xlsx` Excel exports of all filtered results with formula-injection escaping (`GET /reports`).
 - **Notifications (`/notifications`)**: Translated in-app inbox for all 10 active roles and permitted applicants with scoped record links and persisted read/unread state (`GET /notifications`, `POST /notifications/{id}/read`, `POST /notifications/read-all`).
 
 ## Audit log and policy settings
@@ -404,3 +404,11 @@ Batch 3 is approved on `origin/eyob`, matching `origin/Dev` progress and perform
 - **My task progress (`/task-progress/my`)**: Volunteer own progress submissions with progress bars, evidence chips, and supervisor feedback (`/api/v1/task-progress/my`).
 - **Performance evaluations (`/performance-evaluations`)**: Role-scoped evaluations list (`AREA_MANAGER`, `PROJECT_MANAGER`, `FIELD_SUPERVISOR`, `SUPER_ADMIN`; own-only `/my` for `VOLUNTEER`) with average rating, filters, and equal-width row actions (`/api/v1/performance-evaluations`).
 - **Submit evaluation (`/task-assignments/:taskAssignmentId/evaluations`)**: 1–10 pill rating selector, feedback/strengths/improvements form, versioned resubmission on `RETURNED_FOR_REVISION`, and immutable version/review history (`/api/v1/task-assignments/{taskAssignmentId}/evaluations`).
+
+## Backend gap-closure review batch 4 (approved)
+
+Batch 4 is approved on `origin/eyob`, matching `origin/Dev` evaluation review and attendance endpoints, plus styled Excel (`.xlsx`) exports and the shared `<DatePicker>` control:
+- **Evaluation details (`/performance-evaluations/:evaluationId`)**: Full version/review history with inline `Confirm evaluation` / `Return for revision` decision form for `AREA_MANAGER`, assigned `PROJECT_MANAGER`, and global `SUPER_ADMIN` (`/api/v1/performance-evaluations/{id}/review`).
+- **Today's attendance (`/attendance/today`)**: `Africa/Addis_Ababa` local-date quick check-in for active `VOLUNTEER` (`POST /api/v1/volunteer-attendance/mark`) with read-only overview for `FIELD_SUPERVISOR` and `BRANCH_MANAGER`.
+- **Attendance reports (`/attendance/reports`)**: Filtered project/volunteer/date attendance report with verification rate denominator, status breakdown, and both UTF-8 BOM CSV and styled `.xlsx` Excel exports (`/api/v1/volunteer-attendance/reports/...`).
+- **Shared calendar picker (`DatePicker`)**: All `19` native `<input type="date">` inputs across `11` pages/forms now use the bilingual `src/components/DatePicker.tsx` control with selective Month/Year dropdowns, arrow-key navigation, `Today` / `1st of month` / `Month end` / `Clear` quick chips, readable Gregorian previews, and direct `YYYY-MM-DD` typing.

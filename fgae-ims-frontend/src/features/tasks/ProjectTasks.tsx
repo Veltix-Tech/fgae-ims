@@ -11,6 +11,7 @@ import {
 import { AccordionSelect } from '../../components/Accordion'
 import { AnimatedResults } from '../../components/AnimatedResults'
 import { Button } from '../../components/Button'
+import { DatePicker } from '../../components/DatePicker'
 import { SessionNotice } from '../../components/SessionNotice'
 import { useLocale } from '../../i18n/locale'
 import { organizationError, useOrganizationSession } from '../organization/useOrganizationSession'
@@ -417,18 +418,17 @@ function TaskFormPanel({
           />
           <div className="field">
             <label htmlFor="task-start">{c.startDateLabel}</label>
-            <input id="task-start" type="date" value={startDate} onChange={e => setStartDate(e.target.value)} />
+            <DatePicker id="task-start" value={startDate} onChange={v => setStartDate(v)} />
           </div>
           <div className="field">
             <label htmlFor="task-due">{c.dueDateLabel}</label>
-            <input
+            <DatePicker
               id="task-due"
-              type="date"
               value={dueDate}
               aria-invalid={dateErr ? 'true' : 'false'}
               aria-describedby={dateErr ? 'task-due-error' : undefined}
               onBlur={() => setTouched(p => ({ ...p, dueDate: true }))}
-              onChange={e => setDueDate(e.target.value)}
+              onChange={v => setDueDate(v)}
             />
             {dateErr && <span id="task-due-error" className="field-error">{c.dateInvalid}</span>}
           </div>

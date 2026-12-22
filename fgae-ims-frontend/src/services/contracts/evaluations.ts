@@ -147,12 +147,33 @@ export interface SubmitEvaluationInput {
   idempotencyKey: string
 }
 
+export interface EvaluationDetailSnapshot {
+  identity: Identity
+  ownerId: string
+  complete: true
+  generatedAt: string
+  evaluation: EvaluationRecord
+  canConfirm: boolean
+}
+
+export interface ReviewEvaluationInput {
+  evaluationId: string
+  decision: EvaluationDecision
+  notes: string | null
+  idempotencyKey: string
+}
+
 export interface EvaluationService {
   listMyProgress(signal?: AbortSignal): Promise<MyTaskProgressSnapshot>
   listEvaluations(signal?: AbortSignal): Promise<EvaluationsSnapshot>
   getAssignmentEvaluationContext(taskAssignmentId: string, signal?: AbortSignal): Promise<EvaluationSubmissionContextSnapshot>
   submitEvaluation(
     input: SubmitEvaluationInput,
+    signal?: AbortSignal,
+  ): Promise<{ identity: Identity; evaluation: EvaluationRecord; replayed: boolean }>
+  getEvaluationDetail(evaluationId: string, signal?: AbortSignal): Promise<EvaluationDetailSnapshot>
+  reviewEvaluation(
+    input: ReviewEvaluationInput,
     signal?: AbortSignal,
   ): Promise<{ identity: Identity; evaluation: EvaluationRecord; replayed: boolean }>
 }
@@ -223,6 +244,30 @@ export function mapEvaluationContext(value: unknown, identity: Identity, taskAss
     !instant(d.generatedAt) || !d.assignment || d.assignment.id !== taskAssignmentId ||
     typeof d.canSubmit !== 'boolean' ||
     (d.evaluation !== null && !validEval(d.evaluation))
+  ) return fail()
+  return { ...d, identity }
+}
+
+export function validateReviewEvaluationInput<T extends ReviewEvaluationInput>(input: T): T {
+  if (hasSecretKey(input)) throw new AreaError('VALIDATION')
+  const notes = input.notes?.trim() || null
+  if (
+    !text(input.evaluationId) ||
+    !evaluationDecisions.includes(input.decision) ||
+    (input.decision === 'RETURNED_FOR_REVISION' && (notes === null || notes.length < 5)) ||
+    (notes !== null && notes.length > 3000) ||
+    !text(input.idempotencyKey) || input.idempotencyKey.length > 100
+  ) throw new AreaError('VALIDATION')
+  return { ...input, notes }
+}
+
+export function mapEvaluationDetail(value: unknown, identity: Identity, evaluationId: string): EvaluationDetailSnapshot {
+  const d = value as EvaluationDetailSnapshot
+  if (!canReadEvaluations(identity)) return fail()
+  if (
+    !d || hasSecretKey(d) || d.ownerId !== identity.id || d.complete !== true ||
+    !instant(d.generatedAt) || !validEval(d.evaluation) || d.evaluation.id !== evaluationId ||
+    typeof d.canConfirm !== 'boolean'
   ) return fail()
   return { ...d, identity }
 }

@@ -269,6 +269,66 @@
   margin: 0;
 }
 
+.task-summary-toolbar .finance-row-actions {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+}
+
+.task-summary-toolbar .finance-row-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: auto;
+  min-width: 132px;
+  min-height: 44px;
+  padding: 8px 16px;
+  white-space: nowrap;
+}
+
+.task-summary-toolbar .directory-toolbar-heading {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.task-summary-toolbar .directory-toolbar-heading .field-hint {
+  margin: 4px 0 0;
+}
+
+.task-summary-toolbar.has-export-refresh {
+  gap: 12px 10px;
+}
+
+.task-summary-toolbar.has-export-refresh h2 {
+  flex: 1 1 auto;
+}
+
+@media (max-width: 720px) {
+  .task-summary-toolbar {
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .task-summary-toolbar.has-export-refresh h2 {
+    order: 1;
+    flex: 1 1 0;
+  }
+  .task-summary-toolbar.has-export-refresh .facility-refresh {
+    order: 2;
+  }
+  .task-summary-toolbar .finance-row-actions {
+    order: 3;
+    width: 100%;
+    flex-wrap: wrap;
+  }
+  .task-summary-toolbar .finance-row-btn {
+    flex: 1 1 0;
+    min-width: 120px;
+  }
+}
+
 .task-progress-head {
   display: flex;
   flex-wrap: wrap;

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type FormEvent, type MouseEvent } from 're
 import { ArrowLeftIcon, ArrowRightIcon, CheckCircleIcon, EyeIcon, EyeSlashIcon, UserPlusIcon, WarningCircleIcon } from '@phosphor-icons/react'
 import { registrationService as service } from '@registration-adapter'
 import { Button } from '../../components/Button'
+import { DatePicker } from '../../components/DatePicker'
 import { useLocale } from '../../i18n/locale'
 import type { TranslationKey } from '../../i18n/locales/en/auth'
 import { emptyRegistration, personalErrors, todayDate, RegistrationError, type RegistrationFields, type RegistrationConfig, type RegistrationDocument as Document, type RegistrationReceipt, type PersonField } from '../../services/contracts/registration'
@@ -175,7 +176,7 @@ export function Register() {
             <div className="field span-two">{label('fullName')}<input {...attrs('fullName')} autoComplete="name" maxLength={150} onChange={event => change('fullName', event.target.value)} />{fieldError('fullName')}</div>
             <div className="field span-two">{label('email')}<input {...attrs('email')} type="email" autoComplete="email" autoCapitalize="none" spellCheck={false} maxLength={254} onChange={event => change('email', event.target.value)} />{fieldError('email')}</div>
             <div className="field span-two">{label('phone')}<input {...attrs('phone')} type="tel" autoComplete="tel" onChange={event => change('phone', event.target.value)} />{fieldError('phone')}<p className="field-hint" id="reg-phone-hint">{t('regPhoneHint')}</p></div>
-            <div className="field">{label('birthDate')}<input {...attrs('birthDate')} type="date" autoComplete="bday" max={todayDate()} onChange={event => change('birthDate', event.target.value)} />{fieldError('birthDate')}</div>
+            <div className="field">{label('birthDate')}<DatePicker {...attrs('birthDate')} autoComplete="bday" max={todayDate()} onChange={value => change('birthDate', value)} />{fieldError('birthDate')}</div>
             <div className="field">{label('gender')}<AccordionSelect {...attrs('gender')} hideLabel label={t(labels.gender)} onChange={value => change('gender', value)} options={[{ value: '', label: t('regSelect') }, ...Object.entries(genders).map(([value, key]) => ({ value, label: t(key) }))]} />{fieldError('gender')}</div>
             <div className="field span-two">{label('branchId')}<AccordionSelect {...attrs('branchId')} hideLabel label={t(labels.branchId)} onChange={value => change('branchId', value)} options={[{ value: '', label: t('regSelect') }, ...config.branches.map(branch => ({ value: branch.id, label: branch.name }))]} />{fieldError('branchId')}</div>
           </div>}
