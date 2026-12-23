@@ -13,6 +13,7 @@ export interface CreateAllowanceInput {
   amount: number;
   currency: string;
   reason: string;
+  volunteerAssignmentId?: string | undefined;
 }
 
 export interface AllowanceRepository {
@@ -62,6 +63,7 @@ export interface AllowanceRepository {
 export interface AllowanceRequest {
   id: string;
   volunteerId: string;
+  volunteerAssignmentId?: string | null;
   amount: number;
   currency: string;
   reason: string;
