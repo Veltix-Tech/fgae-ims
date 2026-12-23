@@ -31,50 +31,15 @@ export const createTaskAssignmentRoutes = (
 
   router.post("/", guards.requireTaskAssign, handle(controller.create));
 
-const withAuthentication = (authorization: RequestHandler): RequestHandler => {
-  return (req, res, next) => {
-    authenticate(req, res, (error) => {
-      if (error) return next(error);
-      authorization(req, res, next);
-    });
-  };
+  router.get("/", guards.requireTaskRead, handle(controller.list));
+  router.get("/:id", guards.requireTaskRead, handle(controller.getById));
+  router.patch(
+    "/:id/status",
+    guards.requireVolunteerTaskStatusUpdate,
+    handle(controller.updateStatus),
+  );
+
+  return router;
 };
 
-const requireTaskRead = withAuthentication(
-  authorize(PERMISSIONS.TASK_READ, permissionChecker),
-);
-
-const requireTaskAssign = withAuthentication(
-  authorize(PERMISSIONS.TASK_ASSIGN, taskAssignmentWritePermissionChecker),
-);
-
-const requireVolunteerTaskStatusUpdate = withAuthentication(
-  authorize(
-    PERMISSIONS.TASK_STATUS_UPDATE,
-    volunteerTaskStatusPermissionChecker,
-  ),
-);
-
-const router = Router();
-
-const handle = (
-  action: (
-    req: Parameters<RequestHandler>[0],
-    res: Parameters<RequestHandler>[1],
-  ) => Promise<unknown>,
-): RequestHandler => {
-  return (req, res, next) => {
-    void action(req, res).catch(next);
-  };
-};
-
-router.post("/", requireTaskAssign, handle(controller.create));
-router.get("/", requireTaskRead, handle(controller.list));
-router.get("/:id", requireTaskRead, handle(controller.getById));
-router.patch(
-  "/:id/status",
-  requireVolunteerTaskStatusUpdate,
-  handle(controller.updateStatus),
-);
-
-export default router;
+export default createTaskAssignmentRoutes;

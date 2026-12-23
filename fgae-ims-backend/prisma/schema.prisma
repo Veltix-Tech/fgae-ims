@@ -53,6 +53,17 @@ enum ApplicationStatus {
   CANCELLED
 }
 
+enum VolunteerProjectRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum VolunteerProjectRequestReviewAction {
+  APPROVED
+  REJECTED
+}
+
 enum PaymentStatus {
   PENDING
   PROCESSING
@@ -250,21 +261,23 @@ model User {
   person   Person? @relation(fields: [personId], references: [id], onDelete: SetNull)
 
   // ADDED: projects, field operations, allowances
-  projectsCreated               Project[]                      @relation("ProjectCreatedBy")
-  projectsReviewed              Project[]                      @relation("ProjectReviewedBy")
-  taskAssignmentsCreated        TaskAssignment[]               @relation("TaskAssignmentAssignedBy")
-  taskSupervisorAssignments     TaskSupervisorAssignment[]     @relation("TaskSupervisor")
-  taskSupervisorAssignmentsMade TaskSupervisorAssignment[]     @relation("TaskSupervisorAssignedBy")
-  taskProgressSubmissions       TaskProgressSubmission[]       @relation("TaskProgressSubmittedBy")
-  taskProgressReviews           TaskProgressReview[]           @relation("TaskProgressReviewer")
-  evaluationVersionsCreated     PerformanceEvaluationVersion[] @relation("EvaluationVersionCreatedBy")
-  evaluationReviews             PerformanceEvaluationReview[]  @relation("EvaluationReviewReviewer")
-  evaluationsConfirmed          PerformanceEvaluation[]        @relation("EvaluationConfirmedBy")
-  assignmentsSupervised         VolunteerAssignment[]          @relation("AssignmentSupervisor")
-  attendanceVerified            VolunteerAttendance[]          @relation("AttendanceVerifiedBy")
-  allowancesRequested           AllowanceRequest[]             @relation("AllowanceRequestedBy")
-  allowanceReviews              AllowanceReview[]              @relation("AllowanceReviewer")
-  disbursementsExecuted         AllowanceDisbursement[]        @relation("DisbursementExecutedBy")
+  projectsCreated                  Project[]                       @relation("ProjectCreatedBy")
+  projectsReviewed                 Project[]                       @relation("ProjectReviewedBy")
+  taskAssignmentsCreated           TaskAssignment[]                @relation("TaskAssignmentAssignedBy")
+  taskSupervisorAssignments        TaskSupervisorAssignment[]      @relation("TaskSupervisor")
+  taskSupervisorAssignmentsMade    TaskSupervisorAssignment[]      @relation("TaskSupervisorAssignedBy")
+  taskProgressSubmissions          TaskProgressSubmission[]        @relation("TaskProgressSubmittedBy")
+  taskProgressReviews              TaskProgressReview[]            @relation("TaskProgressReviewer")
+  evaluationVersionsCreated        PerformanceEvaluationVersion[]  @relation("EvaluationVersionCreatedBy")
+  evaluationReviews                PerformanceEvaluationReview[]   @relation("EvaluationReviewReviewer")
+  evaluationsConfirmed             PerformanceEvaluation[]         @relation("EvaluationConfirmedBy")
+  assignmentsSupervised            VolunteerAssignment[]           @relation("AssignmentSupervisor")
+  attendanceVerified               VolunteerAttendance[]           @relation("AttendanceVerifiedBy")
+  allowancesRequested              AllowanceRequest[]              @relation("AllowanceRequestedBy")
+  allowanceReviews                 AllowanceReview[]               @relation("AllowanceReviewer")
+  volunteerProjectRequestsReviewed VolunteerProjectRequest[]       @relation("VolunteerProjectRequestReviewer")
+  volunteerProjectRequestReviews   VolunteerProjectRequestReview[] @relation("VolunteerProjectRequestReviewAuthor")
+  disbursementsExecuted            AllowanceDisbursement[]         @relation("DisbursementExecutedBy")
 
   auditLogs    AuditLog[] @relation("AuditActor")
   targetedLogs AuditLog[] @relation("AuditTarget")
@@ -462,16 +475,18 @@ model VolunteerApplication {
   status      ApplicationStatus @default(AWAITING_PAYMENT)
   submittedAt DateTime          @default(now()) @db.Timestamptz(6)
 
-  departmentId      String? @db.Uuid
-  preferredBranchId String  @db.Uuid
+  departmentId       String  @db.Uuid
+  preferredBranchId  String  @db.Uuid
+  preferredProjectId String? @db.Uuid
 
   person Person @relation(fields: [personId], references: [id], onDelete: Restrict)
 
   submittedBy User? @relation("ApplicationSubmitter", fields: [submittedByUserId], references: [id], onDelete: SetNull)
 
-  department Department? @relation(fields: [departmentId], references: [id], onDelete: Restrict)
+  department Department @relation(fields: [departmentId], references: [id], onDelete: Restrict)
 
-  preferredBranch Branch @relation("ApplicationPreferredBranch", fields: [preferredBranchId], references: [id], onDelete: Restrict)
+  preferredBranch  Branch   @relation("ApplicationPreferredBranch", fields: [preferredBranchId], references: [id], onDelete: Restrict)
+  preferredProject Project? @relation("ApplicationPreferredProject", fields: [preferredProjectId], references: [id], onDelete: Restrict)
 
   paymentAccessToken VolunteerApplicationPaymentToken?
   payments           Payment[]
@@ -480,7 +495,8 @@ model VolunteerApplication {
   applicationSkills    ApplicationSkill[]
   applicationInterests ApplicationInterest[]
 
-  volunteer Volunteer?
+  volunteer       Volunteer?
+  projectRequests VolunteerProjectRequest[]
 
   createdAt DateTime @default(now()) @db.Timestamptz(6)
   updatedAt DateTime @updatedAt @db.Timestamptz(6)
@@ -489,6 +505,7 @@ model VolunteerApplication {
   @@index([submittedByUserId])
   @@index([departmentId])
   @@index([preferredBranchId])
+  @@index([preferredProjectId])
   @@map("volunteer_applications")
 }
 
@@ -597,6 +614,7 @@ model Volunteer {
   // ADDED
   assignments       VolunteerAssignment[]
   allowanceRequests AllowanceRequest[]
+  projectRequests   VolunteerProjectRequest[]
 
   createdAt DateTime @default(now()) @db.Timestamptz(6)
   updatedAt DateTime @updatedAt @db.Timestamptz(6)
@@ -853,8 +871,10 @@ model Project {
   createdBy  User?   @relation("ProjectCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
   reviewedBy User?   @relation("ProjectReviewedBy", fields: [reviewedById], references: [id], onDelete: SetNull)
 
-  tasks                Task[]
-  volunteerAssignments VolunteerAssignment[]
+  tasks                    Task[]
+  volunteerAssignments     VolunteerAssignment[]
+  applicationPreferences   VolunteerApplication[]    @relation("ApplicationPreferredProject")
+  volunteerProjectRequests VolunteerProjectRequest[]
 
   createdAt DateTime @default(now()) @db.Timestamptz(6)
   updatedAt DateTime @updatedAt @db.Timestamptz(6)
@@ -865,6 +885,47 @@ model Project {
   @@index([createdById])
   @@index([reviewedById])
   @@map("projects")
+}
+
+model VolunteerProjectRequest {
+  id            String @id @default(uuid()) @db.Uuid
+  volunteerId   String @db.Uuid
+  applicationId String @db.Uuid
+  projectId     String @db.Uuid
+
+  status          VolunteerProjectRequestStatus @default(PENDING)
+  requestedAt     DateTime                      @default(now()) @db.Timestamptz(6)
+  reviewedAt      DateTime?                     @db.Timestamptz(6)
+  reviewedById    String?                       @db.Uuid
+  rejectionReason String?                       @db.Text
+
+  volunteer   Volunteer                       @relation(fields: [volunteerId], references: [id], onDelete: Restrict)
+  application VolunteerApplication            @relation(fields: [applicationId], references: [id], onDelete: Restrict)
+  project     Project                         @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  reviewedBy  User?                           @relation("VolunteerProjectRequestReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+  reviews     VolunteerProjectRequestReview[]
+
+  @@index([volunteerId, status, requestedAt])
+  @@index([applicationId, status])
+  @@index([projectId, status])
+  @@index([reviewedById])
+  @@map("volunteer_project_requests")
+}
+
+model VolunteerProjectRequestReview {
+  id         String                              @id @default(uuid()) @db.Uuid
+  requestId  String                              @db.Uuid
+  reviewerId String                              @db.Uuid
+  action     VolunteerProjectRequestReviewAction
+  reason     String?                             @db.Text
+  createdAt  DateTime                            @default(now()) @db.Timestamptz(6)
+
+  request  VolunteerProjectRequest @relation(fields: [requestId], references: [id], onDelete: Restrict)
+  reviewer User                    @relation("VolunteerProjectRequestReviewAuthor", fields: [reviewerId], references: [id], onDelete: Restrict)
+
+  @@index([requestId, createdAt])
+  @@index([reviewerId])
+  @@map("volunteer_project_request_reviews")
 }
 
 // ======================================================
@@ -1183,6 +1244,7 @@ model VolunteerAssignment {
 
   attendance      VolunteerAttendance[]
   taskAssignments TaskAssignment[]
+  allowanceRequests AllowanceRequest[]
 
   createdAt DateTime @default(now()) @db.Timestamptz(6)
   updatedAt DateTime @updatedAt @db.Timestamptz(6)
@@ -1282,9 +1344,10 @@ enum DisbursementStatus {
 
 // A request to pay a volunteer a per-diem. Money has not moved yet.
 model AllowanceRequest {
-  id            String @id @default(uuid()) @db.Uuid
-  volunteerId   String @db.Uuid
-  requestedById String @db.Uuid
+  id                    String  @id @default(uuid()) @db.Uuid
+  volunteerId           String  @db.Uuid
+  requestedById         String  @db.Uuid
+  volunteerAssignmentId String? @db.Uuid
 
   amount    Decimal         @db.Decimal(12, 2) // CHECK (amount > 0) is added in the migration SQL
   currency  String          @default("ETB") @db.VarChar(3)
@@ -1298,8 +1361,9 @@ model AllowanceRequest {
   // Optimistic locking
   version Int @default(0)
 
-  volunteer   Volunteer @relation(fields: [volunteerId], references: [id], onDelete: Restrict)
-  requestedBy User      @relation("AllowanceRequestedBy", fields: [requestedById], references: [id], onDelete: Restrict)
+  volunteer           Volunteer            @relation(fields: [volunteerId], references: [id], onDelete: Restrict)
+  requestedBy         User                 @relation("AllowanceRequestedBy", fields: [requestedById], references: [id], onDelete: Restrict)
+  volunteerAssignment VolunteerAssignment? @relation(fields: [volunteerAssignmentId], references: [id], onDelete: Restrict)
 
   reviews       AllowanceReview[]
   disbursements AllowanceDisbursement[]
@@ -1308,6 +1372,7 @@ model AllowanceRequest {
   updatedAt DateTime @updatedAt @db.Timestamptz(6)
 
   @@index([volunteerId, status])
+  @@index([volunteerAssignmentId])
   @@index([status, submittedAt])
   @@index([requestedById])
   @@map("allowance_requests")

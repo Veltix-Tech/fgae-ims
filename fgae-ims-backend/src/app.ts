@@ -15,6 +15,8 @@ import areasRoutes from "./modules/areas/areas.routes.js";
 
 import volunteerInvitationRoutes from "./modules/volunteers/volunteerInvitation.routes.js";
 import volunteerApplicationRoutes from "./modules/volunteers/volunteers.routes.js";
+import volunteerProjectRequestRoutes from "./modules/volunteers/volunteerProjectRequests.routes.js";
+import volunteerAllowanceRoutes from "./modules/volunteers/volunteerAllowance.routes.js";
 import volunteerAssignmentRoutes from "./modules/volunteerAssignments/volunteerAssignments.routes.js";
 import volunteerPaymentRoutes from "./modules/volunteerPayments/volunteerPayments.routes.js";
 import volunteerAttendanceRoutes from "./modules/volunteerAttendance/volunteerAttendance.routes.js";
@@ -102,6 +104,8 @@ app.use("/areas", areasRoutes);
 // Volunteer routes
 app.use("/api/volunteers", volunteerInvitationRoutes);
 app.use("/api/volunteers", volunteerApplicationRoutes);
+app.use("/api/volunteers", volunteerAllowanceRoutes);
+app.use("/api/volunteer-project-requests", volunteerProjectRequestRoutes);
 app.use("/api/v1/projects", projectRoutes);
 app.use("/api/v1/task-assignments", taskAssignmentRoutes);
 app.use("/api/v1/tasks", taskDelegationRoutes);
