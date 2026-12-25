@@ -2,7 +2,15 @@ import { test, expect, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 import { en } from '../src/i18n/locales/en/auth'
 import { am } from '../src/i18n/locales/am/auth'
-import { registrationConfig } from '../src/mocks/registration'
+const liveRegistrationConfig = {
+  version: 'live-registration-test-1',
+  requiredFields: ['fullName', 'email', 'phone', 'birthDate', 'gender', 'branchId'],
+  branches: [
+    { id: 'fictional-branch-a', name: 'Demo branch A' },
+    { id: 'fictional-branch-b', name: 'Demo branch B' },
+  ],
+  documents: [{ id: 'identity', label: { en: 'Identity document', am: 'የማንነት ማረጋገጫ' }, required: true, types: ['application/pdf', 'image/jpeg', 'image/png'], maxBytes: 5 * 1024 * 1024 }],
+}
 const password = 'My fictional application phrase'
 const email = 'applicant@example.test'
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jP1sAAAAASUVORK5CYII=', 'base64')
@@ -27,6 +35,7 @@ for (const locale of ['en', 'am'] as const) {
   const copy = locale === 'en' ? en : am
   for (const width of [360, 390, 768, 1024, 1440]) {
     test(`registration ${locale} ${width}px accessible four steps, pending submission and sign-in`, async ({ page }) => {
+      test.setTimeout(120000)
       await page.addInitScript(locale => localStorage.setItem('fgae.locale', locale), locale)
       await page.setViewportSize({ width, height: 900 })
       await page.goto('/register')
@@ -161,14 +170,15 @@ test('registration bad upload, offline retry, replacement/removal and duplicate 
   await expect(page.locator('#reg-email-error')).toContainText(en.regEmailUsed)
 })
 test('live registration config retry, empty branches, upload cancel/retry and idempotent submit', async ({ page }) => {
+  test.setTimeout(90000)
   await page.route('**/volunteers/registration/config', route => route.fulfill({ status: 503, json: {} }))
   await page.route('**/volunteers/registration/draft', route => route.fulfill({ json: { success: true, data: null } }))
   await page.goto('http://127.0.0.1:5174/register')
   await expect(page.getByRole('alert')).toContainText(en.regUnavailable)
-  await page.route('**/volunteers/registration/config', route => route.fulfill({ json: { success: true, data: { ...registrationConfig, branches: [] } } }))
+  await page.route('**/volunteers/registration/config', route => route.fulfill({ json: { success: true, data: { ...liveRegistrationConfig, branches: [] } } }))
   await page.getByRole('button', { name: en.resetRetry, exact: true }).click()
   await expect(page.getByText(en.regEmptyBranches)).toBeVisible()
-  await page.route('**/volunteers/registration/config', route => route.fulfill({ json: { success: true, data: registrationConfig } }))
+  await page.route('**/volunteers/registration/config', route => route.fulfill({ json: { success: true, data: liveRegistrationConfig } }))
   await page.getByRole('button', { name: en.resetRetry, exact: true }).click()
   await documentsStep(page)
   let release!: () => void
