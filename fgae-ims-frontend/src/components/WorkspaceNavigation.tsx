@@ -19,6 +19,7 @@ import { canReadTaskWorkflow } from '../services/contracts/task-workflow'
 import { canReadEvaluations, canReadMyTaskProgress } from '../services/contracts/evaluations'
 import { canReadAttendanceReports, canReadAttendanceToday } from '../services/contracts/attendance-ops'
 import { canReadFinanceDashboard } from '../services/contracts/finance-dashboard'
+import { canAccessMyAllowances, canReadVolunteerProfilesOrRequests } from '../services/contracts/volunteer-extras'
 import { canReadAreas } from '../services/contracts/areas'
 import { canReadOwnApplication } from '../services/contracts/application'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -46,7 +47,7 @@ function isNavItemActive(href: string, pathname = location.pathname): boolean {
     (href === '/performance-evaluations' && (pathname.endsWith('/evaluations') || pathname.startsWith('/performance-evaluations/'))) ||
     (href === '/payments' && pathname.startsWith('/payments/') && pathname !== '/payments/new' && pathname !== '/payments/return') ||
     (href === '/payouts' && pathname.startsWith('/payouts/')) ||
-    (href === '/allowances' && pathname.startsWith('/allowances/') && pathname !== '/allowances/new') ||
+    (href === '/allowances' && pathname.startsWith('/allowances/') && pathname !== '/allowances/new' && pathname !== '/allowances/my') ||
     (href === '/budgets' && pathname.startsWith('/budgets/') && pathname !== '/budgets/new') ||
     (href === '/membership-reviews' && pathname.startsWith('/membership-reviews/')) ||
     (href === '/membership' && pathname.startsWith('/membership/applications/')) ||
@@ -155,6 +156,7 @@ export function WorkspaceNavigation() {
       ...(canReadFinanceDashboard(identity) ? [{ href: '/finance/dashboard', label: 'financeDashboardNav' as const }] : []),
       ...(canReadBudgets(identity) ? [{ href: '/budgets', label: 'budgetsNav' as const }, ...(canWriteBudgets(identity) ? [{ href: '/budgets/new', label: 'budgetsNewNav' as const }] : [])] : []),
       ...(canReadAllowances(identity) ? [{ href: '/allowances', label: 'allowancesNav' as const }] : []),
+      ...(canAccessMyAllowances(identity) ? [{ href: '/allowances/my', label: 'myAllowancesNav' as const }] : []),
       ...(canReadPayouts(identity) ? [{ href: '/payouts', label: 'payoutsNav' as const }] : []),
       ...(canReadPayments(identity) ? [{ href: '/payments', label: 'paymentsNav' as const }] : []),
     ]
@@ -166,13 +168,14 @@ export function WorkspaceNavigation() {
     ]
     if (insightItems.length) groups.push({ id: 'nav-insights', label: 'navInsights', items: insightItems })
 
-    if (canReadAreas(identity)) {
+    if (canReadAreas(identity) || canReadVolunteerProfilesOrRequests(identity)) {
       groups.push({
         id: 'nav-review',
         label: 'volunteerNav',
         items: [
-          { href: '/volunteers', label: 'volunteerNav' },
-          ...(canReview(identity) ? [{ href: '/applications', label: 'reviewNav' as const }, { href: '/volunteers/register', label: 'staffNav' as const }] : []),
+          ...(canReadAreas(identity) ? [{ href: '/volunteers', label: 'volunteerNav' as const }] : []),
+          ...(canReadVolunteerProfilesOrRequests(identity) ? [{ href: '/volunteer-profiles', label: 'volunteerProfilesNav' as const }, { href: '/volunteer-project-requests', label: 'projectRequestsNav' as const }] : []),
+          ...(canReadAreas(identity) && canReview(identity) ? [{ href: '/applications', label: 'reviewNav' as const }, { href: '/volunteers/register', label: 'staffNav' as const }] : []),
         ],
       })
     }

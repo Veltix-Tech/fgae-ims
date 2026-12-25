@@ -81,3 +81,4 @@ declare module '@task-workflow-adapter' { export const taskWorkflowService: impo
 declare module '@evaluations-adapter' { export const evaluationService: import('./services/contracts/evaluations').EvaluationService }
 declare module '@attendance-ops-adapter' { export const attendanceOpsService: import('./services/contracts/attendance-ops').AttendanceOpsService }
 declare module '@finance-dashboard-adapter' { export const financeDashboardService: import('./services/contracts/finance-dashboard').FinanceDashboardService }
+declare module '@volunteer-extras-adapter' { export const volunteerExtrasService: import('./services/contracts/volunteer-extras').VolunteerExtrasService }
