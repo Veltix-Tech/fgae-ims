@@ -25,3 +25,15 @@ export const projectReadPermissionChecker: PermissionChecker = (userId) => {
 export const projectRejectPermissionChecker: PermissionChecker = (userId) => {
   return permissionChecker(userId, PERMISSIONS.PROJECT_REJECT);
 };
+
+export const taskReadPermissionChecker: PermissionChecker = (userId) => {
+  return permissionChecker(userId, PERMISSIONS.TASK_READ);
+};
+
+export const taskCreatePermissionChecker: PermissionChecker = (userId) => {
+  return permissionChecker(userId, PERMISSIONS.TASK_CREATE);
+};
+
+export const taskUpdatePermissionChecker: PermissionChecker = (userId) => {
+  return permissionChecker(userId, PERMISSIONS.TASK_UPDATE);
+};

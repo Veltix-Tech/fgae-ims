@@ -86,7 +86,7 @@ describe("Role permissions", () => {
     ).toBe(true);
   });
 
-  it("should keep HR Officer read-only", () => {
+  it("should allow HR Officer to create authorized staff accounts", () => {
     expect(roleHasPermission("HR_OFFICER", PERMISSIONS.HR_READ)).toBe(true);
     expect(roleHasPermission("HR_OFFICER", PERMISSIONS.FINANCE_READ)).toBe(
       true,
@@ -180,9 +180,7 @@ describe("Role permissions", () => {
     expect(roleHasPermission("FIELD_SUPERVISOR", PERMISSIONS.USER_CREATE)).toBe(
       false,
     );
-    expect(roleHasPermission("HR_OFFICER", PERMISSIONS.USER_CREATE)).toBe(
-      false,
-    );
+    expect(roleHasPermission("HR_OFFICER", PERMISSIONS.USER_CREATE)).toBe(true);
     expect(roleHasPermission("FINANCE_OFFICER", PERMISSIONS.USER_CREATE)).toBe(
       false,
     );
@@ -260,7 +258,5 @@ describe("Role permissions", () => {
   });
 });
 it("should allow Area Manager to assign roles", () => {
-  expect(
-    roleHasPermission("AREA_MANAGER", PERMISSIONS.ROLE_ASSIGN),
-  ).toBe(true);
+  expect(roleHasPermission("AREA_MANAGER", PERMISSIONS.ROLE_ASSIGN)).toBe(true);
 });

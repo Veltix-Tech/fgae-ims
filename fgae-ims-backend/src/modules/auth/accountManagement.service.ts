@@ -1,6 +1,8 @@
 import { Prisma, type BuiltInRole } from "@prisma/client";
 import prisma from "../../config/db.js";
 import { AppError } from "../../utils/AppError.js";
+import { generateTemporaryPassword } from "./credentials.js";
+import { hashPassword } from "../../utils/password.js";
 
 type CreateStaffInput = {
   actorId: string;
@@ -43,15 +45,26 @@ const DELEGATION: Record<string, string[]> = {
     "FINANCE_OFFICER",
     "VOLUNTEER",
   ],
+
   AREA_MANAGER: [
     "PROJECT_MANAGER",
     "BRANCH_MANAGER",
     "VOLUNTEER_MANAGER",
     "FIELD_SUPERVISOR",
+    "FINANCE_OFFICER",
     "HR_OFFICER",
+  ],
+
+  HR_OFFICER: [
+    "PROJECT_MANAGER",
+    "BRANCH_MANAGER",
+    "VOLUNTEER_MANAGER",
+    "FIELD_SUPERVISOR",
     "FINANCE_OFFICER",
   ],
+
   BRANCH_MANAGER: ["VOLUNTEER_MANAGER", "FIELD_SUPERVISOR"],
+
   VOLUNTEER_MANAGER: ["VOLUNTEER"],
 };
 
@@ -62,6 +75,9 @@ export const createStaffAccount = async (input: CreateStaffInput) => {
   const firstName = input.firstName.trim();
   const middleName = input.middleName?.trim() || null;
   const lastName = input.lastName.trim();
+
+  const temporaryPassword = generateTemporaryPassword();
+  const passwordHash = await hashPassword(temporaryPassword);
 
   if (!email || !firstName || !lastName) {
     throw new AppError("Email, first name, and last name are required", 400);
@@ -204,6 +220,22 @@ export const createStaffAccount = async (input: CreateStaffInput) => {
         }
       }
 
+      if (actorRole === "HR_OFFICER") {
+        const actorBranchIds = actor.assignments
+          .filter(
+            (assignment) => assignment.organizationId === input.organizationId,
+          )
+          .map((assignment) => assignment.branchId)
+          .filter((id): id is string => id !== null);
+
+        if (!branchId || !actorBranchIds.includes(branchId)) {
+          throw new AppError(
+            "You can only create accounts within your assigned branch",
+            403,
+          );
+        }
+      }
+
       // 5. Prevent duplicate accounts.
       const existingUser = await tx.user.findFirst({
         where: {
@@ -270,7 +302,7 @@ export const createStaffAccount = async (input: CreateStaffInput) => {
           firstName,
           middleName,
           lastName,
-          status: "PENDING",
+          status: "ACTIVE",
         },
         select: {
           id: true,
@@ -281,6 +313,14 @@ export const createStaffAccount = async (input: CreateStaffInput) => {
           lastName: true,
           status: true,
           createdAt: true,
+        },
+      });
+
+      await tx.userCredential.create({
+        data: {
+          userId: user.id,
+          passwordHash,
+          passwordChangedAt: new Date(),
         },
       });
 
@@ -334,6 +374,7 @@ export const createStaffAccount = async (input: CreateStaffInput) => {
         areaId,
         branchId,
         roleAssignmentId: roleAssignment.id,
+        initialPassword: temporaryPassword,
       };
     },
     {

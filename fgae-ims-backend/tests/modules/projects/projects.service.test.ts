@@ -18,6 +18,14 @@ describe("Project service", () => {
     list: vi.fn(),
     submit: vi.fn(),
     review: vi.fn(),
+    createTask: vi.fn(),
+    updateTask: vi.fn(),
+    listTasks: vi.fn(),
+  };
+
+  const audit = {
+    actorId: "user-1",
+    request: {} as never,
   };
 
   const service = createProjectService(repository);
@@ -40,28 +48,49 @@ describe("Project service", () => {
   it("creates a project in the actor's area", async () => {
     repository.create.mockResolvedValue({ id: "project-1" });
 
-    await service.create("user-1", {
-      programId: "11111111-1111-4111-8111-111111111111",
-      areaId: "area-1",
-      name: "Test project",
-      startDate: "2026-12-01",
-      tasks: [{ title: "First task" }],
-    });
+    await service.create(
+      "user-1",
+      {
+        programId: "11111111-1111-4111-8111-111111111111",
+        areaId: "area-1",
+        name: "Test project",
+        startDate: "2026-12-01",
+        tasks: [
+          {
+            departmentId: "department-1",
+            title: "First task",
+            priority: "MEDIUM",
+          },
+        ],
+      },
+      audit,
+    );
 
     expect(repository.create).toHaveBeenCalledWith(
       expect.objectContaining({ createdById: "user-1" }),
+      audit,
     );
   });
 
   it("rejects project creation outside the actor's area", async () => {
     await expect(
-      service.create("user-1", {
-        programId: "11111111-1111-4111-8111-111111111111",
-        areaId: "area-2",
-        name: "Test project",
-        startDate: "2026-12-01",
-        tasks: [{ title: "First task" }],
-      }),
+      service.create(
+        "user-1",
+        {
+          programId: "11111111-1111-4111-8111-111111111111",
+          areaId: "area-2",
+          name: "Test project",
+          startDate: "2026-12-01",
+          tasks: [
+            {
+              departmentId: "department-1",
+              title: "First task",
+              priority: "MEDIUM",
+            },
+          ],
+        },
+        audit,
+      ),
     ).rejects.toMatchObject({ statusCode: 403 });
 
     expect(repository.create).not.toHaveBeenCalled();
@@ -104,7 +133,7 @@ describe("Project service", () => {
     });
 
     await expect(
-      service.update("user-1", "project-1", { name: "Updated project" }),
+      service.update("user-1", "project-1", { name: "Updated project" }, audit),
     ).rejects.toMatchObject({ statusCode: 409 });
 
     expect(repository.update).not.toHaveBeenCalled();
@@ -113,17 +142,18 @@ describe("Project service", () => {
   it("submits a draft project", async () => {
     repository.submit.mockResolvedValue({ status: "SUBMITTED" });
 
-    await service.submit("user-1", "project-1");
+    await service.submit("user-1", "project-1", audit);
 
     expect(repository.submit).toHaveBeenCalledWith(
       "project-1",
       expect.any(Date),
+      audit,
     );
   });
 
   it("rejects review of a project that is not submitted", async () => {
     await expect(
-      service.review("manager-1", "project-1", { decision: "APPROVE" }),
+      service.review("manager-1", "project-1", { decision: "APPROVE" }, audit),
     ).rejects.toMatchObject({ statusCode: 409 });
 
     expect(repository.review).not.toHaveBeenCalled();

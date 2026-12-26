@@ -18,6 +18,15 @@ const errorHandler: ErrorRequestHandler = (err, req, res, next) => {
     return;
   }
 
+  // Handle request body size limit errors.
+  if (err?.type === "entity.too.large") {
+    res.status(413).json({
+      status: "error",
+      message: "Request body exceeds the allowed size",
+    });
+    return;
+  }
+
   // Handle known Prisma database errors.
   if (err instanceof Prisma.PrismaClientKnownRequestError) {
     switch (err.code) {

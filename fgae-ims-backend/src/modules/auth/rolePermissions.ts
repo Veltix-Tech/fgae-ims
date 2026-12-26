@@ -107,11 +107,13 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<
   HR_OFFICER: [
     // HR-specific oversight
     PERMISSIONS.HR_READ,
+    PERMISSIONS.USER_CREATE,
 
     // Staff and organizational records
     PERMISSIONS.USER_READ,
     PERMISSIONS.AREA_READ,
     PERMISSIONS.BRANCH_READ,
+    PERMISSIONS.USER_PASSWORD_RESET,
 
     // Volunteer lifecycle and field operations
     PERMISSIONS.VOLUNTEER_READ,

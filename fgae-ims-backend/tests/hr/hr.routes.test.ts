@@ -127,11 +127,47 @@ describe("HR HTTP routes", () => {
     );
   });
 
-  it("does not expose write endpoints", async () => {
+  it("registers the staff creation endpoint and validates its body", async () => {
     const response = await request(app)
       .post("/hr/staff")
       .set("x-test-user", "hr-user");
 
-    expect(response.status).toBe(404);
+    expect(response.status).toBe(400);
+  });
+
+  it("rejects Excel preview when no file is uploaded", async () => {
+    const response = await request(app)
+      .post("/hr/staff/import/preview")
+      .set("x-test-user", "hr-user");
+
+    expect(response.status).toBe(400);
+  });
+
+  it("rejects Excel confirmation without staff rows", async () => {
+    const response = await request(app)
+      .post("/hr/staff/import/confirm")
+      .set("x-test-user", "hr-user")
+      .send({});
+
+    expect(response.status).toBe(400);
+  });
+
+  it("rejects unsupported HR export types", async () => {
+    const response = await request(app)
+      .get("/hr/export/invalid")
+      .set("x-test-user", "hr-user");
+
+    expect(response.status).toBe(400);
+  });
+  it("downloads the staff Excel import template", async () => {
+    const response = await request(app)
+      .get("/hr/staff/import/template")
+      .set("x-test-user", "hr-user");
+
+    expect(response.status).toBe(200);
+    expect(response.headers["content-type"]).toContain("spreadsheetml");
+    expect(response.headers["content-disposition"]).toContain(
+      "staff-import-template.xlsx",
+    );
   });
 });
