@@ -8,6 +8,7 @@ import {
   getApplicationById,
   canAccessBranch,
   getActiveDepartments,
+  getVolunteerProjectOptions,
 } from "./volunteers.service.js";
 
 import type { CreateApplicationInput } from "./volunteers.schema.js";
@@ -26,6 +27,23 @@ export const getDepartments = async (
       metadata: {
         timestamp: new Date().toISOString(),
       },
+    });
+  } catch (error) {
+    handleError(error, res);
+  }
+};
+
+export const getProjectOptions = async (
+  _req: Request,
+  res: Response,
+): Promise<void> => {
+  try {
+    const projects = await getVolunteerProjectOptions();
+    res.status(200).json({
+      success: true,
+      message: "Volunteer project options retrieved successfully",
+      data: projects,
+      metadata: { timestamp: new Date().toISOString() },
     });
   } catch (error) {
     handleError(error, res);

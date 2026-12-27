@@ -3,14 +3,15 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   transaction: vi.fn(),
   userFindUnique: vi.fn(),
+  userCreate: vi.fn(),
+  userCredentialCreate: vi.fn(),
+  userRoleCreate: vi.fn(),
   organizationFindUnique: vi.fn(),
   areaFindUnique: vi.fn(),
   branchFindUnique: vi.fn(),
   userFindFirst: vi.fn(),
   roleFindUnique: vi.fn(),
   userRoleFindMany: vi.fn(),
-  userCreate: vi.fn(),
-  userRoleCreate: vi.fn(),
   assignmentCreate: vi.fn(),
   auditLogCreate: vi.fn(),
 }));
@@ -28,6 +29,9 @@ const tx = {
     findUnique: mocks.userFindUnique,
     findFirst: mocks.userFindFirst,
     create: mocks.userCreate,
+  },
+  userCredential: {
+    create: mocks.userCredentialCreate,
   },
   organization: {
     findUnique: mocks.organizationFindUnique,
@@ -133,9 +137,11 @@ describe("createStaffAccount", () => {
       firstName: "Staff",
       middleName: "Test",
       lastName: "Member",
-      status: "PENDING",
+      status: "ACTIVE",
       createdAt: new Date(),
     });
+
+    mocks.userCredentialCreate?.mockResolvedValue({});
 
     mocks.userRoleCreate.mockResolvedValue({
       id: "new-role-assignment",
@@ -145,7 +151,7 @@ describe("createStaffAccount", () => {
     mocks.auditLogCreate.mockResolvedValue({});
   });
 
-  it("allows Super Admin to create a pending staff account", async () => {
+  it("allows Super Admin to create an active staff account", async () => {
     mocks.userFindUnique.mockResolvedValue(superAdmin);
 
     const result = await createStaffAccount({
@@ -153,7 +159,7 @@ describe("createStaffAccount", () => {
       actorId: "admin-1",
     });
 
-    expect(result.user.status).toBe("PENDING");
+    expect(result.user.status).toBe("ACTIVE");
     expect(result.role).toBe("VOLUNTEER_MANAGER");
 
     expect(mocks.userCreate).toHaveBeenCalledWith(
@@ -161,7 +167,7 @@ describe("createStaffAccount", () => {
         data: expect.objectContaining({
           email: "staff@example.com",
           firstName: "Staff",
-          status: "PENDING",
+          status: "ACTIVE",
         }),
       }),
     );

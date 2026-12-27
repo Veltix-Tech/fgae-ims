@@ -17,7 +17,11 @@ import {
   getApplications,
   getApplication,
   getDepartments,
+  getProjectOptions,
 } from "./volunteers.controller.js";
+import { authenticate as profileAuthenticate } from "../../middleware/authenticate.js";
+import { authorize as profileAuthorize } from "../../middleware/authorize.js";
+import { getVolunteerProfileController, listVolunteerProfilesController } from "./volunteerProfile.controller.js";
 
 const router = Router();
 
@@ -26,6 +30,30 @@ const router = Router();
 // ==========================================
 
 router.get("/departments", getDepartments);
+router.get("/projects/options", getProjectOptions);
+
+router.get(
+  "/profiles",
+  profileAuthenticate,
+  profileAuthorize(PERMISSIONS.VOLUNTEER_READ, hasPermission),
+  listVolunteerProfilesController,
+);
+router.get(
+  "/profiles/unassigned",
+  profileAuthenticate,
+  profileAuthorize(PERMISSIONS.VOLUNTEER_READ, hasPermission),
+  (req, _res, next) => {
+    req.query.unassignedOnly = "true";
+    next();
+  },
+  listVolunteerProfilesController,
+);
+router.get(
+  "/profiles/:id",
+  profileAuthenticate,
+  profileAuthorize(PERMISSIONS.VOLUNTEER_READ, hasPermission),
+  getVolunteerProfileController,
+);
 
 // ==========================================
 // PUBLIC APPLICATION SUBMISSION

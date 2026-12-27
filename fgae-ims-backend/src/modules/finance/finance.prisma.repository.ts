@@ -8,6 +8,7 @@ import {
 import type { PrismaClient } from "@prisma/client";
 
 import prisma from "../../config/db.js";
+import { AppError } from "../../utils/AppError.js";
 import { loadAccessContext } from "../auth/accessService.js";
 import {
   hasScopeAccess,
@@ -74,6 +75,7 @@ const mapAllowance = (record: DbAllowance): AllowanceRequest | null => {
   return {
     id: record.id,
     volunteerId: record.volunteerId,
+    volunteerAssignmentId: record.volunteerAssignmentId,
     amount: Number(record.amount),
     currency: record.currency,
     reason: record.reason,
@@ -162,7 +164,13 @@ const repository: AllowanceRepository = {
   async create(input: CreateAllowanceInput & { requestedById: string }) {
     const user = await prisma.user.findUnique({
       where: { id: input.requestedById },
-      select: { personId: true },
+      select: {
+        personId: true,
+        roleAssignments: {
+          where: { revokedAt: null },
+          select: { role: { select: { code: true } } },
+        },
+      },
     });
 
     if (!user?.personId) {
@@ -178,10 +186,54 @@ const repository: AllowanceRepository = {
       throw new Error("Volunteer profile not found.");
     }
 
+    if (!input.volunteerAssignmentId) {
+      const isVolunteer = user.roleAssignments.some(
+        ({ role }) => role.code === "VOLUNTEER",
+      );
+      if (isVolunteer) {
+        throw new AppError(
+          "An active volunteer assignment is required for an allowance request.",
+          400,
+        );
+      }
+    }
+
+    let assignmentId: string | null = null;
+    if (input.volunteerAssignmentId) {
+      const assignment = await prisma.volunteerAssignment.findFirst({
+        where: {
+          id: input.volunteerAssignmentId,
+          volunteerId: volunteer.id,
+          status: AssignmentStatus.ACTIVE,
+        },
+        select: { id: true, startDate: true, endDate: true },
+      });
+      const currentDate = new Date(
+        `${new Intl.DateTimeFormat("en-CA", {
+          timeZone: "Africa/Addis_Ababa",
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit",
+        }).format(new Date())}T00:00:00.000Z`,
+      );
+      if (
+        !assignment ||
+        assignment.startDate > currentDate ||
+        (assignment.endDate !== null && assignment.endDate < currentDate)
+      ) {
+        throw new AppError(
+          "The selected volunteer assignment is not currently eligible.",
+          400,
+        );
+      }
+      assignmentId = assignment.id;
+    }
+
     const created = await prisma.allowanceRequest.create({
       data: {
         volunteerId: volunteer.id,
         requestedById: input.requestedById,
+        ...(assignmentId ? { volunteerAssignmentId: assignmentId } : {}),
         amount: input.amount,
         currency: input.currency,
         reason: input.reason,

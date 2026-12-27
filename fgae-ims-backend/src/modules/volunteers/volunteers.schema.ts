@@ -62,6 +62,8 @@ export const createApplicationSchema = z
 
     departmentId: z.string().uuid(),
 
+    projectId: z.string().uuid().optional(),
+
     preferredBranchId: z.string().uuid(),
 
     availability: z.record(z.string(), z.unknown()).optional(),

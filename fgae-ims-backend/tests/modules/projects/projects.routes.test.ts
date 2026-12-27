@@ -73,14 +73,19 @@ describe("Project HTTP routes", () => {
     mocks.review.mockResolvedValue({ id: projectId, status: "APPROVED" });
   });
 
-    it("does not let the approve route reject a project", async () => {
+    it("always approves on the approve route, even if the body asks for a rejection", async () => {
     const response = await request(app)
       .post(`/projects/${projectId}/approve`)
       .set("x-test-user", "area-manager-1")
       .send({ decision: "REJECT" });
 
-    expect(response.status).toBe(400);
-    expect(mocks.review).not.toHaveBeenCalled();
+    expect(response.status).toBe(200);
+    expect(mocks.review).toHaveBeenCalledWith(
+      "area-manager-1",
+      projectId,
+      expect.objectContaining({ decision: "APPROVE" }),
+      expect.objectContaining({ actorId: "area-manager-1" }),
+    );
   });
 
   it("always rejects through the reject route", async () => {
@@ -158,7 +163,10 @@ describe("Project HTTP routes", () => {
         name: "Community Health Project",
         branchId: "44444444-4444-4444-8444-444444444444",
       }),
-      expect.objectContaining({ actorId: "manager-1" }),
+      expect.objectContaining({
+        actorId: "manager-1",
+        request: expect.any(Object),
+      }),
     );
   });
 
@@ -177,7 +185,10 @@ describe("Project HTTP routes", () => {
       "manager-1",
       projectId,
       { name: "Updated project name" },
-      expect.objectContaining({ actorId: "manager-1" }),
+      expect.objectContaining({
+        actorId: "manager-1",
+        request: expect.any(Object),
+      }),
     );
   });
 
@@ -196,7 +207,10 @@ describe("Project HTTP routes", () => {
     expect(mocks.submit).toHaveBeenCalledWith(
       "manager-1",
       projectId,
-      expect.objectContaining({ actorId: "manager-1" }),
+      expect.objectContaining({
+        actorId: "manager-1",
+        request: expect.any(Object),
+      }),
     );
   });
 
@@ -214,8 +228,12 @@ describe("Project HTTP routes", () => {
       "area-manager-1",
       projectId,
       { decision: "APPROVE" },
-      expect.objectContaining({ actorId: "area-manager-1" }),
+      expect.objectContaining({
+        actorId: "area-manager-1",
+        request: expect.any(Object),
+      }),
     );
+    expect.any(Object);
   });
 
   it("allows an Area Manager to reject a project with a reason", async () => {
@@ -236,7 +254,10 @@ describe("Project HTTP routes", () => {
         decision: "REJECT",
         rejectionReason: "Insufficient project details",
       }),
-      expect.objectContaining({ actorId: "area-manager-1" }),
+      expect.objectContaining({
+        actorId: "area-manager-1",
+        request: expect.any(Object),
+      }),
     );
   });
 

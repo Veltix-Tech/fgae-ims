@@ -18,6 +18,7 @@ const { prisma, transaction } = vi.hoisted(() => {
     auditLog: { create: vi.fn() },
     volunteerNumberCounter: { upsert: vi.fn() },
     volunteer: { create: vi.fn() },
+    volunteerProjectRequest: { findFirst: vi.fn(), create: vi.fn() },
     notification: { create: vi.fn() },
   };
 
@@ -137,6 +138,7 @@ describe("volunteer registration payments", () => {
       applicationInterests: [],
       volunteer: null,
       payments: [],
+      preferredProjectId: null,
     });
     transaction.volunteerNumberCounter.upsert.mockResolvedValue({
       lastNumber: 7,
@@ -147,6 +149,8 @@ describe("volunteer registration payments", () => {
     });
     transaction.payment.update.mockResolvedValue({ id: paymentId });
     transaction.notification.create.mockResolvedValue({});
+    transaction.volunteerProjectRequest.findFirst.mockResolvedValue(null);
+    transaction.volunteerProjectRequest.create.mockResolvedValue({ id: "request-id" });
     transaction.auditLog.create.mockResolvedValue({});
     prisma.payment.update.mockResolvedValue({
       ...payment,
@@ -461,6 +465,127 @@ describe("volunteer registration payments", () => {
       }),
     );
     expect(sendVolunteerAccountInvitation).toHaveBeenCalledTimes(1);
+  });
+
+  it("creates one pending project request when registration includes a preference", async () => {
+    transaction.volunteerApplication.findUnique.mockResolvedValueOnce({
+      id: applicationId,
+      personId: "person-id",
+      status: "AWAITING_PAYMENT",
+      departmentId,
+      preferredProjectId: "project-id",
+      submittedByUserId: null,
+      person: { email: "applicant@example.test" },
+      applicationSkills: [],
+      applicationInterests: [],
+      volunteer: null,
+      payments: [],
+    });
+    transaction.payment.findUniqueOrThrow.mockResolvedValue(payment);
+    prisma.payment.findUniqueOrThrow.mockResolvedValue({ ...payment, status: "VERIFIED" });
+
+    await finalizeVerifiedPayment(
+      paymentId,
+      {
+        paymentReference: payment.paymentReference,
+        merchantOrderId: payment.merchantOrderId,
+        providerOrderReference: payment.providerOrderReference,
+        transactionReference: "provider-transaction",
+        amount: "75.00",
+        currency: "ETB",
+        status: "VERIFIED",
+      },
+      "QUERY",
+    );
+
+    expect(transaction.volunteerProjectRequest.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({
+        volunteerId: "volunteer-id",
+        applicationId,
+        projectId: "project-id",
+        status: "PENDING",
+      }),
+    });
+  });
+
+  it("is idempotent for repeated callbacks with a selected project", async () => {
+    const selectedApplication = {
+      id: applicationId,
+      personId: "person-id",
+      status: "AWAITING_PAYMENT",
+      departmentId,
+      preferredProjectId: "project-id",
+      submittedByUserId: null,
+      person: { email: "applicant@example.test" },
+      applicationSkills: [],
+      applicationInterests: [],
+      volunteer: null,
+      payments: [],
+    };
+    transaction.volunteerApplication.findUnique
+      .mockResolvedValueOnce(selectedApplication)
+      .mockResolvedValueOnce({ ...selectedApplication, status: "REGISTERED", volunteer: { id: "volunteer-id" } });
+    transaction.payment.findUniqueOrThrow
+      .mockResolvedValueOnce(payment)
+      .mockResolvedValueOnce({ ...payment, status: "VERIFIED" });
+    prisma.payment.findUniqueOrThrow.mockResolvedValue({ ...payment, status: "VERIFIED" });
+
+    const callback = {
+      paymentReference: payment.paymentReference,
+      merchantOrderId: payment.merchantOrderId,
+      providerOrderReference: payment.providerOrderReference,
+      transactionReference: "provider-transaction",
+      amount: "75.00",
+      currency: "ETB",
+      status: "VERIFIED" as const,
+    };
+
+    await finalizeVerifiedPayment(paymentId, callback, "QUERY");
+    await finalizeVerifiedPayment(paymentId, callback, "QUERY");
+
+    expect(transaction.volunteer.create).toHaveBeenCalledTimes(1);
+    expect(transaction.volunteerProjectRequest.create).toHaveBeenCalledTimes(1);
+    expect(transaction.volunteerApplication.update).toHaveBeenCalledWith(
+      expect.objectContaining({ data: { status: "REGISTERED" } }),
+    );
+    expect(transaction.payment.update).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ status: "VERIFIED" }) }),
+    );
+    expect(transaction.notification.create).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not finalize payment when project request creation fails", async () => {
+    transaction.volunteerApplication.findUnique.mockReset();
+    transaction.payment.findUniqueOrThrow.mockReset();
+    transaction.volunteerApplication.findUnique.mockResolvedValue({
+      id: applicationId,
+      personId: "person-id",
+      status: "AWAITING_PAYMENT",
+      departmentId,
+      preferredProjectId: "project-id",
+      submittedByUserId: null,
+      person: { email: "applicant@example.test" },
+      applicationSkills: [],
+      applicationInterests: [],
+      volunteer: null,
+      payments: [],
+    });
+    transaction.payment.findUniqueOrThrow.mockResolvedValue(payment);
+    transaction.volunteerProjectRequest.create.mockRejectedValueOnce(new Error("request creation failed"));
+
+    await expect(finalizeVerifiedPayment(paymentId, {
+      paymentReference: payment.paymentReference,
+      merchantOrderId: payment.merchantOrderId,
+      providerOrderReference: payment.providerOrderReference,
+      transactionReference: "provider-transaction",
+      amount: "75.00",
+      currency: "ETB",
+      status: "VERIFIED",
+    }, "QUERY")).rejects.toThrow("request creation failed");
+
+    expect(transaction.payment.update).not.toHaveBeenCalled();
+    expect(transaction.volunteerApplication.update).not.toHaveBeenCalled();
+    expect(transaction.notification.create).not.toHaveBeenCalled();
   });
 
   it("does not invoke finalization when provider amount differs", async () => {

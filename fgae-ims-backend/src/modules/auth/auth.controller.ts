@@ -1,12 +1,9 @@
-
-
 import type { Request, Response, NextFunction } from "express";
 
 import { createStaffAccountWithInvitation } from "./staffInvitation.service.js";
-import { activateAccount } from "./activation.service.js";
-import { resendActivationInvitation } from "./resendActivation.service.js";
 import { getCurrentUser } from "./currentUser.service.js";
 import { assignUserRole } from "./roleManagement.service.js";
+import { adminResetPassword } from "./adminPasswordReset.service.js";
 
 import { AppError } from "../../utils/AppError.js";
 
@@ -28,14 +25,10 @@ export const login = async (
   next: NextFunction,
 ): Promise<void> => {
   try {
-    const result = await loginWithDatabase(
-      req.body.email,
-      req.body.password,
-      {
-        ipAddress: req.ip,
-        userAgent: req.get("user-agent") ?? undefined,
-      },
-    );
+    const result = await loginWithDatabase(req.body.email, req.body.password, {
+      ipAddress: req.ip,
+      userAgent: req.get("user-agent") ?? undefined,
+    });
 
     // Keep the refresh token in an HTTP-only cookie.
     res.cookie("refreshToken", result.refreshToken, refreshCookieOptions);
@@ -185,54 +178,16 @@ export const createStaff = async (
 
     res.status(201).json({
       status: "success",
-      message: result.invitationSent
-        ? "Staff account created and activation invitation sent"
-        : "Staff account created, but activation email could not be sent",
+      message:
+        "Staff account created successfully. Share the temporary credentials securely.",
       data: {
         user: result.user,
         role: result.role,
         organizationId: result.organizationId,
         areaId: result.areaId,
         branchId: result.branchId,
-        invitationSent: result.invitationSent,
+        initialPassword: result.initialPassword,
       },
-    });
-  } catch (error) {
-    next(error);
-  }
-};
-
-export const activate = async (
-  req: Request,
-  res: Response,
-  next: NextFunction,
-) => {
-  try {
-    const { activationToken, password } = req.body;
-
-    await activateAccount(activationToken, password);
-
-    return res.status(200).json({
-      message: "Account activated successfully.",
-    });
-  } catch (error) {
-    next(error);
-  }
-};
-
-export const resendActivation = async (
-  req: Request,
-  res: Response,
-  next: NextFunction,
-) => {
-  try {
-    const { email } = req.body;
-
-    await resendActivationInvitation(email);
-
-    return res.status(200).json({
-      message:
-        "If an eligible account exists, an activation invitation will be sent.",
     });
   } catch (error) {
     next(error);
@@ -281,17 +236,47 @@ export const assignStaffRole = async (
       roleCode,
       scope,
       reason,
-     metadata: {
-  ...(req.ip ? { ipAddress: req.ip } : {}),
-  ...(req.get("user-agent")
-    ? { userAgent: req.get("user-agent")! }
-    : {}),
-},
+      metadata: {
+        ...(req.ip ? { ipAddress: req.ip } : {}),
+        ...(req.get("user-agent") ? { userAgent: req.get("user-agent")! } : {}),
+      },
     });
 
     res.status(200).json({
       status: "success",
       message: "Staff role assigned successfully",
+      data: result,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const resetUserPassword = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> => {
+  try {
+    const actorId = req.auth?.userId;
+
+    if (!actorId) {
+      throw new AppError("Authentication required", 401);
+    }
+
+    const result = await adminResetPassword({
+      actorId,
+      targetUserId: req.body.targetUserId,
+      metadata: {
+        ...(req.ip ? { ipAddress: req.ip } : {}),
+        ...(req.get("user-agent") ? { userAgent: req.get("user-agent")! } : {}),
+      },
+    });
+
+    res.status(200).json({
+      status: "success",
+      message:
+        "Password reset successfully. Share the temporary password securely.",
       data: result,
     });
   } catch (error) {

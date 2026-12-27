@@ -15,7 +15,7 @@ describe("Create staff controller", () => {
     user: {
       id: "user-123",
       email: "staff@example.com",
-      status: "PENDING",
+      status: "ACTIVE",
     },
     role: "BRANCH_MANAGER",
     organizationId: "org-123",
@@ -23,6 +23,7 @@ describe("Create staff controller", () => {
     branchId: "branch-123",
     roleAssignmentId: "assignment-123",
     invitationSent: true,
+    initialPassword: "123456",
   };
 
   const createMocks = (userId?: string) => {
@@ -76,8 +77,10 @@ describe("Create staff controller", () => {
     expect(res.json).toHaveBeenCalledWith(
       expect.objectContaining({
         status: "success",
+        message:
+          "Staff account created successfully. Share the temporary credentials securely.",
         data: expect.objectContaining({
-          invitationSent: true,
+          initialPassword: "123456",
         }),
       }),
     );
@@ -96,25 +99,23 @@ describe("Create staff controller", () => {
     expect(response.data).not.toHaveProperty("activationToken");
   });
 
-  it("returns a successful account creation response when email fails", async () => {
-    mocks.createStaffAccountWithInvitation.mockResolvedValue({
-      ...accountResult,
-      invitationSent: false,
-    });
+  it("creates an account successfully without an activation email", async () => {
+    const { req, res, next } = createMocks("actor-123");
 
-    const { req, res } = createMocks("actor-123");
-
-    await createStaff(req, res, vi.fn());
+    await createStaff(req, res, next);
 
     expect(res.status).toHaveBeenCalledWith(201);
+
     expect(res.json).toHaveBeenCalledWith(
       expect.objectContaining({
-        message: expect.stringContaining("could not be sent"),
+        status: "success",
         data: expect.objectContaining({
-          invitationSent: false,
+          initialPassword: "123456",
         }),
       }),
     );
+
+    expect(next).not.toHaveBeenCalled();
   });
 
   it("rejects a request without an authenticated user", async () => {

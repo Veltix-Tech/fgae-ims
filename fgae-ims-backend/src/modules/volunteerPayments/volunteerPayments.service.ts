@@ -520,6 +520,7 @@ export const finalizeVerifiedPayment = async (
           personId: true,
           status: true,
           departmentId: true,
+          preferredProjectId: true,
           submittedByUserId: true,
           person: { select: { email: true } },
           applicationSkills: {
@@ -592,6 +593,29 @@ export const finalizeVerifiedPayment = async (
         },
         select: { id: true, volunteerNumber: true },
       });
+
+      if (application.preferredProjectId) {
+        const existingProjectRequest =
+          await transaction.volunteerProjectRequest.findFirst({
+            where: {
+              applicationId: application.id,
+              projectId: application.preferredProjectId,
+              status: "PENDING",
+            },
+            select: { id: true },
+          });
+
+        if (!existingProjectRequest) {
+          await transaction.volunteerProjectRequest.create({
+            data: {
+              volunteerId: volunteer.id,
+              applicationId: application.id,
+              projectId: application.preferredProjectId,
+              status: "PENDING",
+            },
+          });
+        }
+      }
 
       const verifiedPayment = await transaction.payment.update({
         where: { id: payment.id },

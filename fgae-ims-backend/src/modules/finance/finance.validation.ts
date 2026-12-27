@@ -4,6 +4,7 @@ export const createAllowanceSchema = z.object({
   amount: z.number().finite().positive(),
   currency: z.string().trim().length(3).toUpperCase(),
   reason: z.string().trim().min(5).max(1000),
+  volunteerAssignmentId: z.string().uuid().optional(),
 });
 
 export const rejectAllowanceSchema = z.object({

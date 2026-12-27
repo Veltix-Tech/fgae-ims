@@ -16,6 +16,7 @@ export const createTaskAssignmentRoutes = (
 ) => {
   const router = Router();
   const controller = createTaskAssignmentController(service);
+
   router.use(authenticate);
 
   const handle = (
@@ -40,3 +41,5 @@ export const createTaskAssignmentRoutes = (
 
   return router;
 };
+
+export default createTaskAssignmentRoutes;

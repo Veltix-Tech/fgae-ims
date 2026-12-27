@@ -43,6 +43,15 @@ const applicationInclude = {
     },
   },
 
+  preferredProject: {
+    select: {
+      id: true,
+      name: true,
+      status: true,
+      areaId: true,
+    },
+  },
+
   department: {
     select: {
       id: true,
@@ -93,6 +102,22 @@ export const submitApplication = async (
         throw new AppError(
           400,
           "Selected branch does not exist or is inactive",
+        );
+      }
+
+      const project = data.projectId
+        ? await tx.project.findFirst({
+            where: {
+              id: data.projectId,
+              status: { in: ["APPROVED", "ACTIVE"] },
+            },
+            select: { id: true },
+          })
+        : null;
+      if (data.projectId && !project) {
+        throw new AppError(
+          400,
+          "Selected project does not exist or is not eligible for volunteer selection",
         );
       }
 
@@ -182,6 +207,7 @@ export const submitApplication = async (
               : null,
 
           preferredBranchId: data.preferredBranchId,
+          preferredProjectId: project?.id ?? null,
           departmentId: department.id,
 
           status: "AWAITING_PAYMENT",
@@ -244,6 +270,14 @@ export const getActiveDepartments = async () => {
     orderBy: {
       name: "asc",
     },
+  });
+};
+
+export const getVolunteerProjectOptions = async () => {
+  return prisma.project.findMany({
+    where: { status: { in: ["APPROVED", "ACTIVE"] } },
+    select: { id: true, name: true, description: true, status: true, areaId: true },
+    orderBy: { name: "asc" },
   });
 };
 
