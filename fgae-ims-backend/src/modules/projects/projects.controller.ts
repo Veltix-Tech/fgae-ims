@@ -2,9 +2,10 @@ import type { Request, Response } from "express";
 import type { ZodType } from "zod";
 import { AppError } from "../../utils/AppError.js";
 import {
+  approveProjectSchema,
   createProjectSchema,
   updateProjectSchema,
-  reviewProjectSchema,
+  rejectProjectSchema,
   projectIdParamSchema,
   projectTaskParamSchema,
   listProjectsQuerySchema,
@@ -89,13 +90,26 @@ export const createProjectController = (service: ProjectService) => ({
 
   approve: async (req: Request, res: Response) => {
     const { projectId } = parse(projectIdParamSchema, req.params);
+    parse(approveProjectSchema, req.body);
     const data = await service.review(
       actorId(req),
       projectId,
-      parse(reviewProjectSchema, req.body),
+      { decision: "APPROVE" },
       { actorId: actorId(req), request: req },
     );
-    send(res, "Project reviewed successfully", data);
+    send(res, "Project approved successfully", data);
+  },
+
+  reject: async (req: Request, res: Response) => {
+    const { projectId } = parse(projectIdParamSchema, req.params);
+    const { rejectionReason } = parse(rejectProjectSchema, req.body);
+    const data = await service.review(
+      actorId(req),
+      projectId,
+      { decision: "REJECT", rejectionReason },
+      { actorId: actorId(req), request: req },
+    );
+    send(res, "Project rejected successfully", data);
   },
 
   createTask: async (req: Request, res: Response) => {

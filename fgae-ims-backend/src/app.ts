@@ -18,14 +18,12 @@ import volunteerApplicationRoutes from "./modules/volunteers/volunteers.routes.j
 import volunteerAssignmentRoutes from "./modules/volunteerAssignments/volunteerAssignments.routes.js";
 import volunteerPaymentRoutes from "./modules/volunteerPayments/volunteerPayments.routes.js";
 import volunteerAttendanceRoutes from "./modules/volunteerAttendance/volunteerAttendance.routes.js";
-import taskAssignmentRoutes from "./modules/taskAssignments/taskAssignments.routes.js";
 
 import errorHandler from "./middleware/errorHandler.js";
 import helmet from "helmet";
 import { trustProxy } from "./config/security.js";
 import swaggerUi from "swagger-ui-express";
 import openApiSpec from "./config/swagger.js";
-import volunteerAttendanceRoutes from "./modules/volunteerAttendance/volunteerAttendance.routes.js";
 import auditLogRoutes from "./modules/audit-log/audit-log.routes.js";
 import { requestContext } from "./middleware/requestContext.js";
 
@@ -114,10 +112,7 @@ app.use("/api/audit-log", auditLogRoutes);
 app.use("/audit-log", auditLogRoutes);
 
 app.use("/api/task-assignments", taskAssignmentRoutes);
-app.use(
-  "/api/projects",
-  createProjectRoutes(createProjectService(projectPrismaRepository)),
-);
+app.use("/api/projects", projectRoutes);
 
 app.use(
   "/api/finance",

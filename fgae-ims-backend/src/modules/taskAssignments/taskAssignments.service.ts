@@ -229,10 +229,15 @@ export const createTaskAssignmentService = (
         );
       }
 
-      return repository.updateStatus(assignmentId, {
-        status: input.status,
-        completedAt: input.status === "COMPLETED" ? new Date() : null,
-      }, audit);
+      return repository.updateStatus(
+        assignmentId,
+        {
+          status: input.status,
+          completedAt: input.status === "COMPLETED" ? new Date() : null,
+          expectedStatus: assignment.status,
+        },
+        audit,
+      );
     },
   };
 };

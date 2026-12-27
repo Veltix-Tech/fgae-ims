@@ -22,3 +22,20 @@ export const canCreateProjectInArea = (
 ): boolean => {
   return hasScopeAccess(context, "AREA", areaId);
 };
+
+/**
+ * Branch scope for one project. A Project Manager is limited to the
+ * branches they are assigned to; area-level roles see their whole area.
+ */
+export const canAccessProjectBranch = (
+  context: UserAccessContext,
+  branchId: string,
+  areaId: string,
+): boolean => {
+  if (context.role === "SUPER_ADMIN") return true;
+  if (context.branchIds.includes(branchId)) return true;
+  if (context.role === "PROJECT_MANAGER") return false;
+  return context.areaIds.includes(areaId);
+};
+
+export const canCreateProjectInBranch = canAccessProjectBranch;

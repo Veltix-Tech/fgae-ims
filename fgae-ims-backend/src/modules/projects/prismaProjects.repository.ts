@@ -3,13 +3,13 @@ import prisma from "../../config/db.js";
 import { AppError } from "../../utils/AppError.js";
 import { createAuditLog } from "../../utils/audit.js";
 import type {
-  CreateProjectInput,
   CreateProjectTaskInput,
   ListProjectsQuery,
   UpdateProjectInput,
   UpdateProjectTaskBodyInput,
 } from "./projects.schema.js";
 import type {
+  CreateProjectRecord,
   ProjectAuditContext,
   ProjectActor,
   ProjectRepository,
@@ -23,6 +23,7 @@ const taskInclude = {
 
 const projectInclude = {
   area: { select: { id: true, name: true, code: true } },
+  branch: { select: { id: true, code: true, name: true } },
   program: { select: { id: true, name: true } },
   tasks: { include: taskInclude, orderBy: { createdAt: "asc" as const } },
 } satisfies Prisma.ProjectInclude;
@@ -72,9 +73,21 @@ const writeAudit = (
     metadata,
   });
 
+const scopeWhere = (actor: ProjectActor): Prisma.ProjectWhereInput => {
+  if (actor.isSuperAdmin) return {};
+  const conditions: Prisma.ProjectWhereInput[] = [];
+  if (actor.branchIds.length > 0) {
+    conditions.push({ branchId: { in: [...actor.branchIds] } });
+  }
+  if (actor.role !== "PROJECT_MANAGER" && actor.areaIds.length > 0) {
+    conditions.push({ areaId: { in: [...actor.areaIds] } });
+  }
+  return conditions.length > 0 ? { OR: conditions } : { id: { in: [] } };
+};
+
 export const prismaProjectRepository: ProjectRepository = {
   async create(
-    data: CreateProjectInput & { createdById: string },
+    data: CreateProjectRecord,
     audit: ProjectAuditContext,
   ) {
     return prisma.$transaction(async (tx) => {
@@ -87,6 +100,7 @@ export const prismaProjectRepository: ProjectRepository = {
         data: {
           programId: data.programId,
           areaId: data.areaId,
+          branchId: data.branchId,
           createdById: data.createdById,
           name: data.name,
           description: data.description ?? null,
@@ -109,6 +123,13 @@ export const prismaProjectRepository: ProjectRepository = {
     return prisma.project.findUnique({
       where: { id },
       include: projectInclude,
+    });
+  },
+
+  async findBranchById(id: string) {
+    return prisma.branch.findUnique({
+      where: { id },
+      select: { id: true, areaId: true, status: true },
     });
   },
 
@@ -223,27 +244,21 @@ export const prismaProjectRepository: ProjectRepository = {
   },
 
   async list(query: ListProjectsQuery, actor: ProjectActor) {
-    const where: Prisma.ProjectWhereInput = {
-      ...(actor.isSuperAdmin
-        ? {}
-        : { areaId: { in: [...actor.areaIds] } }),
-      ...(query.status ? { status: query.status } : {}),
-      ...(query.areaId ? { areaId: query.areaId } : {}),
-      ...(query.programId ? { programId: query.programId } : {}),
-      ...(query.search
-        ? {
-            OR: [
-              { name: { contains: query.search, mode: "insensitive" } },
-              {
-                description: {
-                  contains: query.search,
-                  mode: "insensitive",
-                },
-              },
-            ],
-          }
-        : {}),
-    };
+        const filters: Prisma.ProjectWhereInput[] = [scopeWhere(actor)];
+    if (query.status) filters.push({ status: query.status });
+    if (query.areaId) filters.push({ areaId: query.areaId });
+    if (query.branchId) filters.push({ branchId: query.branchId });
+    if (query.programId) filters.push({ programId: query.programId });
+    if (query.search) {
+      filters.push({
+        OR: [
+          { name: { contains: query.search, mode: "insensitive" } },
+          { description: { contains: query.search, mode: "insensitive" } },
+        ],
+      });
+    }
+    const where: Prisma.ProjectWhereInput = { AND: filters };
+    
     const skip = (query.page - 1) * query.limit;
     const [projects, total] = await Promise.all([
       prisma.project.findMany({

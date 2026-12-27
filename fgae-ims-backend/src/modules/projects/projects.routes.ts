@@ -3,6 +3,7 @@ import { authenticate } from "../../middleware/authenticate.js";
 import { authorize } from "../../middleware/authorize.js";
 import { validate } from "../../middleware/validate.js";
 import { PERMISSIONS } from "../auth/permissions.js";
+import { permissionChecker } from "../auth/accessService.js";
 import {
   projectCreatePermissionChecker,
   projectUpdatePermissionChecker,
@@ -14,7 +15,6 @@ import {
 import {
   createProjectSchema,
   updateProjectSchema,
-  reviewProjectSchema,
   createProjectTaskSchema,
   updateProjectTaskBodySchema,
 } from "./projects.schema.js";

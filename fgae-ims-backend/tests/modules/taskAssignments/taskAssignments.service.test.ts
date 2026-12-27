@@ -274,6 +274,7 @@ describe("Task Assignment Service", () => {
       expect(repository.updateStatus).toHaveBeenCalledWith("assignment-1", {
         status: "IN_PROGRESS",
         completedAt: null,
+        expectedStatus: "PENDING",
       }, { actorId: "volunteer-1" });
     });
 
@@ -314,6 +315,10 @@ describe("Task Assignment Service", () => {
 
     it("requires approved 100 percent progress before completion", async () => {
       vi.mocked(loadAccessContext).mockResolvedValue(volunteerContext);
+      vi.mocked(repository.findById).mockResolvedValue({
+        ...assignment,
+        status: "IN_PROGRESS",
+      });
       vi.mocked(repository.canComplete).mockResolvedValue(false);
 
       await expect(

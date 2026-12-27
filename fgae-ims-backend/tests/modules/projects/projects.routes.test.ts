@@ -73,6 +73,43 @@ describe("Project HTTP routes", () => {
     mocks.review.mockResolvedValue({ id: projectId, status: "APPROVED" });
   });
 
+    it("does not let the approve route reject a project", async () => {
+    const response = await request(app)
+      .post(`/projects/${projectId}/approve`)
+      .set("x-test-user", "area-manager-1")
+      .send({ decision: "REJECT" });
+
+    expect(response.status).toBe(400);
+    expect(mocks.review).not.toHaveBeenCalled();
+  });
+
+  it("always rejects through the reject route", async () => {
+    mocks.review.mockResolvedValue({ id: projectId, status: "REJECTED" });
+
+    const response = await request(app)
+      .post(`/projects/${projectId}/reject`)
+      .set("x-test-user", "area-manager-1")
+      .send({ rejectionReason: "Insufficient project details" });
+
+    expect(response.status).toBe(200);
+    expect(mocks.review).toHaveBeenCalledWith(
+      "area-manager-1",
+      projectId,
+      { decision: "REJECT", rejectionReason: "Insufficient project details" },
+      expect.objectContaining({ actorId: "area-manager-1" }),
+    );
+  });
+
+  it("requires a rejection reason on the reject route", async () => {
+    const response = await request(app)
+      .post(`/projects/${projectId}/reject`)
+      .set("x-test-user", "area-manager-1")
+      .send({});
+
+    expect(response.status).toBe(400);
+    expect(mocks.review).not.toHaveBeenCalled();
+  });
+
   it("rejects requests without authentication", async () => {
     const response = await request(app).get("/projects");
 
@@ -93,16 +130,21 @@ describe("Project HTTP routes", () => {
     expect(mocks.list).toHaveBeenCalled();
   });
 
-  it("allows a Project Manager to create a project", async () => {
+    it("allows a Project Manager to create a project", async () => {
     const response = await request(app)
       .post("/projects")
       .set("x-test-user", "manager-1")
       .send({
         programId: "22222222-2222-4222-8222-222222222222",
-        areaId: "33333333-3333-4333-8333-333333333333",
+        branchId: "44444444-4444-4444-8444-444444444444",
         name: "Community Health Project",
         startDate: "2026-12-20",
-        tasks: [{ title: "Visit health facilities" }],
+        tasks: [
+          {
+            departmentId: "55555555-5555-4555-8555-555555555555",
+            title: "Visit health facilities",
+          },
+        ],
       });
 
     expect(response.status).toBe(201);
@@ -114,7 +156,9 @@ describe("Project HTTP routes", () => {
       "manager-1",
       expect.objectContaining({
         name: "Community Health Project",
+        branchId: "44444444-4444-4444-8444-444444444444",
       }),
+      expect.objectContaining({ actorId: "manager-1" }),
     );
   });
 
@@ -129,9 +173,12 @@ describe("Project HTTP routes", () => {
       "manager-1",
       PERMISSIONS.PROJECT_UPDATE,
     );
-    expect(mocks.update).toHaveBeenCalledWith("manager-1", projectId, {
-      name: "Updated project name",
-    });
+    expect(mocks.update).toHaveBeenCalledWith(
+      "manager-1",
+      projectId,
+      { name: "Updated project name" },
+      expect.objectContaining({ actorId: "manager-1" }),
+    );
   });
 
   it("allows a Project Manager to submit a project", async () => {
@@ -139,12 +186,18 @@ describe("Project HTTP routes", () => {
       .post(`/projects/${projectId}/submit`)
       .set("x-test-user", "manager-1");
 
+    console.log(response.body);
+
     expect(response.status).toBe(200);
     expect(mocks.permissionChecker).toHaveBeenCalledWith(
       "manager-1",
       PERMISSIONS.PROJECT_SUBMIT,
     );
-    expect(mocks.submit).toHaveBeenCalledWith("manager-1", projectId);
+    expect(mocks.submit).toHaveBeenCalledWith(
+      "manager-1",
+      projectId,
+      expect.objectContaining({ actorId: "manager-1" }),
+    );
   });
 
   it("allows an Area Manager to approve a project", async () => {
@@ -157,9 +210,12 @@ describe("Project HTTP routes", () => {
       "area-manager-1",
       PERMISSIONS.PROJECT_APPROVE,
     );
-    expect(mocks.review).toHaveBeenCalledWith("area-manager-1", projectId, {
-      decision: "APPROVE",
-    });
+    expect(mocks.review).toHaveBeenCalledWith(
+      "area-manager-1",
+      projectId,
+      { decision: "APPROVE" },
+      expect.objectContaining({ actorId: "area-manager-1" }),
+    );
   });
 
   it("allows an Area Manager to reject a project with a reason", async () => {
@@ -173,13 +229,14 @@ describe("Project HTTP routes", () => {
       "area-manager-1",
       PERMISSIONS.PROJECT_REJECT,
     );
-    expect(mocks.review).toHaveBeenCalledWith(
+        expect(mocks.review).toHaveBeenCalledWith(
       "area-manager-1",
       projectId,
       expect.objectContaining({
         decision: "REJECT",
         rejectionReason: "Insufficient project details",
       }),
+      expect.objectContaining({ actorId: "area-manager-1" }),
     );
   });
 
