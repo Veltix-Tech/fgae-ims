@@ -79,7 +79,7 @@ BEGIN
   INSERT INTO branches (id, "areaId", code, name, "updatedAt") VALUES (branch, area, 'ZZ-BR', 'ZZ Test Branch', now());
   INSERT INTO departments (id, code, name, "updatedAt") VALUES (dept, 'ZZ-DEP', 'ZZ Test Department', now());
   INSERT INTO programs (id, name, "updatedAt") VALUES (prog, 'ZZ Test Program', now());
-  INSERT INTO projects (id, "programId", "areaId", "branchId", name, "startDate", "updatedAt") VALUES (proj, prog, area, 'ZZ Test Project', '2026-01-01', now());
+  INSERT INTO projects (id, "programId", "areaId", "branchId", name, "startDate", "updatedAt") VALUES (proj, prog, area, branch, 'ZZ Test Project', '2026-01-01', now());
   INSERT INTO tasks (id, "projectId", "departmentId", title, "updatedAt") VALUES (task, proj, dept, 'ZZ Task', now());
 
   INSERT INTO persons (id, "firstName", "lastName", gender, email, phone, "dateOfBirth", "updatedAt")
@@ -173,8 +173,8 @@ BEGIN
         'INSERT INTO payments (id, "applicationId", amount, "paymentReference", "merchantOrderId") VALUES (gen_random_uuid(), %L, 0, %L, %L)', app, 'ZZ-PAY-ZERO', 'ZZ-PAY-ZERO'), '23514');
   results := results || pg_temp.expect('disbursement: amount 0 is rejected', format(
     'INSERT INTO allowance_disbursements (id, "allowanceRequestId", method, amount, "recipientPhone", "idempotencyKey") VALUES (gen_random_uuid(), %L, %L, 0, %L, %L)', areq, 'TELEBIRR_BULK', '+251911223344', 'zz-idem-zero'), '23514');
-  results := results || pg_temp.expect('project: end date before start date is rejected', format(
-    'INSERT INTO projects (id, "programId", "areaId", name, "startDate", "endDate", "updatedAt") VALUES (gen_random_uuid(), %L, %L, %L, %L, %L, now())', prog, area, 'ZZ Bad Dates', '2026-12-01', '2026-11-01'), '23514');
+    results := results || pg_temp.expect('project: end date before start date is rejected', format(
+    'INSERT INTO projects (id, "programId", "areaId", "branchId", name, "startDate", "endDate", "updatedAt") VALUES (gen_random_uuid(), %L, %L, %L, %L, %L, %L, now())', prog, area, branch, 'ZZ Bad Dates', '2026-12-01', '2026-11-01'), '23514');
   results := results || pg_temp.expect('assignment: end date before start date is rejected', format(
     'INSERT INTO volunteer_assignments (id, "volunteerId", "projectId", "branchId", "supervisorId", "startDate", "endDate", "updatedAt") VALUES (gen_random_uuid(), %L, %L, %L, %L, %L, %L, now())', vol, proj, branch, u_sup, '2026-12-01', '2026-11-01'), '23514');
 
@@ -260,7 +260,7 @@ BEGIN
   results := results || pg_temp.expect('task assignment: the same task twice for one deployment is rejected', format(
     'INSERT INTO task_assignments (id, "taskId", "volunteerAssignmentId", "assignedById", "updatedAt") VALUES (gen_random_uuid(), %L, %L, %L, now())', task, asg, u_sup), '23505');
   results := results || pg_temp.expect('project: a project without a branch is rejected', format(
-    'INSERT INTO projects (id, "programId", "areaId", "branchId", name, "startDate", "updatedAt") VALUES (gen_random_uuid(), %L, %L, %L, %L, %L, now())', prog, area, branch, 'ZZ No Branch', '2026-01-01'), '23502');
+    'INSERT INTO projects (id, "programId", "areaId", name, "startDate", "updatedAt") VALUES (gen_random_uuid(), %L, %L, %L, %L, now())', prog, area, 'ZZ No Branch', '2026-01-01'), '23502');
   results := results || pg_temp.expect('branch with projects cannot be deleted', format(
     'DELETE FROM branches WHERE id = %L', branch), '23503');
     
