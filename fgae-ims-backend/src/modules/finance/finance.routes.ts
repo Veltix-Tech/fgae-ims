@@ -43,6 +43,12 @@ export const createFinanceRouter = (service: FinanceService) => {
   );
 
   router.get(
+    "/allowances/supervisor-queue",
+    authorize(PERMISSIONS.VOLUNTEER_ALLOWANCE_APPROVE, permissionChecker),
+    controller.getSupervisorQueue,
+  );
+
+  router.get(
     "/allowances/dashboard",
     authorize(PERMISSIONS.FINANCE_REPORT_VIEW, permissionChecker),
     controller.getAllowanceDashboard,

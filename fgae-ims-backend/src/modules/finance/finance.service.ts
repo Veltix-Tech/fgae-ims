@@ -168,6 +168,12 @@ export const createFinanceService = (repository: AllowanceRepository) => {
     return repository.listForwardedForFinance(financeOfficerId);
   };
 
+  const getSupervisorQueue = async (
+    supervisorId: string,
+  ): Promise<AllowanceRequest[]> => {
+    return repository.listSubmittedForSupervisor(supervisorId);
+  };
+
   const approveByFinance = async (
     financeOfficerId: string,
     allowanceId: string,
@@ -241,6 +247,7 @@ export const createFinanceService = (repository: AllowanceRepository) => {
     forwardAllowanceToFinance,
     rejectBySupervisor,
     getFinanceQueue,
+    getSupervisorQueue,
     approveByFinance,
     rejectByFinance,
     getAllowanceDashboard,

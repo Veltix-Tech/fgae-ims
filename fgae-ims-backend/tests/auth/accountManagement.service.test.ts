@@ -3,14 +3,15 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const mocks = vi.hoisted(() => ({
   transaction: vi.fn(),
   userFindUnique: vi.fn(),
+  userCreate: vi.fn(),
+  userCredentialCreate: vi.fn(),
+  userRoleCreate: vi.fn(),
   organizationFindUnique: vi.fn(),
   areaFindUnique: vi.fn(),
   branchFindUnique: vi.fn(),
   userFindFirst: vi.fn(),
   roleFindUnique: vi.fn(),
   userRoleFindMany: vi.fn(),
-  userCreate: vi.fn(),
-  userRoleCreate: vi.fn(),
   assignmentCreate: vi.fn(),
   auditLogCreate: vi.fn(),
 }));
@@ -28,6 +29,9 @@ const tx = {
     findUnique: mocks.userFindUnique,
     findFirst: mocks.userFindFirst,
     create: mocks.userCreate,
+  },
+  userCredential: {
+    create: mocks.userCredentialCreate,
   },
   organization: {
     findUnique: mocks.organizationFindUnique,
@@ -74,6 +78,18 @@ const areaManager = {
 const branchManager = {
   status: "ACTIVE",
   roleAssignments: [{ role: { code: "BRANCH_MANAGER" } }],
+  assignments: [
+    {
+      organizationId: "org-1",
+      areaId: "area-1",
+      branchId: "branch-1",
+    },
+  ],
+};
+
+const hrOfficer = {
+  status: "ACTIVE",
+  roleAssignments: [{ role: { code: "HR_OFFICER" } }],
   assignments: [
     {
       organizationId: "org-1",
@@ -133,9 +149,11 @@ describe("createStaffAccount", () => {
       firstName: "Staff",
       middleName: "Test",
       lastName: "Member",
-      status: "PENDING",
+      status: "ACTIVE",
       createdAt: new Date(),
     });
+
+    mocks.userCredentialCreate?.mockResolvedValue({});
 
     mocks.userRoleCreate.mockResolvedValue({
       id: "new-role-assignment",
@@ -145,7 +163,7 @@ describe("createStaffAccount", () => {
     mocks.auditLogCreate.mockResolvedValue({});
   });
 
-  it("allows Super Admin to create a pending staff account", async () => {
+  it("allows Super Admin to create an active staff account", async () => {
     mocks.userFindUnique.mockResolvedValue(superAdmin);
 
     const result = await createStaffAccount({
@@ -153,7 +171,7 @@ describe("createStaffAccount", () => {
       actorId: "admin-1",
     });
 
-    expect(result.user.status).toBe("PENDING");
+    expect(result.user.status).toBe("ACTIVE");
     expect(result.role).toBe("VOLUNTEER_MANAGER");
 
     expect(mocks.userCreate).toHaveBeenCalledWith(
@@ -161,7 +179,7 @@ describe("createStaffAccount", () => {
         data: expect.objectContaining({
           email: "staff@example.com",
           firstName: "Staff",
-          status: "PENDING",
+          status: "ACTIVE",
         }),
       }),
     );
@@ -203,9 +221,43 @@ describe("createStaffAccount", () => {
         actorId: "branch-manager-1",
         roleCode: "FINANCE_OFFICER",
         areaId: "area-1",
-        branchId: undefined,
       }),
     ).rejects.toThrow("You cannot create this account");
+
+    expect(mocks.userCreate).not.toHaveBeenCalled();
+  });
+
+  it("allows HR Officer to create within an assigned area branch", async () => {
+    mocks.userFindUnique.mockResolvedValue(hrOfficer);
+
+    await createStaffAccount({
+      ...staffInput,
+      actorId: "hr-1",
+      branchId: "branch-1",
+      areaId: "area-1",
+      roleCode: "PROJECT_MANAGER",
+    });
+
+    expect(mocks.userCreate).toHaveBeenCalledOnce();
+  });
+
+  it("rejects HR Officer creating outside assigned area and branch", async () => {
+    mocks.userFindUnique.mockResolvedValue(hrOfficer);
+    mocks.branchFindUnique.mockResolvedValue({
+      areaId: "area-2",
+      area: { organizationId: "org-1" },
+    });
+
+    await expect(
+      createStaffAccount({
+        ...staffInput,
+        actorId: "hr-1",
+        branchId: "branch-2",
+        roleCode: "PROJECT_MANAGER",
+      }),
+    ).rejects.toThrow(
+      "You can only create accounts within your assigned area or branch",
+    );
 
     expect(mocks.userCreate).not.toHaveBeenCalled();
   });
@@ -264,13 +316,13 @@ describe("createStaffAccount", () => {
     );
   });
 
-  it("rejects a second Project Manager in the same area", async () => {
+  it("rejects a second Project Manager in the same branch", async () => {
     mocks.userFindUnique.mockResolvedValue(areaManager);
 
     mocks.userRoleFindMany.mockResolvedValue([
       {
         user: {
-          assignments: [{ areaId: "area-1" }],
+          assignments: [{ branchId: "branch-1" }],
         },
       },
     ]);
@@ -283,9 +335,9 @@ describe("createStaffAccount", () => {
         lastName: "Manager",
         roleCode: "PROJECT_MANAGER",
         organizationId: "org-1",
-        areaId: "area-1",
+        branchId: "branch-1",
       }),
-    ).rejects.toThrow("This area already has an active Project Manager");
+    ).rejects.toThrow("This branch already has an active Project Manager");
 
     expect(mocks.userCreate).not.toHaveBeenCalled();
   });

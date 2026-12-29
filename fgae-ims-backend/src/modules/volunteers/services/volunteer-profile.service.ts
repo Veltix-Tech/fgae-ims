@@ -23,7 +23,6 @@ const baseProfileSelect = {
     select: {
       id: true,
       firstName: true,
-      middleName: true,
       lastName: true,
       grandFatherName: true,
       gender: true,
@@ -58,7 +57,12 @@ const baseProfileSelect = {
       project: { select: { id: true, name: true, status: true, areaId: true } },
       reviews: {
         orderBy: { createdAt: "desc" as const },
-        select: { action: true, reason: true, reviewerId: true, createdAt: true },
+        select: {
+          action: true,
+          reason: true,
+          reviewerId: true,
+          createdAt: true,
+        },
       },
     },
   },
@@ -73,7 +77,7 @@ const baseProfileSelect = {
       project: { select: { id: true, name: true, status: true, areaId: true } },
       branch: { select: { id: true, code: true, name: true, areaId: true } },
       supervisor: {
-        select: { id: true, firstName: true, middleName: true, lastName: true },
+        select: { id: true, firstName: true, lastName: true },
       },
     },
   },
@@ -139,7 +143,10 @@ const getActorContext = async (actorId: string): Promise<UserAccessContext> => {
 
 const requireVolunteerRead = (context: UserAccessContext): void => {
   if (!hasPermission(context, PERMISSIONS.VOLUNTEER_READ)) {
-    throw new AppError("You do not have permission to view volunteer profiles", 403);
+    throw new AppError(
+      "You do not have permission to view volunteer profiles",
+      403,
+    );
   }
 };
 
@@ -288,7 +295,11 @@ export const listVolunteerProfiles = async (
     ...scope,
     ...(options.departmentId ? { departmentId: options.departmentId } : {}),
     ...(options.projectId
-      ? { assignments: { some: { projectId: options.projectId, status: "ACTIVE" } } }
+      ? {
+          assignments: {
+            some: { projectId: options.projectId, status: "ACTIVE" },
+          },
+        }
       : {}),
     ...(options.unassignedOnly
       ? { assignments: { none: { status: "ACTIVE" } } }

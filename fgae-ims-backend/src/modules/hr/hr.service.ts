@@ -4,63 +4,50 @@ import { loadAccessContext } from "../auth/accessService.js";
 import { AppError } from "../../utils/AppError.js";
 
 export const getHrDashboard = async (userId: string) => {
-  const context = await loadAccessContext(userId);
+  const scope = await getHrBranchScope(userId);
 
-  if (!context) {
-    throw new AppError("Access denied", 403);
-  }
+  const branchIds = [...scope.branchIds];
 
-  if (context.role !== "HR_OFFICER" && context.role !== "SUPER_ADMIN") {
-    throw new AppError("HR dashboard access denied", 403);
-  }
-
-  const isSuperAdmin = context.role === "SUPER_ADMIN";
-
-  // Convert readonly IDs into a mutable array for Prisma.
-  const areaIds = [...context.areaIds];
-
-  if (!isSuperAdmin && areaIds.length === 0) {
-    throw new AppError(
-      "No organizational area is assigned to this account",
-      403,
-    );
-  }
-
-  const projectWhere: Prisma.ProjectWhereInput = isSuperAdmin
+  const projectWhere: Prisma.ProjectWhereInput = scope.isSuperAdmin
     ? {}
     : {
-        areaId: {
-          in: areaIds,
-        },
-      };
-
-  const volunteerWhere: Prisma.VolunteerWhereInput = isSuperAdmin
-    ? {}
-    : {
-        application: {
-          is: {
-            preferredBranch: {
+        OR: [
+          {
+            volunteerAssignments: {
+              some: { branchId: { in: branchIds } },
+            },
+          },
+          {
+            createdBy: {
               is: {
-                areaId: {
-                  in: areaIds,
+                assignments: {
+                  some: {
+                    revokedAt: null,
+                    branchId: { in: branchIds },
+                  },
                 },
               },
             },
           },
-        },
+        ],
       };
 
-  const applicationWhere: Prisma.VolunteerApplicationWhereInput = isSuperAdmin
+  const volunteerWhere: Prisma.VolunteerWhereInput = scope.isSuperAdmin
     ? {}
     : {
-        preferredBranch: {
+        application: {
           is: {
-            areaId: {
-              in: areaIds,
-            },
+            preferredBranchId: { in: branchIds },
           },
         },
       };
+
+  const applicationWhere: Prisma.VolunteerApplicationWhereInput =
+    scope.isSuperAdmin
+      ? {}
+      : {
+          preferredBranchId: { in: branchIds },
+        };
 
   const [staff, volunteers, applications, projects, allowances] =
     await Promise.all([
@@ -70,46 +57,30 @@ export const getHrDashboard = async (userId: string) => {
           roleAssignments: {
             some: {
               revokedAt: null,
-              role: {
-                code: {
-                  not: "VOLUNTEER",
-                },
-              },
+              role: { code: { not: "VOLUNTEER" } },
             },
           },
-          ...(isSuperAdmin
-            ? {}
-            : {
-                assignments: {
-                  some: {
-                    revokedAt: null,
-                    areaId: {
-                      in: areaIds,
-                    },
-                  },
-                },
-              }),
+          ...(!scope.isSuperAdmin && {
+            assignments: {
+              some: {
+                revokedAt: null,
+                branchId: { in: branchIds },
+              },
+            },
+          }),
         },
       }),
-
-      prisma.volunteer.count({
-        where: volunteerWhere,
-      }),
-
-      prisma.volunteerApplication.count({
-        where: applicationWhere,
-      }),
-
-      prisma.project.count({
-        where: projectWhere,
-      }),
-
+      prisma.volunteer.count({ where: volunteerWhere }),
+      prisma.volunteerApplication.count({ where: applicationWhere }),
+      prisma.project.count({ where: projectWhere }),
       prisma.allowanceRequest.count({
-        where: isSuperAdmin
+        where: scope.isSuperAdmin
           ? {}
           : {
               volunteer: {
-                assignments: { some: { project: { is: projectWhere } } },
+                assignments: {
+                  some: { branchId: { in: branchIds } },
+                },
               },
             },
       }),
@@ -158,7 +129,7 @@ const getPagination = (
   };
 };
 
-const getHrAreaScope = async (userId: string) => {
+const getHrBranchScope = async (userId: string) => {
   const context = await loadAccessContext(userId);
 
   if (!context) {
@@ -169,14 +140,78 @@ const getHrAreaScope = async (userId: string) => {
     throw new AppError("HR access denied", 403);
   }
 
-  if (context.role === "HR_OFFICER" && context.areaIds.length === 0) {
-    throw new AppError("No assigned organizational area", 403);
+  const scopedBranches =
+    context.role === "SUPER_ADMIN"
+      ? []
+      : await prisma.branch.findMany({
+          where: {
+            OR: [
+              ...(context.branchIds.length
+                ? [{ id: { in: [...context.branchIds] } }]
+                : []),
+              ...(context.areaIds.length
+                ? [{ areaId: { in: [...context.areaIds] } }]
+                : []),
+            ],
+          },
+          select: { id: true },
+        });
+  const branchIds =
+    context.role === "SUPER_ADMIN"
+      ? []
+      : scopedBranches.map((branch) => branch.id);
+
+  if (context.role === "HR_OFFICER" && branchIds.length === 0) {
+    throw new AppError("No assigned organizational branch", 403);
   }
 
   return {
     isSuperAdmin: context.role === "SUPER_ADMIN",
-    areaIds: context.areaIds,
+    branchIds,
   };
+};
+
+export const getHrStaffMember = async (userId: string, staffId: string) => {
+  const scope = await getHrBranchScope(userId);
+  const staff = await prisma.user.findFirst({
+    where: {
+      id: staffId,
+      status: { not: "INACTIVE" },
+      roleAssignments: {
+        some: { revokedAt: null, role: { is: { code: { not: "VOLUNTEER" } } } },
+      },
+      ...(!scope.isSuperAdmin && {
+        assignments: {
+          some: { revokedAt: null, branchId: { in: [...scope.branchIds] } },
+        },
+      }),
+    },
+    select: {
+      id: true,
+      firstName: true,
+      middleName: true,
+      lastName: true,
+      email: true,
+      phone: true,
+      status: true,
+      createdAt: true,
+      roleAssignments: {
+        where: { revokedAt: null },
+        select: { role: { select: { code: true, name: true } } },
+      },
+      assignments: {
+        where: { revokedAt: null },
+        select: {
+          area: { select: { id: true, name: true, code: true } },
+          branchId: true,
+          branchIdRelation: { select: { id: true, name: true } },
+          organizationId: true,
+        },
+      },
+    },
+  });
+  if (!staff) throw new AppError("Staff member not found", 404);
+  return staff;
 };
 
 // GET /hr/staff
@@ -186,7 +221,7 @@ export const getHrStaff = async (
   limitValue: unknown,
   searchValue: unknown,
 ) => {
-  const scope = await getHrAreaScope(userId);
+  const scope = await getHrBranchScope(userId);
 
   const pagination = getPagination(pageValue, limitValue, searchValue);
 
@@ -208,7 +243,7 @@ export const getHrStaff = async (
       assignments: {
         some: {
           revokedAt: null,
-          areaId: { in: [...scope.areaIds] },
+          branchId: { in: [...scope.branchIds] },
         },
       },
     }),
@@ -283,6 +318,7 @@ export const getHrStaff = async (
               },
             },
             branchId: true,
+            branchIdRelation: { select: { id: true, name: true } },
             organizationId: true,
           },
         },
@@ -308,7 +344,7 @@ export const getHrVolunteers = async (
   limitValue: unknown,
   searchValue: unknown,
 ) => {
-  const scope = await getHrAreaScope(userId);
+  const scope = await getHrBranchScope(userId);
 
   const pagination = getPagination(pageValue, limitValue, searchValue);
 
@@ -316,11 +352,7 @@ export const getHrVolunteers = async (
     ...(!scope.isSuperAdmin && {
       application: {
         is: {
-          preferredBranch: {
-            is: {
-              areaId: { in: [...scope.areaIds] },
-            },
-          },
+          preferredBranchId: { in: [...scope.branchIds] },
         },
       },
     }),
@@ -439,18 +471,14 @@ export const getHrApplications = async (
   limitValue: unknown,
   searchValue: unknown,
 ) => {
-  const scope = await getHrAreaScope(userId);
+  const scope = await getHrBranchScope(userId);
 
   const pagination = getPagination(pageValue, limitValue, searchValue);
 
   const where: Prisma.VolunteerApplicationWhereInput = {
     ...(!scope.isSuperAdmin && {
-      preferredBranch: {
-        is: {
-          areaId: {
-            in: [...scope.areaIds],
-          },
-        },
+      preferredBranchId: {
+        in: [...scope.branchIds],
       },
     }),
 
@@ -572,17 +600,38 @@ export const getHrProjects = async (
   limitValue: unknown,
   searchValue: unknown,
 ) => {
-  const scope = await getHrAreaScope(userId);
+  const scope = await getHrBranchScope(userId);
 
   const pagination = getPagination(pageValue, limitValue, searchValue);
 
-  const where: Prisma.ProjectWhereInput = {
-    ...(!scope.isSuperAdmin && {
-      areaId: {
-        in: [...scope.areaIds],
-      },
-    }),
+  const projectWhere: Prisma.ProjectWhereInput = scope.isSuperAdmin
+    ? {}
+    : {
+        OR: [
+          {
+            volunteerAssignments: {
+              some: {
+                branchId: { in: [...scope.branchIds] },
+              },
+            },
+          },
+          {
+            createdBy: {
+              is: {
+                assignments: {
+                  some: {
+                    revokedAt: null,
+                    branchId: { in: [...scope.branchIds] },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      };
 
+  const where: Prisma.ProjectWhereInput = {
+    ...projectWhere,
     ...(pagination.search && {
       name: {
         contains: pagination.search,
@@ -641,9 +690,7 @@ export const getHrProjects = async (
 };
 
 export async function getHrFinanceOverview(userId: string) {
-  const { isSuperAdmin, areaIds } = await getHrAreaScope(userId);
-
-  const ids = [...areaIds];
+  const { isSuperAdmin, branchIds } = await getHrBranchScope(userId);
 
   const allowanceWhere: Prisma.AllowanceRequestWhereInput = isSuperAdmin
     ? {}
@@ -651,11 +698,7 @@ export async function getHrFinanceOverview(userId: string) {
         volunteer: {
           assignments: {
             some: {
-              project: {
-                is: {
-                  areaId: { in: ids },
-                },
-              },
+              branchId: { in: [...branchIds] },
             },
           },
         },
@@ -684,7 +727,7 @@ export async function getHrAuditLogs(
   limitValue?: number,
   searchValue?: string,
 ) {
-  const { isSuperAdmin, areaIds } = await getHrAreaScope(userId);
+  const { isSuperAdmin, branchIds } = await getHrBranchScope(userId);
 
   const { page, limit, search } = getPagination(
     pageValue,
@@ -692,9 +735,7 @@ export async function getHrAuditLogs(
     searchValue,
   );
 
-  const ids = [...areaIds];
-
-  const areaLogFilter: Prisma.AuditLogWhereInput = {
+  const branchLogFilter: Prisma.AuditLogWhereInput = {
     OR: [
       {
         targetUserId: null,
@@ -703,7 +744,7 @@ export async function getHrAuditLogs(
             assignments: {
               some: {
                 revokedAt: null,
-                areaId: { in: [...areaIds] },
+                branchId: { in: [...branchIds] },
               },
             },
           },
@@ -715,7 +756,7 @@ export async function getHrAuditLogs(
             assignments: {
               some: {
                 revokedAt: null,
-                areaId: { in: [...areaIds] },
+                branchId: { in: [...branchIds] },
               },
             },
           },
@@ -791,8 +832,8 @@ export async function getHrAuditLogs(
   const where: Prisma.AuditLogWhereInput = isSuperAdmin
     ? searchFilter
     : search
-      ? { AND: [areaLogFilter, searchFilter] }
-      : areaLogFilter;
+      ? { AND: [branchLogFilter, searchFilter] }
+      : branchLogFilter;
 
   const [total, logs] = await Promise.all([
     prisma.auditLog.count({ where }),

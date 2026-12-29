@@ -298,10 +298,48 @@ const repository: AllowanceRepository = {
       .filter((record): record is AllowanceRequest => record !== null);
   },
 
+  async listSubmittedForSupervisor(actorId) {
+    const access = await getAccess(actorId);
+
+    if (!access || !["FIELD_SUPERVISOR", "SUPER_ADMIN"].includes(access.role)) {
+      return [];
+    }
+
+    const records = await prisma.allowanceRequest.findMany({
+      where: { status: DbAllowanceStatus.SUBMITTED },
+      include: includeAllowance,
+      orderBy: { submittedAt: "desc" },
+    });
+
+    const visible: AllowanceRequest[] = [];
+    for (const record of records) {
+      const allowed =
+        access.role === "SUPER_ADMIN" ||
+        (await canReview(prisma, actorId, record, access, "SUBMITTED"));
+
+      if (!allowed) continue;
+      const mapped = mapAllowance(record);
+      if (mapped) visible.push(mapped);
+    }
+
+    return visible;
+  },
+
   async listForDashboard(actorId) {
     const access = await getAccess(actorId);
 
-    if (!access || !["FINANCE_OFFICER", "SUPER_ADMIN"].includes(access.role)) {
+    const dashboardRoles = [
+      "FINANCE_OFFICER",
+      "AREA_MANAGER",
+      "BRANCH_MANAGER",
+      "HR_OFFICER",
+      "SUPER_ADMIN",
+    ] as const;
+
+    if (
+      !access ||
+      !dashboardRoles.includes(access.role as (typeof dashboardRoles)[number])
+    ) {
       return [];
     }
 

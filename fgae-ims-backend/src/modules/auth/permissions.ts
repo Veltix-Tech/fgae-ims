@@ -4,6 +4,7 @@ export const PERMISSIONS = {
   USER_CREATE: "user:create",
   USER_UPDATE: "user:update",
   USER_DEACTIVATE: "user:deactivate",
+  USER_PASSWORD_RESET: "user:password_reset",
 
   // Volunteer management
   VOLUNTEER_READ: "volunteer:read",
@@ -106,6 +107,12 @@ export const PERMISSION_CATALOG: readonly PermissionDefinition[] = [
     module: "Users",
     label: "Deactivate users",
     description: "Deactivate user accounts.",
+  },
+  {
+    key: PERMISSIONS.USER_PASSWORD_RESET,
+    module: "Users",
+    label: "Reset user passwords",
+    description: "Reset passwords for staff and volunteers.",
   },
 
   // Volunteers

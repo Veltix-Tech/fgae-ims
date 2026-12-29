@@ -161,10 +161,13 @@ export const createTaskAssignmentService = (
         );
       }
 
-      return repository.create({
-        ...input,
-        assignedById: actorId,
-      }, audit);
+      return repository.create(
+        {
+          ...input,
+          assignedById: actorId,
+        },
+        audit,
+      );
     },
 
     async getById(actorId: string, assignmentId: string) {
@@ -208,6 +211,16 @@ export const createTaskAssignmentService = (
 
       const { assignment } = await getScopedAssignment(actorId, assignmentId);
 
+      if (
+        input.status === "COMPLETED" &&
+        !(await repository.canComplete(assignmentId))
+      ) {
+        throw new AppError(
+          "A 100% progress submission must be approved before completing the task",
+          409,
+        );
+      }
+
       const allowed = canVolunteerUpdateTask(
         actorId,
         assignment.volunteerUserId,
@@ -219,20 +232,15 @@ export const createTaskAssignmentService = (
         throw new AppError("You cannot make this task status change", 409);
       }
 
-      if (
-        input.status === "COMPLETED" &&
-        !(await repository.canComplete(assignmentId))
-      ) {
-        throw new AppError(
-          "A 100% progress submission must be approved before completing the task",
-          409,
-        );
-      }
-
-      return repository.updateStatus(assignmentId, {
-        status: input.status,
-        completedAt: input.status === "COMPLETED" ? new Date() : null,
-      }, audit);
+      return repository.updateStatus(
+        assignmentId,
+        {
+          status: input.status,
+          completedAt: input.status === "COMPLETED" ? new Date() : null,
+          expectedStatus: assignment.status,
+        },
+        audit,
+      );
     },
   };
 };

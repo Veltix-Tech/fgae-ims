@@ -16,6 +16,7 @@ export const createTaskAssignmentRoutes = (
 ) => {
   const router = Router();
   const controller = createTaskAssignmentController(service);
+
   router.use(authenticate);
 
   const handle = (
@@ -30,7 +31,6 @@ export const createTaskAssignmentRoutes = (
   };
 
   router.post("/", guards.requireTaskAssign, handle(controller.create));
-
   router.get("/", guards.requireTaskRead, handle(controller.list));
   router.get("/:id", guards.requireTaskRead, handle(controller.getById));
   router.patch(

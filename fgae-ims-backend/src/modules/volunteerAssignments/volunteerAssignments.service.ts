@@ -82,6 +82,98 @@ const getActorAccess = async (actorId: string): Promise<UserAccessContext> => {
   return context;
 };
 
+const scopedOrganizationalAssignmentWhere = (context: UserAccessContext) => ({
+  revokedAt: null,
+  ...(context.role === "SUPER_ADMIN"
+    ? {}
+    : {
+        OR: [
+          { branchId: { in: [...context.branchIds] } },
+          { areaId: { in: [...context.areaIds] } },
+        ],
+      }),
+});
+
+export const getVolunteerAssignmentFacilities = async (actorId: string) => {
+  const context = await getActorAccess(actorId);
+  return prisma.healthFacility.findMany({
+    where: {
+      status: "ACTIVE",
+      branch: {
+        status: "ACTIVE",
+        ...(context.role === "SUPER_ADMIN"
+          ? {}
+          : {
+              OR: [
+                { id: { in: [...context.branchIds] } },
+                { areaId: { in: [...context.areaIds] } },
+              ],
+            }),
+      },
+    },
+    select: {
+      id: true,
+      branchId: true,
+      code: true,
+      name: true,
+      status: true,
+    },
+    orderBy: [{ name: "asc" }, { id: "asc" }],
+  });
+};
+
+export const getVolunteerAssignmentSupervisors = async (actorId: string) => {
+  const context = await getActorAccess(actorId);
+  const supervisors = await prisma.user.findMany({
+    where: {
+      status: "ACTIVE",
+      roleAssignments: {
+        some: {
+          revokedAt: null,
+          role: { code: "FIELD_SUPERVISOR" },
+        },
+      },
+      assignments: {
+        some: scopedOrganizationalAssignmentWhere(context),
+      },
+    },
+    select: {
+      id: true,
+      firstName: true,
+      middleName: true,
+      lastName: true,
+      roleAssignments: {
+        where: { revokedAt: null },
+        select: { role: { select: { code: true } } },
+      },
+      assignments: {
+        where: scopedOrganizationalAssignmentWhere(context),
+        select: { branchId: true, areaId: true },
+      },
+    },
+    orderBy: [{ lastName: "asc" }, { firstName: "asc" }, { id: "asc" }],
+  });
+
+  return supervisors
+    .filter(
+      (supervisor) =>
+        supervisor.roleAssignments.length === 1 &&
+        supervisor.roleAssignments[0]?.role.code === "FIELD_SUPERVISOR",
+    )
+    .map((supervisor) => ({
+      id: supervisor.id,
+      name: [supervisor.firstName, supervisor.middleName, supervisor.lastName]
+        .filter(Boolean)
+        .join(" "),
+      branchIds: supervisor.assignments.flatMap((assignment) =>
+        assignment.branchId ? [assignment.branchId] : [],
+      ),
+      areaIds: supervisor.assignments.flatMap((assignment) =>
+        assignment.areaId ? [assignment.areaId] : [],
+      ),
+    }));
+};
+
 const getAssignmentScopeWhere = (
   context: UserAccessContext,
 ): Prisma.VolunteerAssignmentWhereInput => {

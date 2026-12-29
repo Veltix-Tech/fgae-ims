@@ -89,13 +89,36 @@ export const createProjectController = (service: ProjectService) => ({
 
   approve: async (req: Request, res: Response) => {
     const { projectId } = parse(projectIdParamSchema, req.params);
+    const actor = actorId(req);
+
     const data = await service.review(
-      actorId(req),
+      actor,
       projectId,
-      parse(reviewProjectSchema, req.body),
-      { actorId: actorId(req), request: req },
+      parse(reviewProjectSchema, {
+        ...(req.body ?? {}),
+        decision: "APPROVE",
+      }),
+      { actorId: actor, request: req },
     );
-    send(res, "Project reviewed successfully", data);
+
+    send(res, "Project approved successfully", data);
+  },
+
+  reject: async (req: Request, res: Response) => {
+    const { projectId } = parse(projectIdParamSchema, req.params);
+    const actor = actorId(req);
+
+    const data = await service.review(
+      actor,
+      projectId,
+      parse(reviewProjectSchema, {
+        ...req.body,
+        decision: "REJECT",
+      }),
+      { actorId: actor, request: req },
+    );
+
+    send(res, "Project rejected successfully", data);
   },
 
   createTask: async (req: Request, res: Response) => {

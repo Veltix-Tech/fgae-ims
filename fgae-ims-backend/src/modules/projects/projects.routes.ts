@@ -3,6 +3,7 @@ import { authenticate } from "../../middleware/authenticate.js";
 import { authorize } from "../../middleware/authorize.js";
 import { validate } from "../../middleware/validate.js";
 import { PERMISSIONS } from "../auth/permissions.js";
+import { permissionChecker } from "../auth/accessService.js";
 import {
   projectCreatePermissionChecker,
   projectUpdatePermissionChecker,
@@ -10,11 +11,13 @@ import {
   projectReviewPermissionChecker,
   projectReadPermissionChecker,
   projectRejectPermissionChecker,
+  taskReadPermissionChecker,
+  taskCreatePermissionChecker,
+  taskUpdatePermissionChecker,
 } from "./projects.permissions.js";
 import {
   createProjectSchema,
   updateProjectSchema,
-  reviewProjectSchema,
   createProjectTaskSchema,
   updateProjectTaskBodySchema,
 } from "./projects.schema.js";
@@ -73,20 +76,20 @@ export const createProjectRoutes = (service: ProjectService) => {
 
   router.get(
     "/:projectId/tasks",
-    authorize(PERMISSIONS.TASK_READ, permissionChecker),
+    authorize(PERMISSIONS.TASK_READ, taskReadPermissionChecker),
     controller.listTasks,
   );
 
   router.post(
     "/:projectId/tasks",
-    authorize(PERMISSIONS.TASK_CREATE, permissionChecker),
+    authorize(PERMISSIONS.TASK_CREATE, taskCreatePermissionChecker),
     validate(createProjectTaskSchema),
     controller.createTask,
   );
 
   router.patch(
     "/:projectId/tasks/:taskId",
-    authorize(PERMISSIONS.TASK_UPDATE, permissionChecker),
+    authorize(PERMISSIONS.TASK_UPDATE, taskUpdatePermissionChecker),
     validate(updateProjectTaskBodySchema),
     controller.updateTask,
   );

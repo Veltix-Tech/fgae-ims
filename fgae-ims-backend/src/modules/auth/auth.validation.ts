@@ -38,17 +38,6 @@ export const activateSchema = z
     },
   );
 
-export const resendActivationSchema = z.object({
-  email: z
-    .string()
-    .trim()
-    .email("Please provide a valid email address")
-    .max(254)
-    .transform((email) => email.toLowerCase()),
-});
-
-export type ResendActivationInput = z.infer<typeof resendActivationSchema>;
-
 export type LoginInput = z.infer<typeof loginSchema>;
 export type ActivateInput = z.infer<typeof activateSchema>;
 
@@ -108,6 +97,4 @@ export const assignStaffRoleSchema = z.object({
   reason: z.string().trim().max(500).optional(),
 });
 
-export type AssignStaffRoleInput = z.infer<
-  typeof assignStaffRoleSchema
->;
+export type AssignStaffRoleInput = z.infer<typeof assignStaffRoleSchema>;

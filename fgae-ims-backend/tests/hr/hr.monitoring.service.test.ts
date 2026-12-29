@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 
 vi.mock("../../src/config/db.js", () => ({
   default: {
+    branch: { findMany: vi.fn() },
     volunteerApplication: {
       count: vi.fn(),
       findMany: vi.fn(),
@@ -31,14 +32,15 @@ const access = vi.mocked(loadAccessContext);
 const hrContext = {
   role: "HR_OFFICER",
   rolePermissions: ["HR_READ"] as never[],
-  areaIds: ["area-1"],
-  branchIds: [],
+  areaIds: [],
+  branchIds: ["branch-1"],
 };
 
 describe("HR application and project monitoring", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     access.mockResolvedValue(hrContext);
+    db.branch.findMany.mockResolvedValue([{ id: "branch-1" }]);
   });
 
   it("returns paginated applications", async () => {
@@ -73,14 +75,20 @@ describe("HR application and project monitoring", () => {
     ).rejects.toMatchObject({ statusCode: 403 });
   });
 
-  it("rejects users without an assigned area", async () => {
+  it("rejects users without an assigned branch", async () => {
     access.mockResolvedValue({
       ...hrContext,
-      areaIds: [],
+      branchIds: [],
     });
+    db.branch.findMany.mockReset();
+    db.branch.findMany.mockResolvedValue([]);
 
     await expect(
       getHrApplications("user-1", 1, 20, undefined),
+    ).rejects.toMatchObject({ statusCode: 403 });
+
+    await expect(
+      getHrProjects("user-1", 1, 20, undefined),
     ).rejects.toMatchObject({ statusCode: 403 });
   });
 

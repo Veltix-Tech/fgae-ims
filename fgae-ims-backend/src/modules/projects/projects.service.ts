@@ -1,6 +1,9 @@
 import { AppError } from "../../utils/AppError.js";
 import { loadAccessContext } from "../auth/accessService.js";
-import { hasScopeAccess } from "../auth/accessPolicy.js";
+import {
+  canAccessProjectBranch,
+  canCreateProjectInBranch,
+} from "./projects.access.js";
 import type {
   CreateProjectInput,
   CreateProjectTaskInput,
@@ -17,13 +20,13 @@ import {
   canEditProject,
   canReviewProject,
   canSubmitProject,
-  getReviewedProjectStatus,
 } from "./projects.workflow.js";
 import type { ProjectStatus } from "./projects.workflow.js";
 
 type ProjectRecord = {
   id: string;
   areaId: string;
+  branchId: string;
   status: string;
 };
 
@@ -46,8 +49,7 @@ export const createProjectService = (repository: ProjectRepository) => {
 
     if (
       !project ||
-      (context.role !== "SUPER_ADMIN" &&
-        !hasScopeAccess(context, "AREA", project.areaId))
+      !canAccessProjectBranch(context, project.branchId, project.areaId)
     ) {
       throw new AppError("Project not found", 404);
     }
@@ -63,14 +65,27 @@ export const createProjectService = (repository: ProjectRepository) => {
     ) {
       const context = await getActor(actorId);
 
-      if (!hasScopeAccess(context, "AREA", input.areaId)) {
-        throw new AppError("You cannot create a project in this area", 403);
+      const branch = await repository.findBranchById(input.branchId);
+      if (!branch) {
+        throw new AppError("Branch does not exist", 400);
+      }
+      if (input.areaId !== undefined && input.areaId !== branch.areaId) {
+        throw new AppError(
+          "Project area must match the selected branch's area",
+          400,
+        );
+      }
+      if (!canCreateProjectInBranch(context, branch.id, branch.areaId)) {
+        throw new AppError("You cannot create a project in this branch", 403);
+      }
+      if (branch.status !== "ACTIVE") {
+        throw new AppError("Branch must be active", 409);
       }
 
-      return repository.create({
-        ...input,
-        createdById: actorId,
-      }, audit);
+      return repository.create(
+        { ...input, areaId: branch.areaId, createdById: actorId },
+        audit,
+      );
     },
 
     async getById(actorId: string, projectId: string) {
@@ -83,7 +98,9 @@ export const createProjectService = (repository: ProjectRepository) => {
 
       return repository.list(query, {
         id: actorId,
+        role: context.role,
         areaIds: context.areaIds,
+        branchIds: context.branchIds,
         isSuperAdmin: context.role === "SUPER_ADMIN",
       });
     },
@@ -135,14 +152,18 @@ export const createProjectService = (repository: ProjectRepository) => {
       const status: "APPROVED" | "REJECTED" =
         input.decision === "APPROVE" ? "APPROVED" : "REJECTED";
 
-      return repository.review(projectId, {
-        status,
-        reviewedById: actorId,
-        reviewedAt: new Date(),
-        ...(input.rejectionReason
-          ? { rejectionReason: input.rejectionReason }
-          : {}),
-      }, audit);
+      return repository.review(
+        projectId,
+        {
+          status,
+          reviewedById: actorId,
+          reviewedAt: new Date(),
+          ...(input.rejectionReason
+            ? { rejectionReason: input.rejectionReason }
+            : {}),
+        },
+        audit,
+      );
     },
 
     async createTask(

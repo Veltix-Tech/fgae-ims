@@ -1,0 +1,201 @@
+.attendance-page .attendance-columns,
+.attendance-page .attendance-row-summary {
+  grid-template-columns: minmax(168px, 1.1fr) minmax(170px, 1.35fr) minmax(100px, 0.72fr) minmax(92px, 0.65fr) 102px 266px;
+  gap: 10px;
+}
+.attendance-page .attendance-columns {
+  padding-inline: 12px;
+}
+.attendance-page .activity-list > li {
+  padding-inline: 12px;
+}
+.attendance-page .area-identity {
+  gap: 12px;
+}
+.attendance-page .activity-list .facility-code {
+  white-space: nowrap;
+}
+.attendance-page .attendance-hours-line {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+}
+.attendance-page .attendance-record-cell {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.attendance-page .attendance-row-summary p.attendance-record-primary {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1.45;
+}
+.attendance-page .attendance-row-summary p.attendance-meta-line {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+}
+.attendance-page .attendance-status-cell {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+}
+.attendance-page .attendance-actions-cell {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 6px;
+  align-items: center;
+  justify-content: flex-start;
+}
+.attendance-page .attendance-row-btn {
+  width: auto;
+  min-height: 36px;
+  padding: 6px 11px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.attendance-page .attendance-actions-cell .activity-detail-toggle {
+  width: auto;
+  min-height: 36px;
+  padding: 6px 10px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.attendance-page .attendance-inline-feedback {
+  margin: 0 0 14px;
+}
+.attendance-page .attendance-quick-review {
+  margin: 4px 0 16px;
+  padding: 16px 20px;
+  border: 1px solid var(--divider);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.attendance-page .attendance-quick-head h3 {
+  margin: 0 0 4px;
+  font-size: 15px;
+}
+.attendance-page .attendance-hours-hint {
+  margin: 0 0 20px;
+}
+.attendance-page .attendance-subpanel {
+  margin: 0 0 22px;
+  padding: 18px 20px;
+  border: 1px solid var(--divider);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.attendance-page .attendance-subpanel h3 {
+  margin: 0 0 4px;
+  font-size: 14px;
+}
+.attendance-page .attendance-subpanel-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.attendance-page .attendance-subpanel-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.attendance-page .attendance-subpanel-actions .secondary {
+  width: auto;
+  min-height: 40px;
+  padding: 8px 14px;
+}
+.attendance-page .attendance-file-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.attendance-page .attendance-file-row .secondary {
+  width: auto;
+  min-height: 40px;
+  padding: 8px 14px;
+}
+.attendance-page .attendance-subpanel .field:last-child {
+  margin-bottom: 0;
+}
+.attendance-page .activity-detail-toolbar .attendance-row-btn {
+  width: auto;
+  min-height: 42px;
+  padding: 8px 16px;
+}
+.attendance-page .attendance-quick-head p {
+  margin: 0 0 12px;
+}
+.assignments-page .facility-status[data-state='PENDING'],
+.attendance-page .facility-status[data-state='PENDING'] {
+  color: #92400E;
+  background: #FEF3C7;
+}
+.assignments-page .facility-status[data-state='PENDING'] span,
+.attendance-page .facility-status[data-state='PENDING'] span {
+  background: #D97706;
+}
+.assignments-page .facility-status[data-state='VERIFIED'],
+.attendance-page .facility-status[data-state='VERIFIED'] {
+  color: #065F46;
+  background: #D1FAE5;
+}
+.assignments-page .facility-status[data-state='VERIFIED'] span,
+.attendance-page .facility-status[data-state='VERIFIED'] span {
+  background: #059669;
+}
+.assignments-page .facility-status[data-state='REJECTED'],
+.attendance-page .facility-status[data-state='REJECTED'] {
+  color: #991B1B;
+  background: #FEE2E2;
+}
+.assignments-page .facility-status[data-state='REJECTED'] span,
+.attendance-page .facility-status[data-state='REJECTED'] span {
+  background: #DC2626;
+}
+@media (max-width: 1120px) and (min-width: 961px) {
+  .attendance-page .attendance-columns,
+  .attendance-page .attendance-row-summary {
+    grid-template-columns: minmax(156px, 1fr) minmax(140px, 1.2fr) minmax(90px, 0.72fr) minmax(82px, 0.65fr) 94px 232px;
+    gap: 8px;
+  }
+  .attendance-page .area-identity {
+    gap: 10px;
+  }
+  .attendance-page .activity-list .facility-code {
+    font-size: 10.5px;
+    letter-spacing: 0.02em;
+  }
+  .attendance-page .attendance-row-btn,
+  .attendance-page .attendance-actions-cell .activity-detail-toggle {
+    padding: 6px 8px;
+    font-size: 12px;
+  }
+}
+@media (max-width: 960px) {
+  .attendance-page .attendance-actions-cell {
+    flex-wrap: wrap;
+  }
+  .attendance-page .attendance-columns {
+    display: none;
+  }
+  .attendance-page .attendance-row-summary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .attendance-page .assignment-work-cell,
+  .attendance-page .attendance-record-cell,
+  .attendance-page .attendance-status-cell,
+  .attendance-page .attendance-actions-cell {
+    grid-column: 1;
+    padding-left: 56px;
+  }
+  .attendance-page .attendance-actions-cell {
+    justify-content: flex-start;
+  }
+}

@@ -162,6 +162,7 @@ model Branch {
   assignments OrganizationalAssignment[] @relation("BranchAssignment") // FIXED: was BranchAssignment[] (no such model)
 
   // ADDED
+  projects             Project[]
   healthFacilities     HealthFacility[]
   volunteerAssignments VolunteerAssignment[]
   applications         VolunteerApplication[] @relation("ApplicationPreferredBranch")
@@ -852,8 +853,9 @@ model Project {
   id          String  @id @default(uuid()) @db.Uuid
   programId   String  @db.Uuid
   areaId      String  @db.Uuid
+  branchId String? @db.Uuid
   createdById String? @db.Uuid
-
+  
   name        String        @db.VarChar(150)
   description String?       @db.Text
   startDate   DateTime      @db.Date
@@ -868,6 +870,7 @@ model Project {
 
   program    Program @relation(fields: [programId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   area       Area    @relation(fields: [areaId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+  branch   Branch? @relation(fields: [branchId], references: [id], onDelete: Restrict)
   createdBy  User?   @relation("ProjectCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
   reviewedBy User?   @relation("ProjectReviewedBy", fields: [reviewedById], references: [id], onDelete: SetNull)
 
@@ -882,6 +885,7 @@ model Project {
   @@unique([programId, name])
   @@index([programId])
   @@index([areaId, status])
+  @@index([branchId])
   @@index([createdById])
   @@index([reviewedById])
   @@map("projects")

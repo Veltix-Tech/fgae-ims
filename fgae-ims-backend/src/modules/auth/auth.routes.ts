@@ -6,16 +6,13 @@ import { authorize } from "../../middleware/authorize.js";
 
 import { permissionChecker } from "./accessService.js";
 import { PERMISSIONS } from "./permissions.js";
+import { adminPasswordResetSchema } from "./adminPasswordReset.validation.js";
 
-import { activate } from "./auth.controller.js";
-import { activateSchema } from "./auth.validation.js";
 import { requireTrustedOrigin } from "../../middleware/requireTrustedOrigin.js";
-
 
 import {
   loginSchema,
   createStaffSchema,
-  resendActivationSchema,
   assignStaffRoleSchema,
 } from "./auth.validation.js";
 
@@ -26,8 +23,8 @@ import {
   logoutAll,
   createStaff,
   assignStaffRole,
-  resendActivation,
   getMe,
+  resetUserPassword,
 } from "./auth.controller.js";
 
 import {
@@ -51,8 +48,6 @@ import {
   logoutAllLimiter,
   passwordResetRequestLimiter,
   passwordResetConfirmLimiter,
-  resendActivationLimiter,
-  activationLimiter,
 } from "../../config/rateLimit.js";
 
 const router = Router();
@@ -74,22 +69,6 @@ router.post("/logout", logoutLimiter, requireTrustedOrigin, logout);
 router.get("/me", authenticate, getMe);
 
 router.post("/logout-all", logoutAllLimiter, authenticate, logoutAll);
-
-router.post("/activate", activationLimiter, validate(activateSchema), activate);
-
-router.post(
-  "/activate-account",
-  activationLimiter,
-  validate(activateSchema),
-  activate,
-);
-
-router.post(
-  "/resend-activation",
-  resendActivationLimiter,
-  validate(resendActivationSchema),
-  resendActivation,
-);
 
 router.post(
   "/forgot-password",
@@ -119,6 +98,14 @@ router.post(
   authorize(PERMISSIONS.USER_CREATE, permissionChecker),
   validate(createStaffSchema),
   createStaff,
+);
+
+router.post(
+  "/staff/reset-password",
+  authenticate,
+  authorize(PERMISSIONS.USER_PASSWORD_RESET, permissionChecker),
+  validate(adminPasswordResetSchema),
+  resetUserPassword,
 );
 // Protected staff role reassignment.
 router.patch(

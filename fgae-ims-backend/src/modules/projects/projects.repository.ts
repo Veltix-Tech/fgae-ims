@@ -13,15 +13,31 @@ export interface ProjectAuditContext {
 
 export interface ProjectActor {
   id: string;
+  role: string;
   areaIds: readonly string[];
+  branchIds: readonly string[];
   isSuperAdmin: boolean;
+}
+
+// The service fills in the area from the branch, so the repository always gets both.
+export type CreateProjectRecord = Omit<CreateProjectInput, "areaId"> & {
+  areaId: string;
+  createdById: string;
+};
+
+export interface ProjectBranchRecord {
+  id: string;
+  areaId: string;
+  status: string;
 }
 
 export interface ProjectRepository {
   create(
-    data: CreateProjectInput & { createdById: string },
+    data: CreateProjectRecord,
     audit: ProjectAuditContext,
   ): Promise<unknown>;
+
+  findBranchById(id: string): Promise<ProjectBranchRecord | null>;
 
   findById(id: string): Promise<unknown | null>;
 
@@ -64,10 +80,4 @@ export interface ProjectRepository {
   ): Promise<unknown>;
 
   listTasks(projectId: string): Promise<unknown>;
-}
-
-export interface ProjectActor {
-  id: string;
-  areaIds: readonly string[];
-  isSuperAdmin: boolean;
 }
