@@ -68,12 +68,16 @@ export class AuthClient {
         signal,
         headers: {
           ...extraHeaders,
-          ...(body ? { "Content-Type": "application/json" } : {}),
+          ...(body && !(body instanceof FormData)
+            ? { "Content-Type": "application/json" }
+            : {}),
           ...(this.accessToken
             ? { Authorization: `Bearer ${this.accessToken}` }
             : {}),
         },
-        ...(body ? { body: JSON.stringify(body) } : {}),
+        ...(body
+          ? { body: body instanceof FormData ? body : JSON.stringify(body) }
+          : {}),
       });
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError")
@@ -500,6 +504,30 @@ export class AuthClient {
     if (generation !== this.generation) throw new AreaError("SESSION_EXPIRED");
     return result;
   }
+  async hrStaffExcelPreview(file: File, signal?: AbortSignal) {
+    const form = new FormData();
+    form.append("file", file);
+    return this.hrStaff("/staff/import/preview", "POST", form, signal);
+  }
+  async hrStaffExcelConfirm(rows: unknown[], signal?: AbortSignal) {
+    return this.hrStaff("/staff/import/confirm", "POST", { rows }, signal);
+  }
+  async hrStaffExcel(path: string, signal?: AbortSignal) {
+    const generation = this.generation;
+    const send = () => this.request(path, "GET", undefined, signal);
+    let response = await send();
+    if (response.status === 401) {
+      await this.refresh();
+      response = await send();
+    }
+    signal?.throwIfAborted();
+    if (generation !== this.generation) throw new AreaError("SESSION_EXPIRED");
+    if (!response.ok) throw new AreaError(response.status === 403 ? "FORBIDDEN" : "UNAVAILABLE");
+    const blob = await response.blob();
+    signal?.throwIfAborted();
+    if (generation !== this.generation) throw new AreaError("SESSION_EXPIRED");
+    return blob;
+  }
   async correction(
     suffix: string,
     method: string,
@@ -726,12 +754,11 @@ export class AuthClient {
     const generation = this.generation;
     const send = () =>
       this.request(
-        "/auth/first-login/password",
+        "/auth/change-password",
         "POST",
         {
-          current_password: input.currentPassword,
-          password: input.password,
-          password_confirmation: input.confirmation,
+          currentPassword: input.currentPassword,
+          newPassword: input.password,
         },
         signal,
         { "Idempotency-Key": input.idempotencyKey },
@@ -764,14 +791,17 @@ export class AuthClient {
         code && codes.includes(code)
           ? code
           : response.status === 401
-            ? "SESSION_EXPIRED"
+            ? "WRONG_PASSWORD"
             : response.status === 429
               ? "RATE_LIMITED"
               : "UNAVAILABLE",
       );
     }
-    const data = await this.parse(response);
-    if (data.completed !== true) throw new FirstLoginError("UNAVAILABLE");
+    try {
+      await response.json();
+    } catch {
+      throw new FirstLoginError("UNAVAILABLE");
+    }
     signal?.throwIfAborted();
     if (generation !== this.generation)
       throw new FirstLoginError("SESSION_EXPIRED");

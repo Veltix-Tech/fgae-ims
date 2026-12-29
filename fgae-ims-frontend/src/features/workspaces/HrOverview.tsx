@@ -47,10 +47,16 @@ export function HrOverview() {
     catch { setError('logoutFailed') } finally { loggingOut.current = false; setSigningOut(false) }
   }
   const data = snapshot?.overview
+  const liveDashboard = data && 'kind' in data && data.kind === 'dashboard' ? data : null
   const gate = error === 'hrSignIn' || error === 'hrDenied'
   const date = (value: string) => formatDisplayDate(value, locale, true)
   const number = (value: number) => new Intl.NumberFormat(locale).format(value)
-  const metrics = data ? [
+  const metrics = liveDashboard ? [
+    { label: 'hrTotal', note: 'hrTotalNote', value: liveDashboard.staff ?? 0, icon: UsersThreeIcon },
+    { label: 'hrActive', note: 'hrActiveNote', value: liveDashboard.volunteers ?? 0, icon: BriefcaseIcon },
+    { label: 'hrLeave', note: 'hrLeaveNote', value: liveDashboard.applications ?? 0, icon: ClockIcon },
+    { label: 'hrLocations', note: 'hrLocationsNote', value: liveDashboard.projects ?? 0, icon: BuildingsIcon },
+  ] as const : data ? [
     { label: 'hrTotal', note: 'hrTotalNote', value: data.counts.total, icon: UsersThreeIcon },
     { label: 'hrActive', note: 'hrActiveNote', value: data.counts.active, icon: BriefcaseIcon },
     { label: 'hrLeave', note: 'hrLeaveNote', value: data.counts.onLeave, icon: ClockIcon },
@@ -65,14 +71,20 @@ export function HrOverview() {
       <nav className="workspace-nav" aria-label={t('homeNav')}><a href="/workspaces/hr" aria-current="page"><SquaresFourIcon size={19} aria-hidden="true" />{t('homeOverview')}</a><a href="/personnel"><UsersThreeIcon size={19} aria-hidden="true" />{t('personnelNav')}</a><a href="/personnel/organization"><BuildingsIcon size={19} aria-hidden="true" />{t('personnelOrgNav')}</a><a href="/account"><GearSixIcon size={19} aria-hidden="true" />{t('acctHeading')}</a></nav>
       <div className="workspace-banner"><div><p className="eyebrow">{snapshot.identity.name}</p><h2>{t('hrWelcome')}</h2><p>{t('hrWelcomeNote')}</p></div><UsersThreeIcon className="workspace-art" size={92} weight="duotone" aria-hidden="true" /></div>
       <dl className="workspace-metrics motion-stagger">{metrics.map(metric => <div className="workspace-metric" key={metric.label}><dt><metric.icon size={23} aria-hidden="true" />{t(metric.label)}</dt><dd className="workspace-value">{number(metric.value)}</dd><dd className="workspace-metric-note">{t(metric.note)}</dd></div>)}</dl>
-      <div className="workspace-columns"><section className="application-card workspace-attention" aria-labelledby="hr-attention"><h2 id="hr-attention">{t('hrAttention')}</h2><p className="step-intro">{t('hrAttentionNote')}</p>
-        {data.counts.needsContact || data.counts.needsJob ? <ul>{data.counts.needsContact > 0 && <li><span className="workspace-count">{number(data.counts.needsContact)}</span><div><h3>{t('hrContact')}</h3><p>{t('hrContactNote')}</p></div></li>}{data.counts.needsJob > 0 && <li><span className="workspace-count">{number(data.counts.needsJob)}</span><div><h3>{t('hrJob')}</h3><p>{t('hrJobNote')}</p></div></li>}</ul> : <div className="workspace-empty"><CheckCircleIcon size={28} aria-hidden="true" /><h3>{t('hrClear')}</h3><p>{t('hrClearNote')}</p></div>}
-      </section><aside className="application-card workspace-account"><GearSixIcon size={25} aria-hidden="true" /><h2>{t('acctHeading')}</h2><p>{t('homeAccountNote')}</p><a className="text-link" href="/account">{t('homeOpenAccount')}<ArrowRightIcon size={18} aria-hidden="true" /></a></aside></div>
-      <section className="application-card hr-scope-card" aria-labelledby="hr-coverage"><h2 id="hr-coverage">{t('hrCoverage')}</h2><p className="step-intro">{t('hrCoverageNote')}</p>{data.branches.length ? <ul className="hr-branches">{data.branches.map(branch => <li key={branch.id}><BuildingsIcon size={18} aria-hidden="true" />{branch.name}</li>)}</ul> : <p>{t('hrNoLocations')}</p>}</section>
-      <section className="application-card workspace-recent" aria-labelledby="hr-recent"><h2 id="hr-recent">{t('hrRecent')}</h2><p className="step-intro">{t('hrRecentNote')}</p>
-        {data.recent.length ? <ul className="workspace-records hr-records">{data.recent.map(record => <li key={record.id}><div className="workspace-person"><span className="workspace-initial" aria-hidden="true">{Array.from(record.name)[0]}</span><div><h3>{record.name}</h3><p>{record.jobTitle || t('hrJobMissing')}</p><p>{data.branches.find(branch => branch.id === record.branchId)?.name}</p></div></div><div className="hr-record-status"><span className={`workspace-badge ${record.employment === 'ACTIVE' ? 'badge-approved' : record.employment === 'ON_LEAVE' ? 'badge-returned' : ''}`}><span className="sr-only">{t('hrEmployment')}: </span>{t(employmentLabels[record.employment])}</span><p>{t(accountLabels[record.account])}</p>{(record.needsContact || record.needsJob) && <p className="hr-followup">{t('hrFollowup')}</p>}</div><time dateTime={record.updatedAt}><span className="sr-only">{t('homeUpdated')}: </span>{date(record.updatedAt)}</time></li>)}</ul> : <div className="workspace-empty"><IdentificationCardIcon size={30} aria-hidden="true" /><h3>{t('hrEmpty')}</h3><p>{t('hrEmptyNote')}</p></div>}
-        <p className="workspace-footnote">{t('hrReadOnly')} {t('hrEnded')}: {number(data.counts.ended)}</p>
-      </section><p className="workspace-checked" role="status">{t('homeChecked')}: <time dateTime={data.generatedAt}>{date(data.generatedAt)}</time></p>
+      {liveDashboard ? (
+        <><section className="application-card workspace-attention" aria-labelledby="hr-attention"><h2 id="hr-attention">HR dashboard</h2><p className="step-intro">Live totals returned by the backend.</p><ul><li><span className="workspace-count">{number(liveDashboard.allowanceRequests ?? 0)}</span><div><h3>Allowance requests</h3><p>Requests included in the authorized HR scope.</p></div></li></ul></section><p className="workspace-checked" role="status">{t('homeChecked')}: <time dateTime={liveDashboard.generatedAt}>{date(liveDashboard.generatedAt)}</time></p></>
+      ) : data && data.counts && data.branches && data.recent && (
+        <>
+          <div className="workspace-columns"><section className="application-card workspace-attention" aria-labelledby="hr-attention"><h2 id="hr-attention">{t('hrAttention')}</h2><p className="step-intro">{t('hrAttentionNote')}</p>
+            {data.counts.needsContact || data.counts.needsJob ? <ul>{data.counts.needsContact > 0 && <li><span className="workspace-count">{number(data.counts.needsContact)}</span><div><h3>{t('hrContact')}</h3><p>{t('hrContactNote')}</p></div></li>}{data.counts.needsJob > 0 && <li><span className="workspace-count">{number(data.counts.needsJob)}</span><div><h3>{t('hrJob')}</h3><p>{t('hrJobNote')}</p></div></li>}</ul> : <div className="workspace-empty"><CheckCircleIcon size={28} aria-hidden="true" /><h3>{t('hrClear')}</h3><p>{t('hrClearNote')}</p></div>}
+          </section><aside className="application-card workspace-account"><GearSixIcon size={25} aria-hidden="true" /><h2>{t('acctHeading')}</h2><p>{t('homeAccountNote')}</p><a className="text-link" href="/account">{t('homeOpenAccount')}<ArrowRightIcon size={18} aria-hidden="true" /></a></aside></div>
+          <section className="application-card hr-scope-card" aria-labelledby="hr-coverage"><h2 id="hr-coverage">{t('hrCoverage')}</h2><p className="step-intro">{t('hrCoverageNote')}</p>{data.branches.length ? <ul className="hr-branches">{data.branches.map(branch => <li key={branch.id}><BuildingsIcon size={18} aria-hidden="true" />{branch.name}</li>)}</ul> : <p>{t('hrNoLocations')}</p>}</section>
+          <section className="application-card workspace-recent" aria-labelledby="hr-recent"><h2 id="hr-recent">{t('hrRecent')}</h2><p className="step-intro">{t('hrRecentNote')}</p>
+            {data.recent.length ? <ul className="workspace-records hr-records">{data.recent.map(record => <li key={record.id}><div className="workspace-person"><span className="workspace-initial" aria-hidden="true">{Array.from(record.name)[0]}</span><div><h3>{record.name}</h3><p>{record.jobTitle || t('hrJobMissing')}</p><p>{data.branches.find(branch => branch.id === record.branchId)?.name}</p></div></div><div className="hr-record-status"><span className={`workspace-badge ${record.employment === 'ACTIVE' ? 'badge-approved' : record.employment === 'ON_LEAVE' ? 'badge-returned' : ''}`}><span className="sr-only">{t('hrEmployment')}: </span>{t(employmentLabels[record.employment])}</span><p>{t(accountLabels[record.account])}</p>{(record.needsContact || record.needsJob) && <p className="hr-followup">{t('hrFollowup')}</p>}</div><time dateTime={record.updatedAt}><span className="sr-only">{t('homeUpdated')}: </span>{date(record.updatedAt)}</time></li>)}</ul> : <div className="workspace-empty"><IdentificationCardIcon size={30} aria-hidden="true" /><h3>{t('hrEmpty')}</h3><p>{t('hrEmptyNote')}</p></div>}
+            <p className="workspace-footnote">{t('hrReadOnly')} {t('hrEnded')}: {number(data.counts.ended)}</p>
+          </section><p className="workspace-checked" role="status">{t('homeChecked')}: <time dateTime={data.generatedAt}>{date(data.generatedAt)}</time></p>
+        </>
+      )}
     </>}
   </section>
 }

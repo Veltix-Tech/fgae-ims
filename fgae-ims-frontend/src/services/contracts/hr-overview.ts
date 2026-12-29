@@ -9,6 +9,12 @@ export interface HrOverview {
   ownerId: string; generatedAt: string; branches: HrBranch[]
   counts: { total: number; active: number; onLeave: number; ended: number; needsContact: number; needsJob: number }
   recent: PersonnelSummary[]
+  kind?: 'dashboard'
+  staff?: number
+  volunteers?: number
+  applications?: number
+  projects?: number
+  allowanceRequests?: number
 }
 export interface HrSnapshot { identity: Identity; overview: HrOverview }
 export interface HrOverviewService { load(signal?: AbortSignal): Promise<HrSnapshot> }

@@ -86,6 +86,39 @@ export interface StaffService {
     input: StaffCreateInput,
     signal?: AbortSignal,
   ): Promise<StaffCreateResult>;
+  options(signal?: AbortSignal): Promise<StaffCreateOptions>;
+  importPreview(file: File, signal?: AbortSignal): Promise<StaffImportPreview>;
+  importConfirm(rows: StaffCreateInput[], signal?: AbortSignal): Promise<StaffImportConfirm>;
+  downloadImportTemplate(signal?: AbortSignal): Promise<Blob>;
+  exportRecords(ids?: string[], signal?: AbortSignal): Promise<Blob>;
+}
+
+export interface StaffCreateOption {
+  id: string
+  name: string
+}
+export interface StaffCreateAreaOption extends StaffCreateOption {
+  organizationId: string
+}
+export interface StaffCreateBranchOption extends StaffCreateOption {
+  organizationId: string
+  areaId: string
+}
+export interface StaffCreateOptions {
+  organizations: StaffCreateOption[]
+  areas: StaffCreateAreaOption[]
+  branches: StaffCreateBranchOption[]
+}
+export interface StaffImportPreview {
+  totalRows: number
+  validCount: number
+  invalidCount: number
+  validRows: StaffCreateInput[]
+  invalidRows: Array<{ row: number; errors: string[] }>
+}
+export interface StaffImportConfirm {
+  created: unknown[]
+  failed: Array<{ index: number; message: string }>
 }
 
 const text = (value: unknown): value is string =>

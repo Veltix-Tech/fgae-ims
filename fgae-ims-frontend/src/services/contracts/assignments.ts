@@ -112,6 +112,7 @@ export interface AssignmentProjectOption {
   id: string;
   name: string;
   status: string;
+  areaId?: string;
 }
 
 export interface AssignmentCreateInput {

@@ -45,24 +45,43 @@ function projectOptions(value: unknown) {
   return data.projects.flatMap((project) => {
     if (!project || typeof project !== "object") return [];
     const row = project as Record<string, unknown>;
-    return typeof row.id === "string" && typeof row.name === "string"
-      ? [{ id: row.id, name: row.name, status: String(row.status ?? "") }]
+    const status = String(row.status ?? "");
+    return typeof row.id === "string" &&
+      typeof row.name === "string" &&
+      ["APPROVED", "ACTIVE"].includes(status)
+      ? [{
+          id: row.id,
+          name: row.name,
+          status,
+          ...(typeof row.areaId === "string" ? { areaId: row.areaId } : {}),
+        }]
       : [];
   });
 }
 
 function branchOptions(value: unknown) {
-  if (!Array.isArray(value)) return [];
-  return value.flatMap((branch) => {
+  const rows = Array.isArray(value)
+    ? value
+    : value && typeof value === "object" && Array.isArray((value as { branches?: unknown }).branches)
+      ? (value as { branches: unknown[] }).branches
+      : [];
+  return rows.flatMap((branch) => {
     if (!branch || typeof branch !== "object") return [];
     const row = branch as Record<string, unknown>;
+    const area = row.area as Record<string, unknown> | undefined;
+    const areaId =
+      typeof row.areaId === "string"
+        ? row.areaId
+        : typeof area?.id === "string"
+          ? area.id
+          : null;
     return typeof row.id === "string" &&
       typeof row.name === "string" &&
-      typeof row.areaId === "string"
+      typeof areaId === "string"
       ? [
           {
             id: row.id,
-            areaId: row.areaId,
+            areaId,
             name: row.name,
             state:
               row.status === "ARCHIVED"

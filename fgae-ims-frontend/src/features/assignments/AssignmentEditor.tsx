@@ -27,7 +27,13 @@ export function AssignmentEditor({ reload }: { reload: () => Promise<void> }) {
   }, []);
 
   const update = (key: keyof typeof values, value: string) =>
-    setValues((current) => ({ ...current, [key]: value }));
+    setValues((current) => {
+      if (key === "projectId")
+        return { ...current, projectId: value, branchId: "", supervisorId: "", healthFacilityId: "" };
+      if (key === "branchId")
+        return { ...current, branchId: value, supervisorId: "", healthFacilityId: "" };
+      return { ...current, [key]: value };
+    });
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     setSaving(true);
@@ -51,12 +57,33 @@ export function AssignmentEditor({ reload }: { reload: () => Promise<void> }) {
     }
   };
 
+  const selectedProject = options?.projects.find(
+    (project) => project.id === values.projectId,
+  );
+  const scopedBranches = options?.branches.filter(
+    (branch) =>
+      !selectedProject?.areaId || branch.areaId === selectedProject.areaId,
+  ) ?? [];
+  const scopedFacilities = options?.facilities.filter(
+    (facility) => !values.branchId || facility.branchId === values.branchId,
+  ) ?? [];
+  const scopedSupervisors = options?.supervisors.filter(
+    (supervisor) =>
+      (!values.branchId || supervisor.branchIds.includes(values.branchId)) &&
+      (!selectedProject?.areaId ||
+        !supervisor.areaIds?.length ||
+        supervisor.areaIds.includes(selectedProject.areaId)),
+  ) ?? [];
   const ready =
     !!options &&
-    options.projects.length > 0 &&
-    options.branches.length > 0 &&
+    values.volunteerId !== "" &&
+    values.projectId !== "" &&
+    values.branchId !== "" &&
+    values.supervisorId !== "" &&
+    values.startDate !== "" &&
+    scopedBranches.length > 0 &&
     options.volunteers.length > 0 &&
-    options.supervisors.length > 0;
+    scopedSupervisors.length > 0;
   return (
     <form className="form-grid" onSubmit={submit}>
       <p className="field-hint">
@@ -104,10 +131,10 @@ export function AssignmentEditor({ reload }: { reload: () => Promise<void> }) {
         <select
           value={values.branchId}
           onChange={(event) => update("branchId", event.target.value)}
-          disabled={!options}
+          disabled={!options || !values.projectId}
         >
           <option value="">Select branch</option>
-          {options?.branches.map((item) => (
+          {scopedBranches.map((item) => (
             <option key={item.id} value={item.id}>
               {item.name}
             </option>
@@ -119,10 +146,10 @@ export function AssignmentEditor({ reload }: { reload: () => Promise<void> }) {
         <select
           value={values.supervisorId}
           onChange={(event) => update("supervisorId", event.target.value)}
-          disabled={!options || !options.supervisors.length}
+          disabled={!options || !scopedSupervisors.length}
         >
           <option value="">Select supervisor</option>
-          {options?.supervisors.map((item) => (
+          {scopedSupervisors.map((item) => (
             <option key={item.id} value={item.id}>
               {item.name}
             </option>
@@ -134,10 +161,10 @@ export function AssignmentEditor({ reload }: { reload: () => Promise<void> }) {
         <select
           value={values.healthFacilityId}
           onChange={(event) => update("healthFacilityId", event.target.value)}
-          disabled={!options || !options.facilitiesAvailable}
+          disabled={!options || !values.branchId || !scopedFacilities.length}
         >
           <option value="">No facility</option>
-          {options?.facilities.map((item) => (
+          {scopedFacilities.map((item) => (
             <option key={item.id} value={item.id}>
               {item.name}
             </option>

@@ -28,10 +28,12 @@ export const financePaymentService: FinancePaymentService = {
     if (query.limit) params.set("limit", String(query.limit));
     if (query.status) params.set("status", query.status);
     if (query.search?.trim()) params.set("search", query.search.trim());
+    if (query.from) params.set("from", query.from);
+    if (query.to) params.set("to", query.to);
     const suffix = params.toString() ? `?${params.toString()}` : "";
     return mapRegistrationPaymentList(
       await client.organization(
-        `/api/finance/payments/${suffix}`,
+        `/api/finance/payments${suffix}`,
         "GET",
         undefined,
         signal,

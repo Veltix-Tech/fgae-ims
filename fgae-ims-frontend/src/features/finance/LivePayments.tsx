@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { financePaymentService } from "@payments-adapter";
 import { Button } from "../../components/Button";
 import { SessionNotice } from "../../components/SessionNotice";
@@ -25,13 +25,23 @@ export function LivePayments({
 
 function LivePaymentList() {
   const { t } = useLocale();
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
   const loader = useCallback(async (signal: AbortSignal) => {
     const [list, dashboard] = await Promise.all([
-      financePaymentService.list({ page: 1, limit: 100 }, signal),
+      financePaymentService.list(
+        {
+          page: 1,
+          limit: 100,
+          ...(from ? { from: new Date(`${from}T00:00:00.000Z`).toISOString() } : {}),
+          ...(to ? { to: new Date(`${to}T23:59:59.999Z`).toISOString() } : {}),
+        },
+        signal,
+      ),
       financePaymentService.dashboard(signal),
     ]);
     return { list, dashboard };
-  }, []);
+  }, [from, to]);
   const { data, busy, error, load } = useOrganizationSession<{
     identity: RegistrationPaymentList["identity"];
     list: RegistrationPaymentList;
@@ -75,6 +85,23 @@ function LivePaymentList() {
       )}
       {!error && data && (
         <>
+          <section className="application-card">
+            <div className="form-grid">
+              <label>
+                From date
+                <input type="date" value={from} onChange={(event) => setFrom(event.target.value)} />
+              </label>
+              <label>
+                To date
+                <input type="date" value={to} onChange={(event) => setTo(event.target.value)} />
+              </label>
+              <div className="form-actions">
+                <Button className="secondary" onClick={() => void load()}>
+                  Apply filters
+                </Button>
+              </div>
+            </div>
+          </section>
           <PaymentSummary dashboard={data.dashboard} />
           <section className="application-card">
             <div className="directory-toolbar">

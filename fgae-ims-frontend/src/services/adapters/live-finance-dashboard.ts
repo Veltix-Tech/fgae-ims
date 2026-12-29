@@ -88,13 +88,12 @@ export const financeDashboardService: FinanceDashboardService = {
     >;
     return {
       id: typeof o.id === "string" ? o.id : input.id,
-      status: mapAllowanceStatusForDashboard(
-        typeof o.status === "string" ? o.status : "FINANCE_APPROVED",
-      ),
+      status: typeof o.status === "string"
+        ? mapAllowanceStatusForDashboard(o.status)
+        : (() => { throw new AreaError("INVALID_RESPONSE"); })(),
       ...(typeof o.version === "number" && Number.isFinite(o.version)
         ? { version: o.version }
         : {}),
-      replayed: o.replayed === true,
     };
   },
 
@@ -118,13 +117,12 @@ export const financeDashboardService: FinanceDashboardService = {
     >;
     return {
       id: typeof o.id === "string" ? o.id : input.id,
-      status: mapAllowanceStatusForDashboard(
-        typeof o.status === "string" ? o.status : "FINANCE_REJECTED",
-      ),
+      status: typeof o.status === "string"
+        ? mapAllowanceStatusForDashboard(o.status)
+        : (() => { throw new AreaError("INVALID_RESPONSE"); })(),
       ...(typeof o.version === "number" && Number.isFinite(o.version)
         ? { version: o.version }
         : {}),
-      replayed: o.replayed === true,
     };
   },
 };

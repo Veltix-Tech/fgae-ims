@@ -139,7 +139,7 @@ export interface FinanceReviewResult {
   id: string;
   status: DevAllowanceStatus;
   version?: number;
-  replayed: boolean;
+  replayed?: boolean;
 }
 
 export function validateFinanceRejectReason(reason: string): string | null {

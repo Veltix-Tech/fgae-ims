@@ -5,6 +5,7 @@ import { SessionNotice } from "../../components/SessionNotice";
 import { useLocale } from "../../i18n/locale";
 import type {
   StaffCreateInput,
+  StaffCreateOptions,
   StaffRecord,
   StaffRole,
   StaffSnapshot,
@@ -38,6 +39,9 @@ export function StaffManagement({
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [createdPassword, setCreatedPassword] = useState<string | null>(null);
+  const [options, setOptions] = useState<StaffCreateOptions | null>(null);
+  const [importFile, setImportFile] = useState<File | null>(null);
+  const [importPreview, setImportPreview] = useState<Awaited<ReturnType<typeof staffService.importPreview>> | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -48,7 +52,9 @@ export function StaffManagement({
         ? staffService
             .detail(id, controller.signal)
             .then((result) => setRecord(result.record))
-        : mode === "create" || mode === "edit"
+        : mode === "create"
+          ? staffService.options(controller.signal).then(setOptions)
+        : mode === "edit"
           ? Promise.resolve()
           : staffService
               .load({ limit: 100 }, controller.signal)
@@ -108,6 +114,43 @@ export function StaffManagement({
     }
   }
 
+  async function downloadBlob(blob: Blob, filename: string) {
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
+  async function previewImport() {
+    if (!importFile) return;
+    setBusy(true);
+    setError(null);
+    try {
+      setImportPreview(await staffService.importPreview(importFile));
+    } catch (value) {
+      setError(value instanceof Error && "code" in value ? String(value.code) : "UNAVAILABLE");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function confirmImport() {
+    if (!importPreview?.validRows.length) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await staffService.importConfirm(importPreview.validRows);
+      setImportPreview(null);
+      setImportFile(null);
+    } catch (value) {
+      setError(value instanceof Error && "code" in value ? String(value.code) : "UNAVAILABLE");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   if (busy)
     return (
       <section className="workspace-page personnel-page">
@@ -154,6 +197,40 @@ export function StaffManagement({
             <p className="form-subtitle">{t("staffEditUnavailableNote")}</p>
           </div>
         </div>
+        <section className="application-card">
+          <h2>Excel staff import</h2>
+          <input
+            type="file"
+            accept=".xlsx"
+            onChange={(event) => setImportFile(event.target.files?.[0] ?? null)}
+          />
+          <div className="access-actions">
+            <Button className="secondary" type="button" onClick={() => void previewImport()} disabled={!importFile || busy}>
+              Preview import
+            </Button>
+            <Button className="secondary" type="button" onClick={async () => {
+              const blob = await staffService.downloadImportTemplate();
+              await downloadBlob(blob, "staff-import-template.xlsx");
+            }}>
+              Download template
+            </Button>
+          </div>
+          {importPreview && (
+            <p className="field-hint">
+              {importPreview.validCount} valid, {importPreview.invalidCount} invalid rows.
+            </p>
+          )}
+          {importPreview?.invalidRows.length ? (
+            <ul>{importPreview.invalidRows.map((row) => (
+              <li key={row.row}>Row {row.row}: {row.errors.join(", ")}</li>
+            ))}</ul>
+          ) : null}
+          {importPreview?.validRows.length ? (
+            <Button className="primary" type="button" onClick={() => void confirmImport()} disabled={busy}>
+              Confirm valid rows
+            </Button>
+          ) : null}
+        </section>
       </section>
     );
 
@@ -203,9 +280,6 @@ export function StaffManagement({
                   "lastName",
                   "email",
                   "phone",
-                  "organizationId",
-                  "areaId",
-                  "branchId",
                 ] as const
               ).map((field) => (
                 <div className="field" key={field}>
@@ -232,6 +306,66 @@ export function StaffManagement({
                   />
                 </div>
               ))}
+              <div className="field">
+                <label htmlFor="staff-organizationId">Organization</label>
+                <select
+                  id="staff-organizationId"
+                  value={form.organizationId}
+                  onChange={(event) => setForm((current) => ({
+                    ...current,
+                    organizationId: event.target.value,
+                    areaId: "",
+                    branchId: "",
+                  }))}
+                  disabled={!options}
+                  required
+                >
+                  <option value="">Select organization</option>
+                  {options?.organizations.map((item) => (
+                    <option key={item.id} value={item.id}>{item.name}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="field">
+                <label htmlFor="staff-areaId">Area</label>
+                <select
+                  id="staff-areaId"
+                  value={form.areaId ?? ""}
+                  onChange={(event) => setForm((current) => ({
+                    ...current,
+                    areaId: event.target.value,
+                    branchId: "",
+                  }))}
+                  disabled={!options || !form.organizationId}
+                >
+                  <option value="">Organization-wide or select area</option>
+                  {options?.areas.filter((item) =>
+                    item.organizationId === form.organizationId,
+                  ).map((item) => (
+                    <option key={item.id} value={item.id}>{item.name}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="field">
+                <label htmlFor="staff-branchId">Branch</label>
+                <select
+                  id="staff-branchId"
+                  value={form.branchId ?? ""}
+                  onChange={(event) => setForm((current) => ({
+                    ...current,
+                    branchId: event.target.value,
+                  }))}
+                  disabled={!options || !form.organizationId}
+                >
+                  <option value="">Area-wide or select branch</option>
+                  {options?.branches.filter((item) =>
+                    item.organizationId === form.organizationId &&
+                    (!form.areaId || item.areaId === form.areaId),
+                  ).map((item) => (
+                    <option key={item.id} value={item.id}>{item.name}</option>
+                  ))}
+                </select>
+              </div>
               <div className="field">
                 <label htmlFor="staff-roleCode">{t("staffRole")}</label>
                 <select
@@ -336,6 +470,18 @@ export function StaffManagement({
           <a className="primary action-link" href="/personnel/new">
             {t("personnelCreateNav")}
           </a>
+          <Button
+            className="secondary"
+            type="button"
+            onClick={async () => {
+              const blob = await staffService.exportRecords(
+                visible.map((row) => row.id),
+              );
+              await downloadBlob(blob, "staff-export.xlsx");
+            }}
+          >
+            Export staff
+          </Button>
         </div>
       </div>
       <section className="application-card area-directory">

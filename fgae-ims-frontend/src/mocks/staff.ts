@@ -23,4 +23,19 @@ export const staffService: StaffService = {
     if (!identity) throw new HrError("SESSION_EXPIRED");
     throw new HrError("UNAVAILABLE");
   },
+  async options(_signal) {
+    throw new HrError("UNAVAILABLE");
+  },
+  async importPreview(_file, _signal) {
+    throw new HrError("UNAVAILABLE");
+  },
+  async importConfirm(_rows, _signal) {
+    throw new HrError("UNAVAILABLE");
+  },
+  async downloadImportTemplate(_signal) {
+    throw new HrError("UNAVAILABLE");
+  },
+  async exportRecords(_ids, _signal) {
+    throw new HrError("UNAVAILABLE");
+  },
 };

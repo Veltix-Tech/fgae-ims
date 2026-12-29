@@ -69,6 +69,8 @@ export interface FinancePaymentService {
       limit?: number;
       status?: RegistrationPaymentStatus;
       search?: string;
+      from?: string;
+      to?: string;
     },
     signal?: AbortSignal,
   ): Promise<RegistrationPaymentList>;

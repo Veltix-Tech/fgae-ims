@@ -30,8 +30,28 @@ export function AssignmentEdit({
       .then(setOptions)
       .catch(() => undefined);
   }, []);
+  const scopedBranches =
+    options?.branches.filter(
+      (branch) => !record.areaId || branch.areaId === record.areaId,
+    ) ?? [];
+  const scopedFacilities =
+    options?.facilities.filter(
+      (facility) => facility.branchId === values.branchId,
+    ) ?? [];
+  const scopedSupervisors =
+    options?.supervisors.filter(
+      (supervisor) =>
+        supervisor.branchIds.includes(values.branchId) &&
+        (!record.areaId ||
+          !supervisor.areaIds?.length ||
+          supervisor.areaIds.includes(record.areaId)),
+    ) ?? [];
   const update = (key: keyof typeof values, value: string) =>
-    setValues((current) => ({ ...current, [key]: value }));
+    setValues((current) =>
+      key === "branchId"
+        ? { ...current, branchId: value, supervisorId: "", healthFacilityId: "" }
+        : { ...current, [key]: value },
+    );
   const save = async () => {
     setBusy(true);
     setError(null);
@@ -96,20 +116,28 @@ export function AssignmentEdit({
       </label>
       <label>
         Branch
-        <input
+        <select
           value={values.branchId}
           onChange={(event) => update("branchId", event.target.value)}
-        />
+          disabled={!options}
+        >
+          <option value="">Select branch</option>
+          {scopedBranches.map((branch) => (
+            <option key={branch.id} value={branch.id}>
+              {branch.name}
+            </option>
+          ))}
+        </select>
       </label>
       <label>
         Supervisor
         <select
           value={values.supervisorId}
           onChange={(event) => update("supervisorId", event.target.value)}
-          disabled={!options}
+          disabled={!options || !scopedSupervisors.length}
         >
           <option value="">Select supervisor</option>
-          {options?.supervisors.map((item) => (
+          {scopedSupervisors.map((item) => (
             <option key={item.id} value={item.id}>
               {item.name}
             </option>
@@ -121,10 +149,10 @@ export function AssignmentEdit({
         <select
           value={values.healthFacilityId}
           onChange={(event) => update("healthFacilityId", event.target.value)}
-          disabled={!options || !options.facilitiesAvailable}
+          disabled={!options || !values.branchId || !scopedFacilities.length}
         >
           <option value="">No facility</option>
-          {options?.facilities.map((item) => (
+          {scopedFacilities.map((item) => (
             <option key={item.id} value={item.id}>
               {item.name}
             </option>

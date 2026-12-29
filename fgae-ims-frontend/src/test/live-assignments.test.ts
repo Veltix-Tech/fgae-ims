@@ -134,6 +134,7 @@ describe("live volunteer assignment API contract", () => {
         return {
           projects: [
             { id: "project-1", name: "Project One", status: "APPROVED" },
+            { id: "project-draft", name: "Draft Project", status: "DRAFT" },
           ],
         };
       }
@@ -199,6 +200,17 @@ describe("live volunteer assignment API contract", () => {
         name: "Marta Bekele",
         branchIds: ["branch-1"],
         areaIds: [],
+      },
+    ]);
+    expect(result.projects).toEqual([
+      { id: "project-1", name: "Project One", status: "APPROVED" },
+    ]);
+    expect(result.branches).toEqual([
+      {
+        id: "branch-1",
+        areaId: "area-1",
+        name: "Branch One",
+        state: "ACTIVE",
       },
     ]);
     expect(result.facilitiesAvailable).toBe(true);
