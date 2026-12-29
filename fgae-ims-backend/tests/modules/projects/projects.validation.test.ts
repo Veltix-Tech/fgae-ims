@@ -11,6 +11,7 @@ import { canChangeTaskDepartment } from "../../../src/modules/projects/projects.
 const validProject = {
   programId: "550e8400-e29b-41d4-a716-446655440000",
   areaId: "550e8400-e29b-41d4-a716-446655440001",
+  branchId: "550e8400-e29b-41d4-a716-446655440003",
   name: "Community Health Awareness",
   description: "A community health awareness project.",
   startDate: "2026-12-15",
@@ -26,6 +27,23 @@ const validProject = {
 };
 
 describe("projectDateSchema", () => {
+  it("requires a branchId", () => {
+    const { branchId: _branchId, ...withoutBranch } = validProject;
+    expect(createProjectSchema.safeParse(withoutBranch).success).toBe(false);
+  });
+
+  it("rejects a branchId that is not a UUID", () => {
+    expect(
+      createProjectSchema.safeParse({ ...validProject, branchId: "not-a-uuid" })
+        .success,
+    ).toBe(false);
+  });
+
+  it("accepts a project without an areaId (the area comes from the branch)", () => {
+    const { areaId: _areaId, ...withoutArea } = validProject;
+    expect(createProjectSchema.safeParse(withoutArea).success).toBe(true);
+  });
+
   it("accepts a valid calendar date", () => {
     expect(projectDateSchema.safeParse("2026-12-15").success).toBe(true);
   });

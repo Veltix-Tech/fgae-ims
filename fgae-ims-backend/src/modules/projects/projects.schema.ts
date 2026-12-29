@@ -38,7 +38,8 @@ export const updateProjectTaskBodySchema = createProjectTaskSchema
 export const createProjectSchema = z
   .object({
     programId: uuid,
-    areaId: uuid,
+    branchId: uuid,
+    areaId: uuid.optional(),
     name: z.string().trim().min(2).max(150),
     description: z.string().trim().max(5000).optional(),
     startDate: projectDateSchema,
@@ -127,9 +128,23 @@ export const listProjectsQuerySchema = z
       ])
       .optional(),
     areaId: uuid.optional(),
+    branchId: uuid.optional(),
     programId: uuid.optional(),
     search: z.string().trim().max(150).optional(),
   })
   .strict();
 
 export type ListProjectsQuery = z.infer<typeof listProjectsQuerySchema>;
+
+export const approveProjectSchema = z
+  .object({ decision: z.literal("APPROVE").optional() })
+  .strict()
+  .optional()
+  .default({});
+
+export const rejectProjectSchema = z
+  .object({
+    decision: z.literal("REJECT").optional(),
+    rejectionReason: z.string().trim().min(5).max(1000),
+  })
+  .strict();
