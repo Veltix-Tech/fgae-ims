@@ -1,17 +1,19 @@
 import { Router } from "express";
-import { validate } from "../../middleware/validate.js";
+import { validate, validateQuery } from "../../middleware/validate.js";
 import {
   createPaymentRequest,
   getPaymentById,
   getPaymentStatus,
   telebirrCallback,
   verifyPayment,
+  getMyPaymentHistoryController,
 } from "./volunteerPayments.controller.js";
 import {
   applicationIdParamsSchema,
   createPaymentRequestSchema,
   paymentIdParamsSchema,
   paymentReferenceParamsSchema,
+  myPaymentHistoryQuerySchema,
 } from "./volunteerPayments.schema.js";
 import type { RequestHandler } from "express";
 import type { ZodType } from "zod";
@@ -58,6 +60,13 @@ router.get(
   "/volunteer-applications/:applicationId/payments/:paymentReference",
   validateParams(paymentReferenceParamsSchema),
   getPaymentStatus,
+);
+
+router.get(
+  "/volunteer-payments/my-history",
+  authenticate,
+  validateQuery(myPaymentHistoryQuerySchema),
+  getMyPaymentHistoryController,
 );
 
 router.post(

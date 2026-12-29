@@ -147,6 +147,22 @@ return prisma.branch.findMany({
 });
 };
 
+/**
+ * The public registration form only needs a safe branch identifier and label.
+ * Keep the projection deliberately narrow and require the parent area to be
+ * active so archived organizational units cannot be selected for registration.
+ */
+export const getPublicBranchOptions = async () => {
+  return prisma.branch.findMany({
+    where: {
+      status: "ACTIVE",
+      area: { status: "ACTIVE" },
+    },
+    select: { id: true, name: true },
+    orderBy: { name: "asc" },
+  });
+};
+
 export const getBranchById = async (id: string) => {
   const branch = await prisma.branch.findUnique({
     where: { id },

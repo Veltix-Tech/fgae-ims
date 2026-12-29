@@ -4,6 +4,7 @@ import { AppError } from "../../utils/AppError.js";
 import {
   attendanceIdParamSchema,
   listVolunteerAttendanceQuerySchema,
+  myVolunteerAttendanceQuerySchema,
   markVolunteerAttendanceSchema,
   projectAttendanceQuerySchema,
   projectIdParamSchema,
@@ -20,6 +21,7 @@ import {
   getVolunteerAttendance,
   getVolunteerAttendanceSummary as getVolunteerSummary,
   getVolunteerAttendanceToday,
+  getMyVolunteerAttendance,
   listAttendanceRecords,
   markAttendance,
   rejectAttendanceRecord,
@@ -74,6 +76,19 @@ export const markDailyAttendance = async (req: Request, res: Response) => {
 export const getMyTodayAttendance = async (req: Request, res: Response) => {
   const result = await getVolunteerAttendanceToday(actorId(req));
   single(res, "Today's volunteer attendance retrieved successfully", result);
+};
+
+export const getMyAttendanceHistory = async (req: Request, res: Response) => {
+  const result = await getMyVolunteerAttendance(
+    actorId(req),
+    parse(myVolunteerAttendanceQuerySchema, req.query),
+  );
+  res.status(200).json({
+    success: true,
+    message: "Volunteer attendance history retrieved successfully",
+    data: result.attendance,
+    metadata: { pagination: result.pagination, timestamp: new Date().toISOString() },
+  });
 };
 
 export const listAttendance = async (req: Request, res: Response) => {

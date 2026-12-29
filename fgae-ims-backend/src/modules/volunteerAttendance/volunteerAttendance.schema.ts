@@ -108,6 +108,29 @@ export type VolunteerAttendanceQuery = z.infer<
   typeof volunteerAttendanceQuerySchema
 >;
 
+export const myVolunteerAttendanceQuerySchema = paginationSchema
+  .extend({
+    startDate: attendanceDateSchema.optional(),
+    endDate: attendanceDateSchema.optional(),
+    status: attendanceStatusSchema.optional(),
+    verificationStatus: verificationStatusSchema.optional(),
+  })
+  .strict()
+  .refine(
+    (value) =>
+      value.startDate === undefined ||
+      value.endDate === undefined ||
+      value.startDate <= value.endDate,
+    {
+      message: "End date cannot be earlier than start date",
+      path: ["endDate"],
+    },
+  );
+
+export type MyVolunteerAttendanceQuery = z.infer<
+  typeof myVolunteerAttendanceQuerySchema
+>;
+
 export const projectAttendanceQuerySchema = paginationSchema
   .extend({
     volunteerId: uuid.optional(),

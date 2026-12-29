@@ -32,6 +32,7 @@ import {
   deleteOrganizationController,
   createBranchController,
   getAllBranchesController,
+  getPublicBranchOptionsController,
   getBranchByIdController,
   updateBranchController,
   deleteBranchController,
@@ -128,6 +129,10 @@ router.delete(
 );
 
 // BRANCH ROUTES
+
+// Public registration options. This route intentionally returns only id/name
+// for active branches under active areas; protected branch routes are unchanged.
+router.get("/branches/options", getPublicBranchOptionsController);
 
 router.post(
   "/branches",

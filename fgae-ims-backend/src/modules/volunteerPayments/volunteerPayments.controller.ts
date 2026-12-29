@@ -4,6 +4,7 @@ import {
   createRegistrationPaymentRequest,
   getPaymentStatusById,
   getRegistrationPaymentStatus,
+  getMyPaymentHistory,
   processVerifiedProviderCallback,
   verifyRegistrationPayment,
 } from "./volunteerPayments.service.js";
@@ -65,6 +66,25 @@ export const getPaymentStatus = async (
       success: true,
       message: "Payment status retrieved",
       data: payment,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const getMyPaymentHistoryController = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> => {
+  try {
+    const userId = req.auth?.userId;
+    if (!userId) throw new AppError("Authentication required", 401);
+    const result = await getMyPaymentHistory(userId, req.query as never);
+    res.status(200).json({
+      success: true,
+      message: "Volunteer payment history retrieved",
+      data: result,
     });
   } catch (error) {
     next(error);

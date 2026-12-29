@@ -28,6 +28,8 @@ const mocks = vi.hoisted(() => ({
       findUnique: vi.fn(),
       create: vi.fn(),
       update: vi.fn(),
+      findMany: vi.fn(),
+      count: vi.fn(),
     },
     auditLog: { create: vi.fn() },
   },
@@ -48,6 +50,8 @@ import {
   getVolunteerAttendanceToday,
   markAttendance,
   verifyAttendanceRecord,
+  getMyVolunteerAttendance,
+  rejectAttendanceRecord,
 } from "../../../src/modules/volunteerAttendance/volunteerAttendance.service.js";
 
 const metadata = { actorId: "volunteer-user-id" };
@@ -157,6 +161,33 @@ describe("daily volunteer attendance", () => {
     expect(result.assignments[0]?.attendanceStatus).toBe("NOT_SUBMITTED");
   });
 
+  it("returns only the authenticated volunteer's attendance history", async () => {
+    mocks.tx.volunteerAttendance.findMany.mockResolvedValue([
+      { id: "owned-attendance", assignment: { volunteerId: "volunteer-id" } },
+    ]);
+    mocks.tx.volunteerAttendance.count.mockResolvedValue(1);
+
+    const result = await getMyVolunteerAttendance("volunteer-user-id", {
+      page: 1,
+      limit: 20,
+      startDate: "2026-12-01",
+      endDate: "2026-12-31",
+    });
+
+    expect(result.pagination.total).toBe(1);
+    expect(mocks.tx.volunteerAttendance.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          assignment: { volunteerId: "volunteer-id" },
+          activityDate: {
+            gte: new Date("2026-12-01T00:00:00.000Z"),
+            lte: new Date("2026-12-31T00:00:00.000Z"),
+          },
+        }),
+      }),
+    );
+  });
+
   it("allows a supervisor to verify yesterday's pending attendance today", async () => {
     mocks.loadAccessContext.mockResolvedValue({
       role: "FIELD_SUPERVISOR",
@@ -192,5 +223,71 @@ describe("daily volunteer attendance", () => {
     );
     expect(result.activityDate.toISOString()).toBe("2026-12-08T00:00:00.000Z");
     expect(result.verificationStatus).toBe("VERIFIED");
+  });
+
+  it("allows the responsible supervisor to reject without a reason", async () => {
+    mocks.loadAccessContext.mockResolvedValue({
+      role: "FIELD_SUPERVISOR",
+      rolePermissions: ["volunteer:read", "attendance:review"],
+      areaIds: ["area-id"],
+      branchIds: ["branch-id"],
+    });
+    mocks.prisma.volunteerAttendance.findUnique.mockResolvedValue({
+      id: "attendance-id",
+      activityDate: new Date("2026-12-08T00:00:00.000Z"),
+      verificationStatus: "PENDING",
+      assignmentId: "assignment-id",
+      assignment: {
+        supervisorId: "supervisor-id",
+        branchId: "branch-id",
+        branch: { areaId: "area-id" },
+      },
+    });
+    mocks.tx.volunteerAttendance.update.mockResolvedValue({
+      id: "attendance-id",
+      activityDate: new Date("2026-12-08T00:00:00.000Z"),
+      verificationStatus: "REJECTED",
+      verifiedById: "supervisor-id",
+      verifiedAt: new Date("2026-12-09T12:00:00.000Z"),
+    });
+
+    const result = await rejectAttendanceRecord(
+      "supervisor-id",
+      "attendance-id",
+      "2026-12-08",
+      { actorId: "supervisor-id" },
+    );
+    expect(result.verificationStatus).toBe("REJECTED");
+    expect(mocks.tx.volunteerAttendance.update).toHaveBeenCalledWith(
+      expect.objectContaining({ data: expect.objectContaining({ verificationStatus: "REJECTED" }) }),
+    );
+  });
+
+  it("blocks Volunteer Managers and repeated review decisions", async () => {
+    mocks.loadAccessContext.mockResolvedValue({
+      role: "VOLUNTEER_MANAGER",
+      rolePermissions: ["volunteer:read"],
+      areaIds: ["area-id"],
+      branchIds: ["branch-id"],
+    });
+    await expect(
+      verifyAttendanceRecord("manager-id", "attendance-id", "2026-12-08", { actorId: "manager-id" }),
+    ).rejects.toMatchObject({ statusCode: 403 });
+
+    mocks.loadAccessContext.mockResolvedValue({
+      role: "FIELD_SUPERVISOR",
+      rolePermissions: ["volunteer:read", "attendance:review"],
+      areaIds: ["area-id"],
+      branchIds: ["branch-id"],
+    });
+    mocks.prisma.volunteerAttendance.findUnique.mockResolvedValue({
+      id: "attendance-id",
+      activityDate: new Date("2026-12-08T00:00:00.000Z"),
+      verificationStatus: "VERIFIED",
+      assignment: { supervisorId: "supervisor-id", branchId: "branch-id", branch: { areaId: "area-id" } },
+    });
+    await expect(
+      verifyAttendanceRecord("supervisor-id", "attendance-id", "2026-12-08", { actorId: "supervisor-id" }),
+    ).rejects.toMatchObject({ statusCode: 409 });
   });
 });

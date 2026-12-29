@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { attendanceOpsService } from '@attendance-ops-adapter'
 import { ArrowClockwiseIcon, CalendarCheckIcon } from '@phosphor-icons/react'
 import { Button } from '../../components/Button'
@@ -8,6 +8,7 @@ import { organizationError, useOrganizationSession } from '../organization/useOr
 import { canReadAttendanceToday, type AttendanceTodaySnapshot } from '../../services/contracts/attendance-ops'
 import { projectDate } from '../projects/Projects'
 import { attendanceOpsCopy } from './opsCopy'
+import { volunteerAttendanceHistoryService, type VolunteerAttendanceHistoryRecord } from '../../services/adapters/live-volunteer-attendance-history'
 
 export function AttendanceToday() {
   const { locale, t } = useLocale()
@@ -19,6 +20,19 @@ export function AttendanceToday() {
   const [notice, setNotice] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
   const [markingId, setMarkingId] = useState<string | null>(null)
+  const [history, setHistory] = useState<VolunteerAttendanceHistoryRecord[]>([])
+  const [historyBusy, setHistoryBusy] = useState(false)
+  const [historyError, setHistoryError] = useState<string | null>(null)
+
+  const loadHistory = useCallback(async () => {
+    setHistoryBusy(true)
+    setHistoryError(null)
+    try { setHistory(await volunteerAttendanceHistoryService.load()) }
+    catch (err) { setHistoryError(t(organizationError(err))) }
+    finally { setHistoryBusy(false) }
+  }, [t])
+
+  useEffect(() => { void Promise.resolve().then(() => loadHistory()) }, [loadHistory])
 
   async function mark(assignmentId: string) {
     setNotice(null)
@@ -28,6 +42,7 @@ export function AttendanceToday() {
       await attendanceOpsService.markToday({ assignmentId, idempotencyKey: crypto.randomUUID() })
       setNotice(c.savedMark)
       await load()
+      await loadHistory()
     } catch (err) {
       setActionError(t(organizationError(err)))
     } finally {
@@ -130,6 +145,12 @@ export function AttendanceToday() {
               <p className="workspace-empty">{c.noActiveAssignments}</p>
             )}
             <p className="workspace-footnote">{c.todayFootnote}</p>
+          </section>
+          <section className="application-card area-directory" aria-labelledby="attendance-history-heading">
+            <h2 id="attendance-history-heading">Attendance history</h2>
+            {historyBusy && <p className="session-check" role="status"><span className="spinner" aria-hidden="true" />Loading history…</p>}
+            {historyError && <div className="feedback error" role="alert"><p>{historyError}</p><Button className="secondary" onClick={() => void loadHistory()}>Retry</Button></div>}
+            {!historyBusy && !historyError && (history.length ? <ul className="supervised-task-list">{history.map(record => <li key={`${record.id}:${record.activityDate}`} className="supervised-task-card"><div className="supervised-task-head"><div><h3 className="supervised-task-title">{record.projectName}</h3><p className="supervised-task-sub">{record.branchName} · {record.activityDate}</p></div><span className="facility-status" data-state={record.verificationStatus}><span aria-hidden="true" />{record.verificationStatus}</span></div><dl className="supervised-task-meta"><div><dt>Attendance</dt><dd>{record.status}</dd></div><div><dt>Reviewed by</dt><dd>{record.verifiedBy ?? '—'}</dd></div><div><dt>Reviewed at</dt><dd>{record.verifiedAt ? record.verifiedAt.slice(0, 10) : '—'}</dd></div></dl></li>)}</ul> : <p className="workspace-empty">No previous attendance records.</p>)}
           </section>
         </div>
       )}
