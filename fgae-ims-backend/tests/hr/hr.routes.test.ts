@@ -7,6 +7,8 @@ const mocks = vi.hoisted(() => ({
   permissionChecker: vi.fn(),
   getHrDashboard: vi.fn(),
   getHrStaff: vi.fn(),
+  getHrStaffMember: vi.fn(),
+  createStaff: vi.fn(),
   getHrVolunteers: vi.fn(),
   getHrApplications: vi.fn(),
   getHrProjects: vi.fn(),
@@ -47,6 +49,8 @@ vi.mock("../../src/modules/auth/accessService.js", () => ({
 vi.mock("../../src/modules/hr/hr.service.js", () => ({
   getHrDashboard: mocks.getHrDashboard,
   getHrStaff: mocks.getHrStaff,
+  getHrStaffMember: mocks.getHrStaffMember,
+  createStaff: mocks.createStaff,
   getHrVolunteers: mocks.getHrVolunteers,
   getHrApplications: mocks.getHrApplications,
   getHrProjects: mocks.getHrProjects,
@@ -70,6 +74,8 @@ describe("HR HTTP routes", () => {
 
     mocks.getHrDashboard.mockResolvedValue({});
     mocks.getHrStaff.mockResolvedValue({});
+    mocks.getHrStaffMember.mockResolvedValue({});
+    mocks.createStaff.mockResolvedValue({});
     mocks.getHrVolunteers.mockResolvedValue({});
     mocks.getHrApplications.mockResolvedValue({});
     mocks.getHrProjects.mockResolvedValue({});
@@ -94,6 +100,15 @@ describe("HR HTTP routes", () => {
       "hr-user",
       PERMISSIONS.HR_READ,
     );
+  });
+
+  it("routes staff detail through the HR controller", async () => {
+    const response = await request(app)
+      .get("/hr/staff/staff-1")
+      .set("x-test-user", "hr-user");
+
+    expect(response.status).toBe(200);
+    expect(mocks.getHrStaffMember).toHaveBeenCalledWith("hr-user", "staff-1");
   });
 
   it("rejects requests without authentication", async () => {

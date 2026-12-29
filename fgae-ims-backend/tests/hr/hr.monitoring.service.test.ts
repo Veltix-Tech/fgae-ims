@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 
 vi.mock("../../src/config/db.js", () => ({
   default: {
+    branch: { findMany: vi.fn() },
     volunteerApplication: {
       count: vi.fn(),
       findMany: vi.fn(),
@@ -39,6 +40,7 @@ describe("HR application and project monitoring", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     access.mockResolvedValue(hrContext);
+    db.branch.findMany.mockResolvedValue([{ id: "branch-1" }]);
   });
 
   it("returns paginated applications", async () => {
@@ -78,6 +80,8 @@ describe("HR application and project monitoring", () => {
       ...hrContext,
       branchIds: [],
     });
+    db.branch.findMany.mockReset();
+    db.branch.findMany.mockResolvedValue([]);
 
     await expect(
       getHrApplications("user-1", 1, 20, undefined),

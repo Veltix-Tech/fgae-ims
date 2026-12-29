@@ -17,6 +17,8 @@ import {
   getSupervisorVolunteerAssignments,
   getVolunteerAssignmentById,
   getVolunteerAssignments,
+  getVolunteerAssignmentFacilities,
+  getVolunteerAssignmentSupervisors,
   terminateVolunteerAssignment,
   updateVolunteerAssignment,
 } from "./volunteerAssignments.service.js";
@@ -105,6 +107,28 @@ export const getAssignment = async (
     params.id,
   );
   sendSingle(res, "Volunteer deployment retrieved successfully", assignment);
+};
+
+export const listAssignmentFacilities = async (
+  req: Request,
+  res: Response,
+): Promise<void> => {
+  sendSingle(
+    res,
+    "Active health facilities retrieved successfully",
+    await getVolunteerAssignmentFacilities(getActorId(req)),
+  );
+};
+
+export const listAssignmentSupervisors = async (
+  req: Request,
+  res: Response,
+): Promise<void> => {
+  sendSingle(
+    res,
+    "Eligible Field Supervisors retrieved successfully",
+    await getVolunteerAssignmentSupervisors(getActorId(req)),
+  );
 };
 
 export const patchAssignment = async (

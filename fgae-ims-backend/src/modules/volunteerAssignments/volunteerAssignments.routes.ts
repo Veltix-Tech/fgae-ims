@@ -15,6 +15,8 @@ import {
   createAssignment,
   getAssignment,
   listAssignments,
+  listAssignmentFacilities,
+  listAssignmentSupervisors,
   listProjectAssignments,
   listSupervisorAssignments,
   patchAssignment,
@@ -42,6 +44,16 @@ router.post(
   createAssignment,
 );
 router.get("/volunteer-assignments", ...requireReadAccess, listAssignments);
+router.get(
+  "/volunteer-assignments/facilities",
+  ...requireWriteAccess,
+  listAssignmentFacilities,
+);
+router.get(
+  "/volunteer-assignments/supervisors",
+  ...requireWriteAccess,
+  listAssignmentSupervisors,
+);
 router.get("/volunteer-assignments/:id", ...requireReadAccess, getAssignment);
 router.patch(
   "/volunteer-assignments/:id",

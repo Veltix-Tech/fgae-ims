@@ -3,6 +3,7 @@ import { AppError } from "../../src/utils/AppError.js";
 
 const { prismaMock, loadAccessContextMock } = vi.hoisted(() => ({
   prismaMock: {
+    branch: { findMany: vi.fn() },
     user: { count: vi.fn() },
     volunteer: { count: vi.fn() },
     volunteerApplication: { count: vi.fn() },
@@ -26,6 +27,8 @@ describe("HR dashboard service", () => {
   beforeEach(() => {
     vi.clearAllMocks();
 
+    prismaMock.branch.findMany.mockResolvedValue([]);
+
     prismaMock.user.count.mockResolvedValue(10);
     prismaMock.volunteer.count.mockResolvedValue(20);
     prismaMock.volunteerApplication.count.mockResolvedValue(5);
@@ -40,6 +43,7 @@ describe("HR dashboard service", () => {
       areaIds: [],
       branchIds: ["branch-1"],
     });
+    prismaMock.branch.findMany.mockResolvedValue([{ id: "branch-1" }]);
 
     const result = await getHrDashboard("user-1");
 
@@ -112,6 +116,8 @@ describe("HR dashboard service", () => {
       areaIds: [],
       branchIds: [],
     });
+    prismaMock.branch.findMany.mockReset();
+    prismaMock.branch.findMany.mockResolvedValue([]);
 
     await expect(getHrDashboard("user-1")).rejects.toBeInstanceOf(AppError);
 
@@ -137,5 +143,38 @@ describe("HR dashboard service", () => {
     expect(prismaMock.volunteerApplication.count).toHaveBeenCalledWith({
       where: {},
     });
+  });
+
+  it("expands an area-scoped HR officer to its assigned branches", async () => {
+    loadAccessContextMock.mockResolvedValue({
+      role: "HR_OFFICER",
+      rolePermissions: ["HR_READ"],
+      areaIds: ["area-1"],
+      branchIds: [],
+    });
+    prismaMock.branch.findMany.mockResolvedValue([
+      { id: "branch-1" },
+      { id: "branch-2" },
+    ]);
+
+    await getHrDashboard("user-1");
+
+    expect(prismaMock.branch.findMany).toHaveBeenCalledWith({
+      where: { OR: [{ areaId: { in: ["area-1"] } }] },
+      select: { id: true },
+    });
+    expect(prismaMock.project.count).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          OR: expect.arrayContaining([
+            expect.objectContaining({
+              volunteerAssignments: {
+                some: { branchId: { in: ["branch-1", "branch-2"] } },
+              },
+            }),
+          ]),
+        }),
+      }),
+    );
   });
 });

@@ -227,10 +227,20 @@ export const createStaffAccount = async (input: CreateStaffInput) => {
           )
           .map((assignment) => assignment.branchId)
           .filter((id): id is string => id !== null);
+        const actorAreaIds = actor.assignments
+          .filter(
+            (assignment) => assignment.organizationId === input.organizationId,
+          )
+          .map((assignment) => assignment.areaId)
+          .filter((id): id is string => id !== null);
 
-        if (!branchId || !actorBranchIds.includes(branchId)) {
+        if (
+          !branchId ||
+          (!actorBranchIds.includes(branchId) &&
+            !actorAreaIds.includes(areaId ?? ""))
+        ) {
           throw new AppError(
-            "You can only create accounts within your assigned branch",
+            "You can only create accounts within your assigned area or branch",
             403,
           );
         }

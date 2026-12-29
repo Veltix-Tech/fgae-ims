@@ -3,6 +3,7 @@ import type { RequestHandler } from "express";
 import {
   getHrDashboard,
   getHrStaff,
+  getHrStaffMember,
   getHrVolunteers,
   getHrApplications,
   getHrProjects,
@@ -65,6 +66,20 @@ export const getStaff: RequestHandler = async (req, res, next) => {
       status: "success",
       data: result,
     });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const getStaffMember: RequestHandler = async (req, res, next) => {
+  try {
+    const userId = req.auth?.userId;
+    if (!userId) throw new AppError("Authentication required", 401);
+    const staffId =
+      typeof req.params.id === "string" ? req.params.id : undefined;
+    if (!staffId) throw new AppError("Staff member ID is required", 400);
+    const result = await getHrStaffMember(userId, staffId);
+    return res.status(200).json({ status: "success", data: result });
   } catch (error) {
     next(error);
   }
@@ -245,6 +260,8 @@ export const createStaff: RequestHandler = async (req, res, next) => {
           lastName: result.user.lastName,
           email: result.user.email,
           phone: result.user.phone,
+          status: result.user.status,
+          createdAt: result.user.createdAt,
         },
         role: result.role,
         organizationId: result.organizationId,

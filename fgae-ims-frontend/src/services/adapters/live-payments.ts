@@ -1,61 +1,76 @@
-import { authService, client } from './live-auth'
-import { AreaError } from '../contracts/areas'
+import { authService, client } from "./live-auth";
+import { AreaError } from "../contracts/areas";
 import {
-  canInitiatePayment,
-  canReadPayments,
-  mapPaymentDetail,
-  mapPaymentInitiated,
-  mapPayments,
-  mapPaymentSummary,
-  mapPaymentVerified,
-  validatePaymentCreate,
-  type PaymentService,
-} from '../contracts/payments'
+  canReadFinancePayments,
+  mapRegistrationPayment,
+  mapRegistrationPaymentDashboard,
+  mapRegistrationPaymentList,
+  type FinancePaymentService,
+} from "../contracts/finance-payments-live";
+import type { PaymentService } from "../contracts/payments";
 
-async function guardRead(signal?: AbortSignal) {
-  const identity = await authService.restore(signal)
-  if (!identity) throw new AreaError('SESSION_EXPIRED')
-  if (!canReadPayments(identity)) throw new AreaError('FORBIDDEN')
-  return identity
+async function guardFinancePayments(signal?: AbortSignal) {
+  const identity = await authService.restore(signal);
+  if (!identity) throw new AreaError("SESSION_EXPIRED");
+  if (!canReadFinancePayments(identity)) throw new AreaError("FORBIDDEN");
+  return identity;
 }
 
-async function guardInit(signal?: AbortSignal) {
-  const identity = await guardRead(signal)
-  if (!canInitiatePayment(identity)) throw new AreaError('FORBIDDEN')
-  return identity
+function unsupported(): never {
+  throw new AreaError("UNAVAILABLE");
 }
 
-export const paymentService: PaymentService = {
-  async load(signal) {
-    const identity = await guardRead(signal)
-    return mapPayments(await client.organization('/payments', 'GET', undefined, signal), identity)
+export const financePaymentService: FinancePaymentService = {
+  async list(query = {}, signal) {
+    const identity = await guardFinancePayments(signal);
+    const params = new URLSearchParams();
+    if (query.page) params.set("page", String(query.page));
+    if (query.limit) params.set("limit", String(query.limit));
+    if (query.status) params.set("status", query.status);
+    if (query.search?.trim()) params.set("search", query.search.trim());
+    const suffix = params.toString() ? `?${params.toString()}` : "";
+    return mapRegistrationPaymentList(
+      await client.organization(
+        `/api/finance/payments/${suffix}`,
+        "GET",
+        undefined,
+        signal,
+      ),
+      identity,
+    );
   },
-  async summary(signal) {
-    const identity = await guardInit(signal)
-    return mapPaymentSummary(await client.organization('/payments/summary', 'GET', undefined, signal), identity)
+  async dashboard(signal) {
+    const identity = await guardFinancePayments(signal);
+    return mapRegistrationPaymentDashboard(
+      await client.organization(
+        "/api/finance/payments/dashboard",
+        "GET",
+        undefined,
+        signal,
+      ),
+      identity,
+    );
   },
   async detail(id, signal) {
-    const identity = await guardRead(signal)
-    return mapPaymentDetail(
-      await client.organization(`/payments/${encodeURIComponent(id)}`, 'GET', undefined, signal),
+    const identity = await guardFinancePayments(signal);
+    return {
       identity,
-      id,
-    )
+      item: mapRegistrationPayment(
+        await client.organization(
+          `/api/finance/payments/${encodeURIComponent(id)}`,
+          "GET",
+          undefined,
+          signal,
+        ),
+      ),
+    };
   },
-  async initiate(input, signal) {
-    const identity = await guardInit(signal)
-    const next = validatePaymentCreate(input)
-    return mapPaymentInitiated(
-      await client.organization('/payments', 'POST', next, signal),
-      identity,
-    )
-  },
-  async verify(id, signal) {
-    const identity = await guardRead(signal)
-    return mapPaymentVerified(
-      await client.organization(`/payments/${encodeURIComponent(id)}/verify`, 'POST', { idempotencyKey: crypto.randomUUID() }, signal),
-      identity,
-      id,
-    )
-  },
-}
+};
+
+export const paymentService: PaymentService = {
+  load: async () => unsupported(),
+  summary: async () => unsupported(),
+  detail: async () => unsupported(),
+  initiate: async () => unsupported(),
+  verify: async () => unsupported(),
+};

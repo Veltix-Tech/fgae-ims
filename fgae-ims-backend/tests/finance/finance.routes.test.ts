@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   permissionChecker: vi.fn(),
   submitAllowance: vi.fn(),
   getFinanceQueue: vi.fn(),
+  getSupervisorQueue: vi.fn(),
   getAllowanceDashboard: vi.fn(),
   forwardAllowanceToFinance: vi.fn(),
   rejectBySupervisor: vi.fn(),
@@ -56,6 +57,7 @@ import errorHandler from "../../src/middleware/errorHandler.js";
 const service = {
   submitAllowance: mocks.submitAllowance,
   getFinanceQueue: mocks.getFinanceQueue,
+  getSupervisorQueue: mocks.getSupervisorQueue,
   getAllowanceDashboard: mocks.getAllowanceDashboard,
   forwardAllowanceToFinance: mocks.forwardAllowanceToFinance,
   rejectBySupervisor: mocks.rejectBySupervisor,
@@ -83,6 +85,7 @@ describe("Finance HTTP routes", () => {
 
     mocks.submitAllowance.mockResolvedValue({ id: "allowance-1" });
     mocks.getFinanceQueue.mockResolvedValue([]);
+    mocks.getSupervisorQueue.mockResolvedValue([]);
     mocks.getAllowanceDashboard.mockResolvedValue({
       totalRequests: 0,
       currencies: [],
@@ -153,6 +156,19 @@ describe("Finance HTTP routes", () => {
       PERMISSIONS.FINANCE_ALLOWANCE_REVIEW,
     );
     expect(mocks.getFinanceQueue).toHaveBeenCalledWith("finance-user");
+  });
+
+  it("allows a Field Supervisor to view the scoped allowance queue", async () => {
+    const response = await request(app)
+      .get("/finance/allowances/supervisor-queue")
+      .set("x-test-user", "supervisor-1");
+
+    expect(response.status).toBe(200);
+    expect(mocks.permissionChecker).toHaveBeenCalledWith(
+      "supervisor-1",
+      PERMISSIONS.VOLUNTEER_ALLOWANCE_APPROVE,
+    );
+    expect(mocks.getSupervisorQueue).toHaveBeenCalledWith("supervisor-1");
   });
 
   it("allows Finance to view the dashboard", async () => {

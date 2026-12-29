@@ -140,14 +140,78 @@ const getHrBranchScope = async (userId: string) => {
     throw new AppError("HR access denied", 403);
   }
 
-  if (context.role === "HR_OFFICER" && context.branchIds.length === 0) {
+  const scopedBranches =
+    context.role === "SUPER_ADMIN"
+      ? []
+      : await prisma.branch.findMany({
+          where: {
+            OR: [
+              ...(context.branchIds.length
+                ? [{ id: { in: [...context.branchIds] } }]
+                : []),
+              ...(context.areaIds.length
+                ? [{ areaId: { in: [...context.areaIds] } }]
+                : []),
+            ],
+          },
+          select: { id: true },
+        });
+  const branchIds =
+    context.role === "SUPER_ADMIN"
+      ? []
+      : scopedBranches.map((branch) => branch.id);
+
+  if (context.role === "HR_OFFICER" && branchIds.length === 0) {
     throw new AppError("No assigned organizational branch", 403);
   }
 
   return {
     isSuperAdmin: context.role === "SUPER_ADMIN",
-    branchIds: context.branchIds,
+    branchIds,
   };
+};
+
+export const getHrStaffMember = async (userId: string, staffId: string) => {
+  const scope = await getHrBranchScope(userId);
+  const staff = await prisma.user.findFirst({
+    where: {
+      id: staffId,
+      status: { not: "INACTIVE" },
+      roleAssignments: {
+        some: { revokedAt: null, role: { is: { code: { not: "VOLUNTEER" } } } },
+      },
+      ...(!scope.isSuperAdmin && {
+        assignments: {
+          some: { revokedAt: null, branchId: { in: [...scope.branchIds] } },
+        },
+      }),
+    },
+    select: {
+      id: true,
+      firstName: true,
+      middleName: true,
+      lastName: true,
+      email: true,
+      phone: true,
+      status: true,
+      createdAt: true,
+      roleAssignments: {
+        where: { revokedAt: null },
+        select: { role: { select: { code: true, name: true } } },
+      },
+      assignments: {
+        where: { revokedAt: null },
+        select: {
+          area: { select: { id: true, name: true, code: true } },
+          branchId: true,
+          branchIdRelation: { select: { id: true, name: true } },
+          organizationId: true,
+        },
+      },
+    },
+  });
+  if (!staff) throw new AppError("Staff member not found", 404);
+  return staff;
 };
 
 // GET /hr/staff
@@ -254,6 +318,7 @@ export const getHrStaff = async (
               },
             },
             branchId: true,
+            branchIdRelation: { select: { id: true, name: true } },
             organizationId: true,
           },
         },

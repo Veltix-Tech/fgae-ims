@@ -49,6 +49,10 @@ describe("Finance allowance service", () => {
         }),
       ]),
 
+      listSubmittedForSupervisor: vi.fn(async () => [
+        makeAllowance({ status: ALLOWANCE_STATUSES.SUBMITTED }),
+      ]),
+
       listForDashboard: vi.fn(async (_actorId: string) => [
         makeAllowance({
           id: "allowance-1",
@@ -124,6 +128,16 @@ describe("Finance allowance service", () => {
   });
 
   describe("supervisor review", () => {
+    it("returns the repository's scoped submitted queue", async () => {
+      const result = await service.getSupervisorQueue("supervisor-1");
+
+      expect(repository.listSubmittedForSupervisor).toHaveBeenCalledWith(
+        "supervisor-1",
+      );
+      expect(result).toHaveLength(1);
+      expect(result[0]?.status).toBe(ALLOWANCE_STATUSES.SUBMITTED);
+    });
+
     it("forwards a submitted request to Finance", async () => {
       const result = await service.forwardAllowanceToFinance(
         "supervisor-1",

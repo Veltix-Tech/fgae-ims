@@ -18,16 +18,28 @@ const list = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const page = Number(req.query.page ?? 1);
     const limit = Number(req.query.limit ?? 25);
-    if (!Number.isInteger(page) || !Number.isInteger(limit) || page < 1 || limit < 1 || limit > 100) {
-      throw new AppError("Page must be positive and limit must be between 1 and 100", 400);
+    if (
+      !Number.isInteger(page) ||
+      !Number.isInteger(limit) ||
+      page < 1 ||
+      limit < 1 ||
+      limit > 100
+    ) {
+      throw new AppError(
+        "Page must be positive and limit must be between 1 and 100",
+        400,
+      );
     }
+    const search = optionalString(req.query.search);
+    const departmentId = optionalString(req.query.departmentId);
+    const projectId = optionalString(req.query.projectId);
     const result = await listVolunteerProfiles(actorId(req), {
       page,
       limit,
-      search: optionalString(req.query.search),
-      departmentId: optionalString(req.query.departmentId),
-      projectId: optionalString(req.query.projectId),
       unassignedOnly: req.query.unassignedOnly === "true",
+      ...(search ? { search } : {}),
+      ...(departmentId ? { departmentId } : {}),
+      ...(projectId ? { projectId } : {}),
     });
     res.json({ success: true, data: result });
   } catch (error) {
@@ -43,8 +55,12 @@ export const getVolunteerProfileController = async (
   next: NextFunction,
 ) => {
   try {
-    if (typeof req.params.id !== "string") throw new AppError("Invalid volunteer ID", 400);
-    res.json({ success: true, data: await getVolunteerProfile(actorId(req), req.params.id) });
+    if (typeof req.params.id !== "string")
+      throw new AppError("Invalid volunteer ID", 400);
+    res.json({
+      success: true,
+      data: await getVolunteerProfile(actorId(req), req.params.id),
+    });
   } catch (error) {
     next(error);
   }

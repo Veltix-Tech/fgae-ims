@@ -87,6 +87,18 @@ const branchManager = {
   ],
 };
 
+const hrOfficer = {
+  status: "ACTIVE",
+  roleAssignments: [{ role: { code: "HR_OFFICER" } }],
+  assignments: [
+    {
+      organizationId: "org-1",
+      areaId: "area-1",
+      branchId: "branch-1",
+    },
+  ],
+};
+
 const staffInput = {
   actorId: "actor-1",
   email: " Staff@Example.com ",
@@ -211,6 +223,41 @@ describe("createStaffAccount", () => {
         areaId: "area-1",
       }),
     ).rejects.toThrow("You cannot create this account");
+
+    expect(mocks.userCreate).not.toHaveBeenCalled();
+  });
+
+  it("allows HR Officer to create within an assigned area branch", async () => {
+    mocks.userFindUnique.mockResolvedValue(hrOfficer);
+
+    await createStaffAccount({
+      ...staffInput,
+      actorId: "hr-1",
+      branchId: "branch-1",
+      areaId: "area-1",
+      roleCode: "PROJECT_MANAGER",
+    });
+
+    expect(mocks.userCreate).toHaveBeenCalledOnce();
+  });
+
+  it("rejects HR Officer creating outside assigned area and branch", async () => {
+    mocks.userFindUnique.mockResolvedValue(hrOfficer);
+    mocks.branchFindUnique.mockResolvedValue({
+      areaId: "area-2",
+      area: { organizationId: "org-1" },
+    });
+
+    await expect(
+      createStaffAccount({
+        ...staffInput,
+        actorId: "hr-1",
+        branchId: "branch-2",
+        roleCode: "PROJECT_MANAGER",
+      }),
+    ).rejects.toThrow(
+      "You can only create accounts within your assigned area or branch",
+    );
 
     expect(mocks.userCreate).not.toHaveBeenCalled();
   });

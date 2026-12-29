@@ -16,6 +16,7 @@ import { previewStaffExcel, confirmStaffExcel } from "./hr.controller.js";
 import {
   getDashboard,
   getStaff,
+  getStaffMember,
   createStaff,
   getVolunteers,
   getApplications,
@@ -81,6 +82,7 @@ router.post(
 
 router.get("/dashboard", getDashboard);
 router.get("/staff", getStaff);
+router.get("/staff/:id", getStaffMember);
 router.get("/export/:type", exportRecords);
 router.get("/volunteers", getVolunteers);
 router.get("/applications", getApplications);

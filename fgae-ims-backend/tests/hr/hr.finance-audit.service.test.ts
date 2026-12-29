@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 
 vi.mock("../../src/config/db.js", () => ({
   default: {
+    branch: { findMany: vi.fn() },
     allowanceRequest: {
       groupBy: vi.fn(),
     },
@@ -24,6 +25,9 @@ import {
 } from "../../src/modules/hr/hr.service.js";
 
 const db = prisma as unknown as {
+  branch: {
+    findMany: ReturnType<typeof vi.fn>;
+  };
   allowanceRequest: {
     groupBy: ReturnType<typeof vi.fn>;
   };
@@ -46,6 +50,7 @@ describe("HR financial overview and audit logs", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     access.mockResolvedValue(hrContext);
+    db.branch.findMany.mockResolvedValue([{ id: "branch-1" }]);
 
     db.allowanceRequest.groupBy.mockResolvedValue([] as never);
 
@@ -101,6 +106,8 @@ describe("HR financial overview and audit logs", () => {
       ...hrContext,
       branchIds: [],
     });
+    db.branch.findMany.mockReset();
+    db.branch.findMany.mockResolvedValue([]);
 
     await expect(getHrFinanceOverview("user-1")).rejects.toMatchObject({
       statusCode: 403,

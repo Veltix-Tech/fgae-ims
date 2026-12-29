@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 
 vi.mock("../../src/config/db.js", () => ({
   default: {
+    branch: { findMany: vi.fn() },
     user: {
       count: vi.fn(),
       findMany: vi.fn(),
@@ -50,6 +51,9 @@ const db = prisma as unknown as {
     count: ReturnType<typeof vi.fn>;
     findMany: ReturnType<typeof vi.fn>;
   };
+  branch: {
+    findMany: ReturnType<typeof vi.fn>;
+  };
   volunteer: {
     count: ReturnType<typeof vi.fn>;
     findMany: ReturnType<typeof vi.fn>;
@@ -87,6 +91,7 @@ describe("HR branch isolation", () => {
     vi.clearAllMocks();
 
     access.mockResolvedValue(hrContext);
+    db.branch.findMany.mockResolvedValue([{ id: branchId }]);
 
     db.user.count.mockResolvedValue(0);
     db.user.findMany.mockResolvedValue([] as never);

@@ -41,6 +41,12 @@ export interface AllowanceRepository {
   listForwardedForFinance(actorId: string): Promise<AllowanceRequest[]>;
 
   /**
+   * Return submitted requests for active volunteer assignments owned by the
+   * Field Supervisor, constrained by the supervisor's branch scope.
+   */
+  listSubmittedForSupervisor(actorId: string): Promise<AllowanceRequest[]>;
+
+  /**
    * Apply organizational scope filtering BEFORE returning records.
    * Dashboard aggregation must never receive out-of-scope records.
    */

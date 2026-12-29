@@ -9,7 +9,8 @@ const mocks = vi.hoisted(() => ({
   },
   project: { findUnique: vi.fn() },
   branch: { findFirst: vi.fn() },
-  user: { findUnique: vi.fn() },
+  user: { findUnique: vi.fn(), findMany: vi.fn() },
+  healthFacility: { findMany: vi.fn() },
 }));
 
 vi.mock("../../../src/config/db.js", () => ({
@@ -18,6 +19,7 @@ vi.mock("../../../src/config/db.js", () => ({
     project: mocks.project,
     branch: mocks.branch,
     user: mocks.user,
+    healthFacility: mocks.healthFacility,
   },
 }));
 
@@ -30,6 +32,8 @@ import {
   getSupervisorVolunteerAssignments,
   getVolunteerAssignmentById,
   getVolunteerAssignments,
+  getVolunteerAssignmentFacilities,
+  getVolunteerAssignmentSupervisors,
 } from "../../../src/modules/volunteerAssignments/volunteerAssignments.service.js";
 import {
   assignmentIdParamSchema,
@@ -61,12 +65,61 @@ describe("read volunteer assignments", () => {
       roleAssignments: [{ role: { code: "FIELD_SUPERVISOR" } }],
       assignments: [{ areaId: "area-id", branchId: null }],
     });
+    mocks.healthFacility.findMany.mockResolvedValue([]);
+    mocks.user.findMany.mockResolvedValue([]);
   });
 
   it("validates deployment IDs", () => {
     expect(
       assignmentIdParamSchema.safeParse({ id: "not-a-uuid" }).success,
     ).toBe(false);
+  });
+
+  it("lists only active facilities in the actor's branch or area scope", async () => {
+    await getVolunteerAssignmentFacilities("actor-id");
+
+    expect(mocks.healthFacility.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          status: "ACTIVE",
+          branch: {
+            status: "ACTIVE",
+            OR: [{ id: { in: ["branch-id"] } }, { areaId: { in: [] } }],
+          },
+        },
+        select: expect.objectContaining({
+          id: true,
+          branchId: true,
+          code: true,
+          name: true,
+          status: true,
+        }),
+      }),
+    );
+  });
+
+  it("lists active Field Supervisors with exactly one active role and scoped assignments", async () => {
+    await getVolunteerAssignmentSupervisors("actor-id");
+
+    expect(mocks.user.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          status: "ACTIVE",
+          roleAssignments: {
+            some: {
+              revokedAt: null,
+              role: { code: "FIELD_SUPERVISOR" },
+            },
+          },
+          assignments: {
+            some: {
+              revokedAt: null,
+              OR: [{ branchId: { in: ["branch-id"] } }, { areaId: { in: [] } }],
+            },
+          },
+        },
+      }),
+    );
   });
 
   it("applies pagination, filters, and organizational scope to all deployments", async () => {

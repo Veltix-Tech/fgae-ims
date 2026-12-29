@@ -58,7 +58,7 @@ const targetUser = {
   lastName: "Member",
   status: "ACTIVE",
   credential: { id: "credential-1" },
-  roleAssignments: [{ role: { code: "VOLUNTEER" } }],
+  roleAssignments: [{ role: { code: "PROJECT_MANAGER" } }],
   assignments: [
     {
       organizationId: "org-1",

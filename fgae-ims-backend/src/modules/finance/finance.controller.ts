@@ -69,6 +69,19 @@ export const createFinanceController = (service: FinanceService) => {
     }
   };
 
+  const getSupervisorQueue: RequestHandler = async (req, res, next) => {
+    try {
+      const result = await service.getSupervisorQueue(getActorId(req));
+
+      return res.status(200).json({
+        status: "success",
+        data: result,
+      });
+    } catch (error) {
+      next(error);
+    }
+  };
+
   const forwardAllowance: RequestHandler = async (req, res, next) => {
     try {
       const result = await service.forwardAllowanceToFinance(
@@ -171,6 +184,7 @@ export const createFinanceController = (service: FinanceService) => {
   return {
     submitAllowance,
     getFinanceQueue,
+    getSupervisorQueue,
     forwardAllowance,
     rejectBySupervisor,
     approveByFinance,
