@@ -16,6 +16,7 @@ import {
   mapPaymentVerified,
   validatePaymentCreate,
 } from '../services/contracts/payments'
+import { mapVolunteerPaymentHistory } from '../services/contracts/volunteer-module'
 
 beforeAll(() => {
   vi.stubGlobal('crypto', webcrypto)
@@ -234,5 +235,34 @@ describe('PAY-01, PAY-02, PAY-03 payments, fee initiation, and receipts', () => 
 
     expect(Object.keys(paymentCopy.am).sort()).toEqual(Object.keys(paymentCopy.en).sort())
     expect(JSON.stringify(paymentCopy.am)).not.toContain('።')
+  })
+})
+
+describe('volunteer-owned payment history', () => {
+  it('maps safe history with initiatedAt and rejects sensitive fields', () => {
+    const page = {
+      items: [{
+        id: '550e8400-e29b-41d4-a716-446655440002',
+        applicationId: '550e8400-e29b-41d4-a716-446655440000',
+        amount: 75,
+        currency: 'ETB',
+        status: 'PENDING' as const,
+        paymentReference: 'FGAE-payment-reference',
+        providerOrderReference: 'provider-order-reference',
+        transactionReference: null,
+        initiatedAt: '2026-01-01T00:00:01.000Z',
+        expiresAt: '2099-01-02T00:00:00.000Z',
+        verifiedAt: null,
+        createdAt: '2026-01-01T00:00:00.000Z',
+        updatedAt: '2026-01-01T00:00:01.000Z',
+      }],
+      pagination: { page: 1, limit: 20, total: 1, totalPages: 1 },
+    }
+
+    expect(mapVolunteerPaymentHistory(page).items[0]?.initiatedAt).toBe('2026-01-01T00:00:01.000Z')
+    expect(() => mapVolunteerPaymentHistory({
+      ...page,
+      items: [{ ...page.items[0], accessToken: 'secret' }],
+    })).toThrow('INVALID_RESPONSE')
   })
 })

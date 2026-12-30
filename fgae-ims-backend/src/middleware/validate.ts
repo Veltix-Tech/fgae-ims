@@ -22,3 +22,24 @@ export const validate = (schema: ZodType) => {
     next();
   };
 };
+
+export const validateQuery = (schema: ZodType) => {
+  return (req: Request, res: Response, next: NextFunction): void => {
+    const result = schema.safeParse(req.query);
+
+    if (!result.success) {
+      res.status(400).json({
+        status: "error",
+        message: "Invalid query parameters",
+        errors: result.error.issues.map((issue) => ({
+          field: issue.path.join("."),
+          message: issue.message,
+        })),
+      });
+      return;
+    }
+
+    req.query = result.data as Request["query"];
+    next();
+  };
+};

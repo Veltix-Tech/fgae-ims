@@ -2,6 +2,7 @@ import { canReview } from '../services/contracts/review'
 import { canReadActivities, canReadBranchProgress } from '../services/contracts/activities'
 import { canReadAssignments } from '../services/contracts/assignments'
 import { canReadAttendance } from '../services/contracts/attendance'
+import { canReadAttendanceReview } from '../services/adapters/live-attendance-review'
 import { canReadPersonnel } from '../services/contracts/personnel'
 import { canReadOwnMembership } from '../services/contracts/membership'
 import { canReadMembershipReviews } from '../services/contracts/membership-reviews'
@@ -36,6 +37,7 @@ import { canManageAccount } from '../services/contracts/account'
 import { useLocale } from '../i18n/locale'
 import type { TranslationKey } from '../i18n/locales/en/auth'
 import { Accordion } from './Accordion'
+import { canReadVolunteerPaymentHistory } from '../services/contracts/volunteer-module'
 
 type NavItem = { href: string; label: TranslationKey }
 type NavGroup = { id: string; label: TranslationKey; items: NavItem[] }
@@ -55,7 +57,7 @@ function isNavItemActive(href: string, pathname = location.pathname): boolean {
     (href === '/projects' && pathname.startsWith('/projects/')) ||
     (href === '/activities' && pathname.startsWith('/activities/')) ||
     (href === '/assignments' && pathname.startsWith('/assignments/')) ||
-    (href === '/attendance' && pathname.startsWith('/attendance/') && pathname !== '/attendance/today' && pathname !== '/attendance/reports') ||
+    (href === '/attendance' && pathname.startsWith('/attendance/') && pathname !== '/attendance/today' && pathname !== '/attendance/reports' && pathname !== '/attendance/review') ||
     (href === '/volunteers' && pathname.startsWith('/volunteers/') && pathname !== '/volunteers/register') ||
     (href === '/applications' && pathname.startsWith('/applications/')) ||
     (href === '/areas' && pathname.startsWith('/areas/')) ||
@@ -137,6 +139,7 @@ export function WorkspaceNavigation() {
 
     const attendanceItems: NavItem[] = [
       ...(canReadAttendance(identity) ? [{ href: '/attendance', label: 'attendanceNav' as const }] : []),
+      ...(canReadAttendanceReview(identity) ? [{ href: '/attendance/review', label: 'attendanceReviewNav' as const }] : []),
       ...(canReadAttendanceToday(identity) ? [{ href: '/attendance/today', label: 'attTodayNav' as const }] : []),
       ...(canReadAttendanceReports(identity) ? [{ href: '/attendance/reports', label: 'attReportsNav' as const }] : []),
     ]
@@ -159,6 +162,7 @@ export function WorkspaceNavigation() {
       ...(canAccessMyAllowances(identity) ? [{ href: '/allowances/my', label: 'myAllowancesNav' as const }] : []),
       ...(canReadPayouts(identity) ? [{ href: '/payouts', label: 'payoutsNav' as const }] : []),
       ...(canReadPayments(identity) ? [{ href: '/payments', label: 'paymentsNav' as const }] : []),
+      ...(canReadVolunteerPaymentHistory(identity) ? [{ href: '/my-payments', label: 'myPaymentsNav' as const }] : []),
     ]
     if (financeItems.length) groups.push({ id: 'nav-finance', label: 'financeNav', items: financeItems })
 

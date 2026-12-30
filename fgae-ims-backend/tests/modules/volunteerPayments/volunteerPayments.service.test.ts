@@ -26,6 +26,7 @@ const { prisma, transaction } = vi.hoisted(() => {
     transaction,
     prisma: {
       $transaction: vi.fn(),
+      user: { findUnique: vi.fn() },
       volunteerApplicationPaymentToken: { findFirst: vi.fn() },
       payment: {
         findFirst: vi.fn(),
@@ -34,6 +35,8 @@ const { prisma, transaction } = vi.hoisted(() => {
         create: vi.fn(),
         update: vi.fn(),
         updateMany: vi.fn(),
+        findMany: vi.fn(),
+        count: vi.fn(),
       },
       auditLog: { create: vi.fn() },
     },
@@ -54,6 +57,7 @@ import {
   createRegistrationPaymentRequest,
   finalizeVerifiedPayment,
   getRegistrationPaymentStatus,
+  getMyPaymentHistory,
   processVerifiedProviderCallback,
   reconcileRegistrationPayment,
 } from "../../../src/modules/volunteerPayments/volunteerPayments.service.js";
@@ -76,6 +80,7 @@ const payment = {
   providerOrderReference: "provider-order-reference",
   checkoutUrl: "https://payments.example.test/checkout",
   transactionReference: null,
+  initiatedAt: new Date("2026-01-01T00:00:01Z"),
   createdAt: new Date("2026-01-01T00:00:00Z"),
   expiresAt: new Date("2099-01-02T00:00:00Z"),
   verifiedAt: null,
@@ -163,6 +168,12 @@ describe("volunteer registration payments", () => {
       applicationId,
     });
     prisma.auditLog.create.mockResolvedValue({});
+    prisma.user.findUnique.mockResolvedValue({
+      status: "ACTIVE",
+      person: { volunteer: { id: "volunteer-id" } },
+    });
+    prisma.payment.findMany.mockResolvedValue([]);
+    prisma.payment.count.mockResolvedValue(0);
   });
 
   it("creates a pending payment request from the configured fee and chosen department", async () => {
@@ -196,6 +207,7 @@ describe("volunteer registration payments", () => {
           amount: expect.anything(),
           currency: "ETB",
           merchantOrderId: expect.stringMatching(/^FGAE-/),
+          initiatedAt: expect.any(Date),
         }),
       }),
     );
@@ -611,5 +623,107 @@ describe("volunteer registration payments", () => {
       ),
     ).rejects.toMatchObject({ statusCode: 409 });
     expect(transaction.volunteer.create).not.toHaveBeenCalled();
+  });
+
+  it("returns only the authenticated volunteer's payment history", async () => {
+    prisma.payment.findMany.mockResolvedValueOnce([{
+      id: paymentId,
+      applicationId,
+      amount: { toNumber: () => 75 },
+      currency: "ETB",
+      status: "PENDING",
+      paymentReference: payment.paymentReference,
+      providerOrderReference: "provider-order-reference",
+      transactionReference: null,
+      initiatedAt: payment.initiatedAt,
+      createdAt: payment.createdAt,
+      updatedAt: payment.createdAt,
+      expiresAt: payment.expiresAt,
+      verifiedAt: null,
+    }]);
+    prisma.payment.count.mockResolvedValueOnce(1);
+
+    const result = await getMyPaymentHistory("550e8400-e29b-41d4-a716-446655440010", {
+      page: 1,
+      limit: 20,
+    });
+
+    expect(prisma.payment.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          application: { volunteer: { id: "volunteer-id" } },
+        }),
+      }),
+    );
+    expect(result.items).toHaveLength(1);
+    expect(result.items[0]).toMatchObject({
+      id: paymentId,
+      amount: 75,
+      currency: "ETB",
+      initiatedAt: payment.initiatedAt,
+    });
+  });
+
+  it("returns a valid empty response when the volunteer has no payments", async () => {
+    const result = await getMyPaymentHistory("550e8400-e29b-41d4-a716-446655440010", {
+      page: 1,
+      limit: 20,
+    });
+    expect(result.items).toEqual([]);
+    expect(result.pagination).toEqual({ page: 1, limit: 20, total: 0, totalPages: 0 });
+  });
+
+  it("does not return another volunteer's history and applies filters only within ownership scope", async () => {
+    prisma.payment.findMany.mockResolvedValueOnce([]);
+    prisma.payment.count.mockResolvedValueOnce(0);
+
+    await getMyPaymentHistory("550e8400-e29b-41d4-a716-446655440010", {
+      page: 2,
+      limit: 5,
+      status: "VERIFIED",
+      from: "2026-01-01T00:00:00.000Z",
+      to: "2026-12-31T23:59:59.000Z",
+    });
+
+    expect(prisma.payment.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          application: { volunteer: { id: "volunteer-id" } },
+          status: "VERIFIED",
+          createdAt: {
+            gte: new Date("2026-01-01T00:00:00.000Z"),
+            lte: new Date("2026-12-31T23:59:59.000Z"),
+          },
+        },
+        skip: 5,
+        take: 5,
+      }),
+    );
+  });
+
+  it("rejects users who are not linked to an active volunteer", async () => {
+    prisma.user.findUnique.mockResolvedValueOnce({
+      status: "ACTIVE",
+      person: { volunteer: null },
+    });
+    await expect(
+      getMyPaymentHistory("550e8400-e29b-41d4-a716-446655440010", {
+        page: 1,
+        limit: 20,
+      }),
+    ).rejects.toMatchObject({ statusCode: 404 });
+  });
+
+  it("never selects sensitive payment credentials or callback data", async () => {
+    prisma.payment.findMany.mockResolvedValueOnce([]);
+    await getMyPaymentHistory("550e8400-e29b-41d4-a716-446655440010", {
+      page: 1,
+      limit: 20,
+    });
+
+    const call = vi.mocked(prisma.payment.findMany).mock.calls.at(-1)?.[0];
+    expect(call?.select).not.toHaveProperty("checkoutUrl");
+    expect(call?.select).not.toHaveProperty("merchantOrderId");
+    expect(call?.select).not.toHaveProperty("idempotencyKey");
   });
 });

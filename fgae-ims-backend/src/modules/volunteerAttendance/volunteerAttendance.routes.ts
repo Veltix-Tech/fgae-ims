@@ -24,6 +24,7 @@ import {
   rejectAttendance,
   verifyAttendance,
   getMyTodayAttendance,
+  getMyAttendanceHistory,
   getVolunteerAttendanceSummary,
   getProjectAttendanceReport,
 } from "./volunteerAttendance.controller.js";
@@ -53,6 +54,11 @@ router.get(
   "/volunteer-attendance/my/today",
   authenticate,
   getMyTodayAttendance,
+);
+router.get(
+  "/volunteer-attendance/my/history",
+  authenticate,
+  getMyAttendanceHistory,
 );
 router.get(
   "/volunteer-attendance/pending-verification",

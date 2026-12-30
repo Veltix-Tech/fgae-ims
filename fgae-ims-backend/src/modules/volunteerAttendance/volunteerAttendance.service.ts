@@ -10,6 +10,7 @@ import {
 import type {
   ListVolunteerAttendanceQuery,
   MarkVolunteerAttendanceInput,
+  MyVolunteerAttendanceQuery,
   ProjectAttendanceQuery,
   UpdateVolunteerAttendanceInput,
   VolunteerAttendanceQuery,
@@ -293,6 +294,45 @@ export const getVolunteerAttendanceToday = async (
     }),
   };
 };
+
+export const getMyVolunteerAttendance = async (
+  actorId: string,
+  query: MyVolunteerAttendanceQuery,
+) =>
+  prisma.$transaction(async (tx) => {
+    const volunteer = await getVolunteerForUser(tx, actorId);
+    const where: Prisma.VolunteerAttendanceWhereInput = {
+      assignment: { volunteerId: volunteer.id },
+      ...(query.startDate || query.endDate
+        ? {
+            activityDate: {
+              ...(query.startDate
+                ? { gte: toDatabaseDate(query.startDate) }
+                : {}),
+              ...(query.endDate
+                ? { lte: toDatabaseDate(query.endDate) }
+                : {}),
+            },
+          }
+        : {}),
+      ...(query.status ? { status: query.status } : {}),
+      ...(query.verificationStatus
+        ? { verificationStatus: query.verificationStatus }
+        : {}),
+    };
+    const skip = (query.page - 1) * query.limit;
+    const [attendance, total] = await Promise.all([
+      tx.volunteerAttendance.findMany({
+        where,
+        include: attendanceInclude,
+        orderBy: [{ activityDate: "desc" }, { createdAt: "desc" }],
+        skip,
+        take: query.limit,
+      }),
+      tx.volunteerAttendance.count({ where }),
+    ]);
+    return { attendance, pagination: paginationResult(query.page, query.limit, total) };
+  });
 
 export const listAttendanceRecords = async (
   actorId: string,
