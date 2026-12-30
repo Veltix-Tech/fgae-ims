@@ -385,6 +385,7 @@ export function organizationProjects(data = readOrganization()): ProjectMetadata
     startDate: '2026-11-01',
     endDate: '2026-12-31',
     state: 'ACTIVE',
+    branchId: s === 'a' ? 'fictional-branch-a' : 'fictional-branch-b',
     version: 1,
     createdAt: '2026-11-01T00:00:00Z',
     history: [],

@@ -18,4 +18,5 @@ export const authService: AuthService = {
     }
   },
   signOut: () => client.logout(),
+  signOutAll: () => client.logoutAll(),
 }

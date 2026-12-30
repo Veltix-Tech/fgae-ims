@@ -23,7 +23,7 @@ it('fails storage and aborted requests without partial writes',async()=>{await l
 
 it('does not widen project scope through an invalid global grant paired with a valid assignment',()=>{const pm=accounts.find(a=>a.email==='project.manager@example.test')!;const i={...pm,grants:[...pm.grants,{role:'SUPER_ADMIN' as const,scope:{kind:'global' as const,id:'wrong'}}]};expect(canReadProjectRecord(i,'fictional-project-a')).toBe(true);expect(canReadProjectRecord(i,'fictional-project-b')).toBe(false);expect(canCreateProject(i)).toBe(false)})
 
-const editInput=(old:{id:string;code:string;name:string;description:string;startDate:string;endDate:string;state:'PLANNED'|'ACTIVE'|'COMPLETED'|'CANCELLED';version:number},patch:Partial<ProjectEditInput>={}):ProjectEditInput=>({
+const editInput=(old:{id:string;code:string;name:string;description:string;startDate:string;endDate:string;state:'DRAFT'|'SUBMITTED'|'APPROVED'|'REJECTED'|'PLANNED'|'ACTIVE'|'COMPLETED'|'CANCELLED';version:number},patch:Partial<ProjectEditInput>={}):ProjectEditInput=>({
   id:old.id,code:old.code,name:old.name,description:old.description,startDate:old.startDate,endDate:old.endDate,state:old.state,version:old.version,reason:'Approved project update',idempotencyKey:crypto.randomUUID(),...patch,
 })
 

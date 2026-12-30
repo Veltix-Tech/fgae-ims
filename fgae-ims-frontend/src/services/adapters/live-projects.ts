@@ -5,6 +5,8 @@ import {
   canEditProject,
   canReadProjectRecord,
   canReadProjects,
+  canReviewProjectApproval,
+  canSubmitProject,
   mapProjectCreated,
   mapProjectDetail,
   mapProjectImpact,
@@ -48,5 +50,25 @@ export const projectService: ProjectService = {
     const next = validateProjectEdit(input)
     if (!canEditProject(i, next.id)) throw new AreaError('FORBIDDEN')
     return mapProjectUpdated(await client.organization(`/projects/${encodeURIComponent(next.id)}`, 'PUT', next, signal), i, next)
+  },
+  async submit(id, signal) {
+    const i = await guard(signal)
+    if (!canSubmitProject(i, id)) throw new AreaError('FORBIDDEN')
+    const res = await client.organization(`/api/v1/projects/${encodeURIComponent(id)}/submit`, 'POST', { idempotencyKey: crypto.randomUUID() }, signal)
+    return { identity: i, record: (res.record ?? res) as unknown as import('../contracts/projects').ProjectRecord }
+  },
+  async approve(id, signal) {
+    const i = await guard(signal)
+    if (!canReviewProjectApproval(i)) throw new AreaError('FORBIDDEN')
+    const res = await client.organization(`/api/v1/projects/${encodeURIComponent(id)}/approve`, 'POST', { decision: 'APPROVE', idempotencyKey: crypto.randomUUID() }, signal)
+    return { identity: i, record: (res.record ?? res) as unknown as import('../contracts/projects').ProjectRecord }
+  },
+  async reject(input, signal) {
+    const i = await guard(signal)
+    if (!canReviewProjectApproval(i)) throw new AreaError('FORBIDDEN')
+    const reason = input.rejectionReason.trim()
+    if (reason.length < 5 || reason.length > 1000) throw new AreaError('VALIDATION')
+    const res = await client.organization(`/api/v1/projects/${encodeURIComponent(input.id)}/reject`, 'POST', { decision: 'REJECT', rejectionReason: reason, idempotencyKey: input.idempotencyKey }, signal)
+    return { identity: i, record: (res.record ?? res) as unknown as import('../contracts/projects').ProjectRecord }
   },
 }

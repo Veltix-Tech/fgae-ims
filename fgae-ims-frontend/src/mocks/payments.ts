@@ -1,3 +1,4 @@
+import type { FinancePaymentService } from '../services/contracts/finance-payments-live'
 import { authService } from './auth'
 import { accounts } from './identities'
 import { findAccount, readProfile, readRegisteredIdentities } from './credentials'
@@ -267,4 +268,14 @@ export const paymentService: PaymentService = {
       return mapPaymentVerified({ record: hydrate(updated, nextStore) }, identity, id)
     })
   },
+}
+
+const unsupportedFinancePayment = async (): Promise<never> => {
+  throw new AreaError('UNAVAILABLE')
+}
+
+export const financePaymentService: FinancePaymentService = {
+  list: unsupportedFinancePayment,
+  dashboard: unsupportedFinancePayment,
+  detail: unsupportedFinancePayment,
 }

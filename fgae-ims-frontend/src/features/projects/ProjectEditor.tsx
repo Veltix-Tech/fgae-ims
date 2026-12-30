@@ -24,20 +24,21 @@ import type { TranslationKey } from '../../i18n/locales/en/auth'
 import { projectCopy } from './copy'
 import { ProjectFacts, projectDate, projectMoney } from './Projects'
 
-const blank: ProjectEditInput = { id: '', version: 0, name: '', code: '', description: '', startDate: '', endDate: '', state: 'PLANNED', reason: '', idempotencyKey: '' }
+const blank: ProjectEditInput = { id: '', version: 0, name: '', code: '', description: '', startDate: '', endDate: '', branchId: '', state: 'PLANNED', reason: '', idempotencyKey: '' }
 
-export function ProjectEditor({ old, impact, identity, reload }: {
+export function ProjectEditor({ old, impact, identity, reload, branches = [] }: {
   old?: ProjectRecord
   impact?: ProjectImpact
   identity?: Identity
   reload?: () => Promise<void>
+  branches?: { id: string; name: string }[]
 }) {
   const { locale, t } = useLocale()
   const c = projectCopy[locale]
   const editing = !!old
   const isAdmin = !identity || canCreateProject(identity)
   const initial: ProjectEditInput = old
-    ? { id: old.id, version: old.version, name: old.name, code: old.code, description: old.description, startDate: old.startDate, endDate: old.endDate, state: old.state, reason: '', idempotencyKey: '' }
+    ? { id: old.id, version: old.version, name: old.name, code: old.code, description: old.description, startDate: old.startDate, endDate: old.endDate, branchId: old.branchId ?? '', state: old.state, reason: '', idempotencyKey: '' }
     : blank
 
   const [form, setForm] = useState<ProjectEditInput>(initial)
@@ -216,6 +217,18 @@ export function ProjectEditor({ old, impact, identity, reload }: {
                   <DatePicker id="project-endDate" min="1900-01-01" max="2100-12-31" value={form.endDate} required disabled={busy} onChange={v => change('endDate', v)} />
                 </div>
               </div>
+              {!editing && branches.length > 0 && (
+                <div className="field">
+                  <AccordionSelect
+                    id="project-branch"
+                    label={c.branch}
+                    value={form.branchId ?? ''}
+                    disabled={busy}
+                    options={[{ value: '', label: c.branchPlaceholder }, ...branches.map(b => ({ value: b.id, label: b.name }))]}
+                    onChange={v => change('branchId', v)}
+                  />
+                </div>
+              )}
               {editing && (
                 <div className="field">
                   <AccordionSelect id="project-state" label={c.status} value={form.state} disabled={busy} options={stateOptions} onChange={v => change('state', v as ProjectEditInput['state'])} />

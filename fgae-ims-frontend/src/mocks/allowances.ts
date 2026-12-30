@@ -1,3 +1,4 @@
+import type { FinanceAllowanceService } from '../services/contracts/finance-allowances-live'
 import { authService } from './auth'
 import { accounts } from './identities'
 import { findAccount, readProfile, readRegisteredIdentities } from './credentials'
@@ -559,4 +560,17 @@ export const allowanceService: AllowanceService = {
       return mapAllowanceSaved(result, identity, { id: updated.id, version: target.version })
     })
   },
+}
+
+const unsupportedFinanceAllowance = async (): Promise<never> => {
+  throw new AreaError('UNAVAILABLE')
+}
+
+export const financeAllowanceService: FinanceAllowanceService = {
+  queue: unsupportedFinanceAllowance,
+  submit: unsupportedFinanceAllowance,
+  forward: unsupportedFinanceAllowance,
+  supervisorReject: unsupportedFinanceAllowance,
+  financeApprove: unsupportedFinanceAllowance,
+  financeReject: unsupportedFinanceAllowance,
 }

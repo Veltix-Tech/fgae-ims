@@ -11,4 +11,7 @@ export const account: Record<keyof typeof en, string> = {
   acctPasswordSave: 'የይለፍ ቃል ቀይር', acctPasswordSaving: 'የይለፍ ቃል እየተቀየረ ነው…', acctPasswordDone: 'የይለፍ ቃልዎ ተቀይሯል', acctPasswordDoneNote: 'ቀደምት የመግቢያ ክፍለ ጊዜዎች አብቅተዋል. በአዲሱ የይለፍ ቃልዎ እንደገና ይግቡ.',
   acctProfileFirst: 'የይለፍ ቃልዎን ከመቀየርዎ በፊት የግል መረጃ ለውጦችዎን ያስቀምጡ ወይም ይተዉ.', acctPhotoHint: 'እስከ 2 MB የሆነ JPEG ወይም PNG ይምረጡ. የፎቶ ለውጦች ሲያስቀምጡ ተግባራዊ ይሆናሉ.', acctRestricted: 'የይለፍ ቃል ማዘጋጀት ያስፈልጋል', acctRestrictedNote: 'የመለያ ቅንብሮችን ከማስተዳደርዎ በፊት ቋሚ የይለፍ ቃልዎን ያዘጋጁ.', acctValidation: 'ስምዎን፣ ስልክ ቁጥርዎንና ፎቶዎን አረጋግጠው እንደገና ይሞክሩ.',
   acctSignIn: 'መለያዎን ለማስተዳደር ይግቡ', acctSignInNote: 'የመግቢያ ክፍለ ጊዜዎ የለም ወይም አብቅቷል. ለመቀጠል እንደገና ይግቡ.',
+  acctLogoutAll: 'ከሁሉም መሣሪያዎች ውጣ', acctLogoutAllHint: 'በመለያዎ የገቡባቸውን ሁሉንም ንቁ ክፍለ ጊዜዎች በሁሉም አሳሾች እና መሣሪያዎች ላይ ያቋርጡ',
+  acctLogoutAllTitle: 'ከሁሉም መሣሪያዎች ይውጡ?', acctLogoutAllBody: 'ይህ በሁሉም መሣሪያዎች ላይ ያሉትን ንቁ ክፍለ ጊዜዎች ያቋርጣል፤ እንደገና መግባት ይኖርብዎታል',
+  acctLogoutAllBusy: 'ከሁሉም መሣሪያዎች በመውጣት ላይ…', acctLogoutAllDone: 'ከሁሉም መሣሪያዎች ወጥተዋል', acctLogoutAllDoneNote: 'ሁሉም ንቁ ክፍለ ጊዜዎች ተቋርጠዋል፤ ዝግጁ ሲሆኑ እንደገና ይግቡ',
 }

@@ -94,7 +94,7 @@ export interface ActivityRecord {
 }
 export interface ActivityAreaOption { id: string; name: string; state: 'ACTIVE' | 'ARCHIVED' }
 export interface ActivityBranchOption { id: string; areaId: string; name: string; state: 'ACTIVE' | 'ARCHIVED' }
-export interface ActivityProjectOption { id: string; code: string; name: string; startDate: string; endDate: string; state: 'PLANNED' | 'ACTIVE' | 'COMPLETED' | 'CANCELLED' }
+export interface ActivityProjectOption { id: string; code: string; name: string; startDate: string; endDate: string; state: 'DRAFT' | 'SUBMITTED' | 'APPROVED' | 'REJECTED' | 'PLANNED' | 'ACTIVE' | 'COMPLETED' | 'CANCELLED' }
 export interface ActivitySnapshot {
   identity: Identity
   ownerId: string

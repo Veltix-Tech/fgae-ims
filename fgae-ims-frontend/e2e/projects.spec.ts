@@ -43,7 +43,7 @@ for(const locale of ['en','am'] as const)test(`project edit enforces dependency 
   await page.getByRole('button',{name:c.reviewChanges,exact:true}).click()
   await expect(page.getByRole('heading',{name:c.reviewChanges,exact:true})).toBeVisible()
   await page.getByRole('button',{name:c.before,exact:true}).click()
-  await expect(page.getByText('2026', { exact: false }).first()).toBeVisible()
+  await expect(page.getByText(locale === 'am' ? '2019' : '2026', { exact: false }).first()).toBeVisible()
   await page.locator('#project-confirm').check()
   await page.getByRole('button',{name:c.saveChanges,exact:true}).click()
   await expect(page.getByRole('heading',{name:c.updated,exact:true})).toBeVisible()
