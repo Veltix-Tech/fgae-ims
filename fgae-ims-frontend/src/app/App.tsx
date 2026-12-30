@@ -3,6 +3,7 @@ import { Activities } from "../features/activities/Activities";
 import { BranchProgress } from "../features/activities/BranchProgress";
 import { Assignments } from "../features/assignments/Assignments";
 import { Attendance } from "../features/attendance/Attendance";
+import { AttendanceReview } from "../features/attendance/AttendanceReview";
 import { Personnel } from "../features/personnel/Personnel";
 import { StaffManagement } from "../features/personnel/StaffManagement";
 import { Membership } from "../features/membership/Membership";
@@ -11,6 +12,7 @@ import { Budgets } from "../features/finance/Budgets";
 import { Allowances } from "../features/finance/Allowances";
 import { Payouts } from "../features/finance/Payouts";
 import { Payments } from "../features/finance/Payments";
+import { VolunteerPayments } from "../features/finance/VolunteerPayments";
 import { PaymentReturn } from "../features/finance/PaymentReturn";
 import { FinanceDashboard } from "../features/finance/FinanceDashboard";
 import { MyAllowances } from "../features/finance/MyAllowances";
@@ -125,6 +127,7 @@ export function App({
     | "my-allowances"
     | "project-requests"
     | "volunteer-profiles"
+    | "my-payments"
     | "finance-dashboard"
     | "organizations"
     | "project-tasks"
@@ -182,6 +185,7 @@ export function App({
     | "assignments-create"
     | "assignments-detail"
     | "assignments-edit"
+    | "attendance-review"
     | "attendance-list"
     | "attendance-create"
     | "attendance-detail"
@@ -263,6 +267,7 @@ export function App({
     page === "allowances-detail" ||
     page === "allowances-edit";
   const payoutsPage = page === "payouts-list" || page === "payouts-detail";
+  const volunteerPaymentsPage = page === "my-payments";
   const paymentsPage =
     page === "payments-list" ||
     page === "payments-create" ||
@@ -289,6 +294,7 @@ export function App({
     page === "assignments-create" ||
     page === "assignments-detail" ||
     page === "assignments-edit";
+  const attendanceReviewPage = page === "attendance-review";
   const attendancePage =
     page === "attendance-list" ||
     page === "attendance-create" ||
@@ -332,6 +338,8 @@ export function App({
       ? "proj-req-heading"
       : volunteerProfilesPage
         ? "vol-profiles-heading"
+        : volunteerPaymentsPage
+          ? "volunteer-payments-heading"
         : financeDashboardPage
           ? "finance-dashboard-heading"
           : organizationsPage
@@ -388,6 +396,8 @@ export function App({
                                                               ? "branch-progress-heading"
                                                               : assignmentPage
                                                                 ? "assignments-heading"
+                                                                : attendanceReviewPage
+                                                                  ? "attendance-heading"
                                                                 : attendancePage
                                                                   ? "attendance-heading"
                                                                   : volunteerPage
@@ -513,6 +523,8 @@ export function App({
                                                               ? "branchProgressNav"
                                                               : assignmentPage
                                                                 ? "assignmentsNav"
+                                                                : attendanceReviewPage
+                                                                  ? "attendanceReviewNav"
                                                                 : attendancePage
                                                                   ? "attendanceNav"
                                                                   : volunteerPage
@@ -577,6 +589,7 @@ export function App({
           myAllowancesPage ||
           projectRequestsPage ||
           volunteerProfilesPage ||
+          volunteerPaymentsPage ||
           financeDashboardPage ||
           organizationsPage ||
           projectTasksPage ||
@@ -605,6 +618,7 @@ export function App({
           activityPage ||
           branchProgressPage ||
           assignmentPage ||
+          attendanceReviewPage ||
           attendancePage ||
           volunteerPage ||
           reviewPage ||
@@ -626,6 +640,7 @@ export function App({
         {(myAllowancesPage ||
           projectRequestsPage ||
           volunteerProfilesPage ||
+          volunteerPaymentsPage ||
           financeDashboardPage ||
           organizationsPage ||
           projectTasksPage ||
@@ -654,6 +669,7 @@ export function App({
           activityPage ||
           branchProgressPage ||
           assignmentPage ||
+          attendanceReviewPage ||
           attendancePage ||
           volunteerPage ||
           reviewPage ||
@@ -674,6 +690,8 @@ export function App({
           <ProjectRequests />
         ) : volunteerProfilesPage ? (
           <VolunteerProfiles />
+        ) : volunteerPaymentsPage ? (
+          <VolunteerPayments />
         ) : financeDashboardPage ? (
           <FinanceDashboard />
         ) : organizationsPage ? (
@@ -696,6 +714,8 @@ export function App({
           <EvaluationSubmit taskAssignmentId={evalAssignmentId!} />
         ) : evalDetailPage ? (
           <EvaluationDetail evaluationId={evalDetailId!} />
+        ) : attendanceReviewPage ? (
+          <AttendanceReview />
         ) : attTodayPage ? (
           <AttendanceToday />
         ) : attReportsPage ? (

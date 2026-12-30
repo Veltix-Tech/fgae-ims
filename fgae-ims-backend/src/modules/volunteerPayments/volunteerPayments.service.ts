@@ -6,7 +6,10 @@ import { AppError } from "../../utils/AppError.js";
 import { hashApplicationPaymentToken } from "../../utils/applicationPaymentToken.js";
 import { getEthiopiaCurrentDate } from "../volunteers/ethiopianDate.js";
 import { sendVolunteerAccountInvitation } from "../volunteers/volunteerInvitation.service.js";
-import type { CreatePaymentRequestInput } from "./volunteerPayments.schema.js";
+import type {
+  CreatePaymentRequestInput,
+  MyPaymentHistoryQuery,
+} from "./volunteerPayments.schema.js";
 import type {
   PaymentProvider,
   ProviderPaymentStatus,
@@ -26,11 +29,28 @@ const PAYMENT_SELECT = {
   providerOrderReference: true,
   checkoutUrl: true,
   transactionReference: true,
+  initiatedAt: true,
   createdAt: true,
   expiresAt: true,
   verifiedAt: true,
   lastReconciledAt: true,
   reconciliationAttemptCount: true,
+} satisfies Prisma.PaymentSelect;
+
+const PAYMENT_HISTORY_SELECT = {
+  id: true,
+  applicationId: true,
+  amount: true,
+  currency: true,
+  status: true,
+  paymentReference: true,
+  providerOrderReference: true,
+  transactionReference: true,
+  initiatedAt: true,
+  createdAt: true,
+  updatedAt: true,
+  expiresAt: true,
+  verifiedAt: true,
 } satisfies Prisma.PaymentSelect;
 
 export type PaymentFinalizationSource = "CALLBACK" | "QUERY";
@@ -269,6 +289,7 @@ export const createRegistrationPaymentRequest = async (
           paymentReference,
           merchantOrderId: paymentReference,
           applicantPhone: application.person.phone,
+          initiatedAt: now,
         },
         select: PAYMENT_SELECT,
       });
@@ -403,6 +424,56 @@ export const getRegistrationPaymentStatus = async (
     throw new AppError("Payment not found", 404);
   }
   return payment;
+};
+
+export const getMyPaymentHistory = async (
+  userId: string,
+  query: MyPaymentHistoryQuery,
+) => {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: {
+      status: true,
+      person: { select: { volunteer: { select: { id: true } } } },
+    },
+  });
+  if (user?.status !== "ACTIVE" || !user.person?.volunteer) {
+    throw new AppError("Volunteer account not found", 404);
+  }
+
+  const where: Prisma.PaymentWhereInput = {
+    application: { volunteer: { id: user.person.volunteer.id } },
+    ...(query.status ? { status: query.status } : {}),
+    ...(query.from || query.to
+      ? {
+          createdAt: {
+            ...(query.from ? { gte: new Date(query.from) } : {}),
+            ...(query.to ? { lte: new Date(query.to) } : {}),
+          },
+        }
+      : {}),
+  };
+  const skip = (query.page - 1) * query.limit;
+  const [payments, total] = await Promise.all([
+    prisma.payment.findMany({
+      where,
+      select: PAYMENT_HISTORY_SELECT,
+      orderBy: { createdAt: "desc" },
+      skip,
+      take: query.limit,
+    }),
+    prisma.payment.count({ where }),
+  ]);
+
+  return {
+    items: payments.map((payment) => ({ ...payment, amount: payment.amount.toNumber() })),
+    pagination: {
+      page: query.page,
+      limit: query.limit,
+      total,
+      totalPages: Math.ceil(total / query.limit),
+    },
+  };
 };
 
 export const getPaymentStatusById = async (

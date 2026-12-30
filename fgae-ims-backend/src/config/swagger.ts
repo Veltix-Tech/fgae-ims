@@ -50,6 +50,10 @@ const openApiSpec = {
       name: "Audit logs",
       description: "Administrative audit history and request metadata",
     },
+    {
+      name: "HR",
+      description: "Area-scoped staff, volunteer, project, and audit reporting",
+    },
   ],
   paths: {
     "/api/volunteers/applications": {
@@ -1403,6 +1407,134 @@ const openApiSpec = {
           "200": { description: "Summary of confirmed evaluations in the caller's organizational scope." },
           "403": { description: "TASK_PERFORMANCE_REPORT permission or scope unavailable." },
           "404": { description: "Volunteer not found or outside scope." },
+        },
+      },
+    },
+    "/hr/dashboard": {
+      get: {
+        tags: ["HR"],
+        summary: "Get HR dashboard",
+        description:
+          "Returns area-scoped counts for staff, volunteers, applications, projects, and allowance requests.",
+        security: [{ BearerAuth: [] }],
+        responses: {
+          "200": { description: "HR dashboard retrieved successfully." },
+          "401": { description: "Authentication required." },
+          "403": { description: "HR access denied or no assigned area." },
+        },
+      },
+    },
+    "/hr/staff": {
+      get: {
+        tags: ["HR"],
+        summary: "List staff",
+        description:
+          "Returns paginated staff records within the HR user's organizational scope.",
+        security: [{ BearerAuth: [] }],
+        parameters: [
+          { name: "page", in: "query", schema: { type: "integer", minimum: 1, default: 1 } },
+          { name: "limit", in: "query", schema: { type: "integer", minimum: 1, maximum: 100, default: 20 } },
+          { name: "search", in: "query", schema: { type: "string" } },
+        ],
+        responses: {
+          "200": { description: "Staff retrieved successfully." },
+          "400": { description: "Invalid pagination parameters." },
+          "401": { description: "Authentication required." },
+          "403": { description: "HR access denied." },
+        },
+      },
+    },
+    "/hr/volunteers": {
+      get: {
+        tags: ["HR"],
+        summary: "List volunteers",
+        description:
+          "Returns paginated volunteer records within the HR user's organizational scope.",
+        security: [{ BearerAuth: [] }],
+        parameters: [
+          { name: "page", in: "query", schema: { type: "integer", minimum: 1, default: 1 } },
+          { name: "limit", in: "query", schema: { type: "integer", minimum: 1, maximum: 100, default: 20 } },
+          { name: "search", in: "query", schema: { type: "string" } },
+        ],
+        responses: {
+          "200": { description: "Volunteers retrieved successfully." },
+          "400": { description: "Invalid pagination parameters." },
+          "401": { description: "Authentication required." },
+          "403": { description: "HR access denied." },
+        },
+      },
+    },
+    "/hr/applications": {
+      get: {
+        tags: ["HR"],
+        summary: "List volunteer applications",
+        description:
+          "Returns paginated volunteer applications within the HR user's organizational scope.",
+        security: [{ BearerAuth: [] }],
+        parameters: [
+          { name: "page", in: "query", schema: { type: "integer", minimum: 1, default: 1 } },
+          { name: "limit", in: "query", schema: { type: "integer", minimum: 1, maximum: 100, default: 20 } },
+          { name: "search", in: "query", schema: { type: "string" } },
+        ],
+        responses: {
+          "200": { description: "Applications retrieved successfully." },
+          "400": { description: "Invalid pagination parameters." },
+          "401": { description: "Authentication required." },
+          "403": { description: "HR access denied." },
+        },
+      },
+    },
+    "/hr/projects": {
+      get: {
+        tags: ["HR"],
+        summary: "List projects",
+        description:
+          "Returns paginated projects within the HR user's organizational scope.",
+        security: [{ BearerAuth: [] }],
+        parameters: [
+          { name: "page", in: "query", schema: { type: "integer", minimum: 1, default: 1 } },
+          { name: "limit", in: "query", schema: { type: "integer", minimum: 1, maximum: 100, default: 20 } },
+          { name: "search", in: "query", schema: { type: "string" } },
+        ],
+        responses: {
+          "200": { description: "Projects retrieved successfully." },
+          "400": { description: "Invalid pagination parameters." },
+          "401": { description: "Authentication required." },
+          "403": { description: "HR access denied." },
+        },
+      },
+    },
+    "/hr/finance": {
+      get: {
+        tags: ["HR"],
+        summary: "Get HR finance overview",
+        description:
+          "Returns allowance request totals grouped by currency and status within the HR user's organizational scope.",
+        security: [{ BearerAuth: [] }],
+        responses: {
+          "200": { description: "Finance overview retrieved successfully." },
+          "401": { description: "Authentication required." },
+          "403": { description: "HR access denied." },
+        },
+      },
+    },
+    "/hr/audit-logs": {
+      get: {
+        tags: ["HR"],
+        summary: "List audit logs",
+        description:
+          "Returns paginated audit logs within the HR user's organizational scope. Super Admin can view all logs.",
+        security: [{ BearerAuth: [] }],
+        parameters: [
+          { name: "page", in: "query", schema: { type: "integer", minimum: 1, default: 1 } },
+          { name: "limit", in: "query", schema: { type: "integer", minimum: 1, maximum: 100, default: 20 } },
+          { name: "search", in: "query", schema: { type: "string" } },
+        ],
+        responses: {
+          "200": { description: "Audit logs retrieved successfully." },
+          "400": { description: "Invalid pagination parameters." },
+          "401": { description: "Authentication required." },
+          "403": { description: "HR access denied." },
         },
       },
     },

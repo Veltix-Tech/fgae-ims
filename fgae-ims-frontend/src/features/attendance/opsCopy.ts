@@ -21,7 +21,7 @@ export const attendanceOpsCopy = {
     branchLabel: 'Branch',
     projectLabel: 'Project',
     volunteerLabel: 'Volunteer',
-    todayFootnote: 'Matches backend GET /api/v1/volunteer-attendance/my/today and POST /mark.',
+    todayFootnote: 'Matches backend GET /api/volunteer-attendance/my/today and POST /mark.',
 
     // ATT-06
     reportsTitle: 'Attendance reports',
@@ -52,7 +52,7 @@ export const attendanceOpsCopy = {
     generatedLabel: 'Generated at',
     timezoneLabel: 'Timezone',
     rowsLabel: 'Rows',
-    reportsFootnote: 'Matches backend /api/v1/volunteer-attendance/reports endpoints (UTF-8 BOM CSV and styled .xlsx Excel).',
+    reportsFootnote: 'Matches backend /api/volunteer-attendance filters (Africa/Addis_Ababa dates).',
 
     // Enums
     PRESENT: 'Present',
@@ -85,7 +85,7 @@ export const attendanceOpsCopy = {
     branchLabel: 'ቅርንጫፍ',
     projectLabel: 'ፕሮጀክት',
     volunteerLabel: 'በጎ ፈቃደኛ',
-    todayFootnote: 'ከጀርባ አገልግሎት GET /api/v1/volunteer-attendance/my/today እና POST /mark ጋር ይስማማል',
+    todayFootnote: 'ከጀርባ አገልግሎት GET /api/volunteer-attendance/my/today እና POST /mark ጋር ይስማማል',
 
     // ATT-06
     reportsTitle: 'የተገኝነት ሪፖርቶች',
@@ -116,7 +116,7 @@ export const attendanceOpsCopy = {
     generatedLabel: 'የተዘጋጀበት ጊዜ',
     timezoneLabel: 'የሰዓት ክልል',
     rowsLabel: 'ረድፎች',
-    reportsFootnote: 'ከጀርባ አገልግሎት /api/v1/volunteer-attendance/reports ጋር ይስማማል (UTF-8 BOM CSV እና .xlsx Excel)',
+    reportsFootnote: 'ከጀርባ አገልግሎት /api/volunteer-attendance ጋር ይስማማል',
 
     // Enums
     PRESENT: 'ተገኝቷል',

@@ -11,6 +11,7 @@ import {
   deleteOrganization,
   createBranch,
   getAllBranches,
+  getPublicBranchOptions,
   getBranchById,
   updateBranch,
   deleteBranch,
@@ -97,6 +98,21 @@ export const deleteOrganizationController: RequestHandler = async (
 };
 
 // BRANCH CONTROLLERS
+
+export const getPublicBranchOptionsController: RequestHandler = async (
+  _req,
+  res,
+  next,
+) => {
+  try {
+    res.status(200).json({
+      success: true,
+      data: await getPublicBranchOptions(),
+    });
+  } catch (error) {
+    next(error);
+  }
+};
 
 export const createBranchController: RequestHandler = async (
   req,

@@ -253,6 +253,48 @@ export class AuthClient {
   async areas(input?: AreaInput, signal?: AbortSignal) {
     return this.organization("/areas", input ? "POST" : "GET", input, signal);
   }
+  async paymentRequest(
+    path: string,
+    body: unknown,
+    paymentToken: string,
+    method = "POST",
+  ) {
+    const response = await this.request(path, method, body, undefined, {
+      "X-Application-Payment-Token": paymentToken,
+    });
+    return this.parse(response);
+  }
+  async staffApplicationRequest(body: unknown) {
+    let response = await this.request(
+      "/api/volunteers/applications/staff-assisted",
+      "POST",
+      body,
+    );
+    if (response.status === 401) {
+      await this.refresh();
+      response = await this.request(
+        "/api/volunteers/applications/staff-assisted",
+        "POST",
+        body,
+      );
+    }
+    if (!response.ok)
+      throw new AuthError(
+        response.status === 403
+          ? "UNAVAILABLE"
+          : response.status === 429
+            ? "RATE_LIMITED"
+            : "UNAVAILABLE",
+      );
+    const result = (await response.json()) as {
+      success?: boolean;
+      data?: unknown;
+      paymentAccess?: unknown;
+    };
+    if (result.success !== true || !result.data || !result.paymentAccess)
+      throw new AuthError("INVALID_RESPONSE");
+    return { application: result.data, paymentAccess: result.paymentAccess };
+  }
   async organization(
     path: string,
     method: string,

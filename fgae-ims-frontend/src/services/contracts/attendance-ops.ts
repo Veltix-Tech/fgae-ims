@@ -5,15 +5,11 @@ import { isGlobalAdmin } from './participant-overview'
 const ready = (i: Identity) => i.accountState === 'ACTIVE' && !i.mustChangePassword
 
 export function canReadAttendanceToday(identity: Identity): boolean {
-  return (
-    ready(identity) &&
-    (isGlobalAdmin(identity) ||
-      identity.grants.some(g => ['VOLUNTEER', 'FIELD_SUPERVISOR', 'BRANCH_MANAGER'].includes(g.role)))
-  )
+  return ready(identity) && identity.grants.some(g => g.role === 'VOLUNTEER')
 }
 
 export function canMarkAttendanceToday(identity: Identity): boolean {
-  return ready(identity) && (isGlobalAdmin(identity) || identity.grants.some(g => g.role === 'VOLUNTEER'))
+  return ready(identity) && identity.grants.some(g => g.role === 'VOLUNTEER')
 }
 
 export function canReadAttendanceReports(identity: Identity): boolean {
@@ -21,7 +17,7 @@ export function canReadAttendanceReports(identity: Identity): boolean {
     ready(identity) &&
     (isGlobalAdmin(identity) ||
       identity.grants.some(g =>
-        ['AREA_MANAGER', 'BRANCH_MANAGER', 'VOLUNTEER_MANAGER', 'PROJECT_MANAGER', 'FIELD_SUPERVISOR', 'HR'].includes(g.role),
+        ['SUPER_ADMIN', 'AREA_MANAGER', 'BRANCH_MANAGER', 'VOLUNTEER_MANAGER', 'FIELD_SUPERVISOR', 'HR'].includes(g.role),
       ))
   )
 }

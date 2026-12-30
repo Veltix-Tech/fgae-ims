@@ -230,9 +230,13 @@ const assignmentPage = assignmentRoute
         ? undefined
         : "assignments-list"
   : undefined;
-const attendanceRoute = /^\/attendance(?:\/([^/]+))?(\/edit)?$/.exec(
-  window.location.pathname,
-);
+const attendanceReviewPage =
+  window.location.pathname === "/attendance/review"
+    ? "attendance-review"
+    : undefined;
+const attendanceRoute = attendanceReviewPage
+  ? null
+  : /^\/attendance(?:\/([^/]+))?(\/edit)?$/.exec(window.location.pathname);
 let attendanceId: string | undefined;
 if (attendanceRoute?.[1] && attendanceRoute[1] !== "new") {
   try {
@@ -350,6 +354,8 @@ const volunteerProfilesPage =
   window.location.pathname === "/volunteer-profiles"
     ? "volunteer-profiles"
     : undefined;
+const volunteerPaymentsPage =
+  window.location.pathname === "/my-payments" ? "my-payments" : undefined;
 const allowancesRoute = /^\/allowances(?:\/([^/]+))?(\/edit)?$/.exec(
   window.location.pathname,
 );
@@ -514,6 +520,7 @@ const page =
   myAllowancesPage ??
   projectRequestsPage ??
   volunteerProfilesPage ??
+  volunteerPaymentsPage ??
   organizationsPage ??
   projectTasksPage ??
   supervisedTasksPage ??
@@ -542,6 +549,7 @@ const page =
   activityPage ??
   branchProgressPage ??
   assignmentPage ??
+  attendanceReviewPage ??
   attendancePage ??
   volunteerPage ??
   reviewPage ??
@@ -575,6 +583,7 @@ const protectedEntry =
   !myAllowancesPage &&
   !projectRequestsPage &&
   !volunteerProfilesPage &&
+  !volunteerPaymentsPage &&
   !organizationsPage &&
   !projectTasksPage &&
   !supervisedTasksPage &&
@@ -603,6 +612,7 @@ const protectedEntry =
   !activityPage &&
   !branchProgressPage &&
   !assignmentPage &&
+  !attendanceReviewPage &&
   !attendancePage &&
   !volunteerPage &&
   !reviewPage &&
