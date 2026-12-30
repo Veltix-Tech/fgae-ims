@@ -263,6 +263,14 @@ BEGIN
     'INSERT INTO projects (id, "programId", "areaId", name, "startDate", "updatedAt") VALUES (gen_random_uuid(), %L, %L, %L, %L, now())', prog, area, 'ZZ No Branch', '2026-01-01'), '23502');
   results := results || pg_temp.expect('branch with projects cannot be deleted', format(
     'DELETE FROM branches WHERE id = %L', branch), '23503');
+    results := results || pg_temp.expect('user: a username can be set', format(
+    'UPDATE users SET username = %L WHERE id = %L', 'zz-user-one', u_sup), 'ok');
+  results := results || pg_temp.expect('user: a duplicate username is rejected', format(
+    'UPDATE users SET username = %L WHERE id = %L', 'zz-user-one', u_req), '23505');
+  results := results || pg_temp.expect('user: an upper-case username is rejected', format(
+    'UPDATE users SET username = %L WHERE id = %L', 'ZZ-Mixed', u_req), '23514');
+  results := results || pg_temp.expect('notification: one without any recipient is rejected', format(
+    'INSERT INTO notifications (id, type, message) VALUES (gen_random_uuid(), %L, %L)', 'PAYMENT', 'zz'), '23514');
     
   -- ------------------------------------------------------------------
   -- 6. History cannot be deleted from under records that depend on it

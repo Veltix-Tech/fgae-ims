@@ -83,6 +83,8 @@ enum NotificationType {
   PAYMENT
   REGISTRATION
   ACCOUNT_INVITATION
+  NEW_APPLICATION_REVIEW
+  PROJECT_ASSIGNMENT_REQUIRED
 }
 
 enum NotificationStatus {
@@ -233,11 +235,14 @@ model RolePermission {
 model User {
   id         String     @id @default(uuid()) @db.Uuid
   email      String     @unique @db.VarChar(255)
+  username String? @unique @db.VarChar(50)
   phone      String?    @unique @db.VarChar(30)
   firstName  String     @db.VarChar(100)
   middleName String?    @db.VarChar(100)
   lastName   String     @db.VarChar(100)
+  departmentId String?    @db.Uuid
   status     UserStatus @default(PENDING)
+  mustChangePassword Boolean @default(false)
 
   emailVerifiedAt DateTime? @db.Timestamptz(6)
   lastLoginAt     DateTime? @db.Timestamptz(6)
@@ -260,6 +265,7 @@ model User {
   // ADDED: link a login to the person it belongs to (needed for volunteer self-service)
   personId String? @unique @db.Uuid
   person   Person? @relation(fields: [personId], references: [id], onDelete: SetNull)
+  department   Department? @relation(fields: [departmentId], references: [id], onDelete: Restrict)
 
   // ADDED: projects, field operations, allowances
   projectsCreated                  Project[]                       @relation("ProjectCreatedBy")
@@ -282,11 +288,13 @@ model User {
 
   auditLogs    AuditLog[] @relation("AuditActor")
   targetedLogs AuditLog[] @relation("AuditTarget")
+  notificationsReceived Notification[] @relation("NotificationRecipient")
 
   createdAt DateTime @default(now()) @db.Timestamptz(6)
   updatedAt DateTime @updatedAt @db.Timestamptz(6)
 
   @@index([status])
+  @@index([departmentId])
   @@map("users")
 }
 
@@ -452,6 +460,7 @@ model Department {
   applications VolunteerApplication[]
   volunteers   Volunteer[]
   tasks        Task[]
+  users User[]
 
   createdAt DateTime @default(now()) @db.Timestamptz(6)
   updatedAt DateTime @updatedAt @db.Timestamptz(6)
@@ -495,6 +504,7 @@ model VolunteerApplication {
 
   applicationSkills    ApplicationSkill[]
   applicationInterests ApplicationInterest[]
+  notifications        Notification[]
 
   volunteer       Volunteer?
   projectRequests VolunteerProjectRequest[]
@@ -641,20 +651,35 @@ model VolunteerNumberCounter {
 // ======================================================
 
 model Notification {
-  id       String @id @default(uuid()) @db.Uuid
-  personId String @db.Uuid
+  id              String  @id @default(uuid()) @db.Uuid
+  personId        String? @db.Uuid
+  recipientUserId String? @db.Uuid
 
   type    NotificationType
   message String             @db.Text
   status  NotificationStatus @default(PENDING)
 
-  sentAt DateTime? @db.Timestamptz(6)
+  sentAt               DateTime? @db.Timestamptz(6)
+  readAt               DateTime? @db.Timestamptz(6)
+  resolvedAt           DateTime? @db.Timestamptz(6)
+  applicationId        String?   @db.Uuid
+  projectRequestId     String?   @db.Uuid
+  resolvedAssignmentId String?   @db.Uuid
 
   createdAt DateTime @default(now()) @db.Timestamptz(6)
 
-  person Person @relation(fields: [personId], references: [id], onDelete: Cascade)
+  person             Person?                  @relation(fields: [personId], references: [id], onDelete: Cascade)
+  recipient          User?                    @relation("NotificationRecipient", fields: [recipientUserId], references: [id], onDelete: Cascade)
+  application        VolunteerApplication?    @relation(fields: [applicationId], references: [id], onDelete: SetNull)
+  projectRequest     VolunteerProjectRequest? @relation(fields: [projectRequestId], references: [id], onDelete: SetNull)
+  resolvedAssignment VolunteerAssignment?     @relation("NotificationResolvedAssignment", fields: [resolvedAssignmentId], references: [id], onDelete: SetNull)
 
   @@index([personId, status])
+  @@index([applicationId])
+  @@index([projectRequestId])
+  @@index([personId, resolvedAt, createdAt])
+  @@index([recipientUserId, resolvedAt, createdAt])
+  @@index([resolvedAssignmentId])
   @@map("notifications")
 }
 
@@ -853,7 +878,7 @@ model Project {
   id          String  @id @default(uuid()) @db.Uuid
   programId   String  @db.Uuid
   areaId      String  @db.Uuid
-  branchId String? @db.Uuid
+  branchId    String  @db.Uuid
   createdById String? @db.Uuid
   
   name        String        @db.VarChar(150)
@@ -870,7 +895,7 @@ model Project {
 
   program    Program @relation(fields: [programId], references: [id], onDelete: Restrict, onUpdate: Cascade)
   area       Area    @relation(fields: [areaId], references: [id], onDelete: Restrict, onUpdate: Cascade)
-  branch   Branch? @relation(fields: [branchId], references: [id], onDelete: Restrict)
+    branch     Branch  @relation(fields: [branchId], references: [id], onDelete: Restrict)
   createdBy  User?   @relation("ProjectCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
   reviewedBy User?   @relation("ProjectReviewedBy", fields: [reviewedById], references: [id], onDelete: SetNull)
 
@@ -908,6 +933,7 @@ model VolunteerProjectRequest {
   project     Project                         @relation(fields: [projectId], references: [id], onDelete: Restrict)
   reviewedBy  User?                           @relation("VolunteerProjectRequestReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
   reviews     VolunteerProjectRequestReview[]
+  notifications Notification[]
 
   @@index([volunteerId, status, requestedAt])
   @@index([applicationId, status])
@@ -1245,6 +1271,7 @@ model VolunteerAssignment {
   branch         Branch          @relation(fields: [branchId], references: [id], onDelete: Restrict)
   healthFacility HealthFacility? @relation(fields: [healthFacilityId], references: [id], onDelete: Restrict)
   supervisor     User            @relation("AssignmentSupervisor", fields: [supervisorId], references: [id], onDelete: Restrict)
+  notificationsResolved Notification[] @relation("NotificationResolvedAssignment")
 
   attendance      VolunteerAttendance[]
   taskAssignments TaskAssignment[]

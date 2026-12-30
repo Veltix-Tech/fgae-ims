@@ -33,6 +33,8 @@ INSERT INTO users (id, email, "firstName", "lastName", status, "updatedAt") VALU
   ('5eed000a-0000-4000-8000-000000000006', 'seed.branch.manager@example.test', 'Abebe', 'Kebede', 'ACTIVE', now()),
   ('5eed000a-0000-4000-8000-000000000007', 'seed.tigist@example.test', 'Tigist', 'Assefa', 'ACTIVE', now()) ON CONFLICT DO NOTHING;
 
+UPDATE users SET username = lower(split_part(email, '@', 1)) WHERE username IS NULL;
+
 -- Area Manager (approves or rejects submitted projects in Addis Ababa Area)
 INSERT INTO users (id, email, "firstName", "lastName", status, "updatedAt") VALUES
   ('5eed000a-0000-4000-8000-000000000008', 'seed.area.manager@example.test', 'Hiwot', 'Negash', 'ACTIVE', now()) ON CONFLICT DO NOTHING;
