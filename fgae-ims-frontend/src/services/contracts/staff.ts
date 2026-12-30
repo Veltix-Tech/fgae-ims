@@ -131,13 +131,13 @@ const role = (value: unknown): StaffRole | string =>
 function mapRecord(value: unknown): StaffRecord {
   if (!value || typeof value !== "object")
     throw new AreaError("INVALID_RESPONSE");
-  const row = value as Record<string, any>;
+  const row = value as Record<string, unknown>;
   if (
     !text(row.id) ||
     !text(row.firstName) ||
     !text(row.lastName) ||
     !text(row.email) ||
-    !["ACTIVE", "PENDING", "SUSPENDED", "INACTIVE"].includes(row.status) ||
+    !["ACTIVE", "PENDING", "SUSPENDED", "INACTIVE"].includes(String(row.status)) ||
     !date(row.createdAt) ||
     !Array.isArray(row.roleAssignments) ||
     !Array.isArray(row.assignments)
@@ -147,22 +147,38 @@ function mapRecord(value: unknown): StaffRecord {
     id: row.id,
     name: [row.firstName, row.middleName, row.lastName].filter(text).join(" "),
     firstName: row.firstName,
-    middleName: row.middleName ?? null,
+    middleName: typeof row.middleName === "string" ? row.middleName : null,
     lastName: row.lastName,
     email: row.email,
-    phone: row.phone ?? null,
-    status: row.status,
-    roles: row.roleAssignments.map((entry: any) => ({
-      code: role(entry?.role?.code),
-      name: text(entry?.role?.name) ? entry.role.name : role(entry?.role?.code),
-    })),
-    assignments: row.assignments.map((entry: any) => ({
-      organizationId: String(entry.organizationId),
-      areaId: entry.area?.id ?? null,
-      areaName: entry.area?.name ?? null,
-      branchId: entry.branchId ?? null,
-      branchName: entry.branch?.name ?? entry.branchIdRelation?.name ?? null,
-    })),
+    phone: typeof row.phone === "string" ? row.phone : null,
+    status: row.status as StaffStatus,
+    roles: row.roleAssignments.map((raw) => {
+      const entry = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+      const roleObj = (entry.role && typeof entry.role === "object" ? entry.role : {}) as Record<string, unknown>;
+      const code = role(roleObj.code);
+      return {
+        code,
+        name: text(roleObj.name) ? roleObj.name : code,
+      };
+    }),
+    assignments: row.assignments.map((raw) => {
+      const entry = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+      const areaObj = (entry.area && typeof entry.area === "object" ? entry.area : null) as Record<string, unknown> | null;
+      const branchObj = (entry.branch && typeof entry.branch === "object" ? entry.branch : null) as Record<string, unknown> | null;
+      const branchRelObj = (entry.branchIdRelation && typeof entry.branchIdRelation === "object" ? entry.branchIdRelation : null) as Record<string, unknown> | null;
+      return {
+        organizationId: String(entry.organizationId),
+        areaId: typeof areaObj?.id === "string" ? areaObj.id : null,
+        areaName: typeof areaObj?.name === "string" ? areaObj.name : null,
+        branchId: typeof entry.branchId === "string" ? entry.branchId : null,
+        branchName:
+          typeof branchObj?.name === "string"
+            ? branchObj.name
+            : typeof branchRelObj?.name === "string"
+              ? branchRelObj.name
+              : null,
+      };
+    }),
     createdAt: row.createdAt,
   };
 }
@@ -173,18 +189,25 @@ export function mapStaffSnapshot(
 ): StaffSnapshot {
   if (!value || typeof value !== "object")
     throw new AreaError("INVALID_RESPONSE");
-  const data = value as Record<string, any>;
-  if (!Array.isArray(data.items) || !data.pagination)
+  const data = value as Record<string, unknown>;
+  const pagination = (data.pagination && typeof data.pagination === "object"
+    ? data.pagination
+    : null) as Record<string, unknown> | null;
+  if (!Array.isArray(data.items) || !pagination)
     throw new AreaError("INVALID_RESPONSE");
   const records = data.items.map(mapRecord);
   if (
-    !Number.isInteger(data.pagination.page) ||
-    !Number.isInteger(data.pagination.limit) ||
-    !Number.isInteger(data.pagination.total) ||
-    !Number.isInteger(data.pagination.totalPages)
+    !Number.isInteger(pagination.page) ||
+    !Number.isInteger(pagination.limit) ||
+    !Number.isInteger(pagination.total) ||
+    !Number.isInteger(pagination.totalPages)
   )
     throw new AreaError("INVALID_RESPONSE");
-  return { identity, records, pagination: data.pagination };
+  return {
+    identity,
+    records,
+    pagination: pagination as StaffSnapshot["pagination"],
+  };
 }
 
 export function mapStaffDetail(
@@ -200,7 +223,7 @@ export function mapStaffCreated(
 ): StaffCreateResult {
   if (!value || typeof value !== "object")
     throw new AreaError("INVALID_RESPONSE");
-  const data = value as Record<string, any>;
+  const data = value as Record<string, unknown>;
   if (
     !data.staff ||
     !text(data.initialPassword) ||
@@ -210,6 +233,7 @@ export function mapStaffCreated(
   )
     throw new AreaError("INVALID_RESPONSE");
   const staff = data.staff as Record<string, unknown>;
+  const roleCode = role(data.role);
   return {
     identity,
     staff: mapRecord({
@@ -225,12 +249,12 @@ export function mapStaffCreated(
       createdAt: staff.createdAt,
     }),
     role: {
-      code: role(data.role),
-      name: role(data.role),
+      code: roleCode,
+      name: roleCode,
     },
     organizationId: data.organizationId,
-    areaId: data.areaId ?? null,
-    branchId: data.branchId ?? null,
+    areaId: typeof data.areaId === "string" ? data.areaId : null,
+    branchId: typeof data.branchId === "string" ? data.branchId : null,
     initialPassword: data.initialPassword,
   };
 }

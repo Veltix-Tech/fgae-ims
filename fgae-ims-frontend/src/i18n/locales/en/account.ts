@@ -9,4 +9,7 @@ export const account = {
   acctPasswordSave: 'Change password', acctPasswordSaving: 'Changing password…', acctPasswordDone: 'Your password has been changed', acctPasswordDoneNote: 'Previous sessions have ended. Sign in again with your new password.', acctWrongPassword: 'Your current password is incorrect. Check it and try again.',
   acctProfileFirst: 'Save or discard your profile changes before changing your password.', acctPhotoHint: 'Choose a JPEG or PNG up to 2 MB. Photo changes take effect when you save.', acctRestricted: 'Password setup required', acctRestrictedNote: 'Set your permanent password before managing account settings.', acctValidation: 'Check your name, phone number and photo, then try again.',
   acctSignIn: 'Sign in to manage your account', acctSignInNote: 'Your session is missing or has expired. Sign in again to continue.',
+  acctLogoutAll: 'Sign out of all devices', acctLogoutAllHint: 'End active sessions on every browser and device signed in to your account.',
+  acctLogoutAllTitle: 'Sign out everywhere?', acctLogoutAllBody: 'This revokes all active sessions for your account across every device. You will need to sign in again.',
+  acctLogoutAllBusy: 'Signing out everywhere…', acctLogoutAllDone: 'Signed out from all devices', acctLogoutAllDoneNote: 'Every active session for your account has ended. Sign in again when ready.',
 } as const

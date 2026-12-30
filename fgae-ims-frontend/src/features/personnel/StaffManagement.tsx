@@ -45,33 +45,40 @@ export function StaffManagement({
 
   useEffect(() => {
     const controller = new AbortController();
-    setBusy(true);
-    setError(null);
-    const operation =
-      mode === "detail" && id
-        ? staffService
-            .detail(id, controller.signal)
-            .then((result) => setRecord(result.record))
-        : mode === "create"
-          ? staffService.options(controller.signal).then(setOptions)
-        : mode === "edit"
-          ? Promise.resolve()
-          : staffService
-              .load({ limit: 100 }, controller.signal)
-              .then((result) => setSnapshot(result));
-    void operation
-      .catch((value) => {
-        if (!controller.signal.aborted)
-          setError(
-            value instanceof Error && "code" in value
-              ? String(value.code)
-              : "UNAVAILABLE",
-          );
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setBusy(false);
-      });
-    return () => controller.abort();
+    let active = true;
+    void Promise.resolve().then(() => {
+      if (!active || controller.signal.aborted) return;
+      setBusy(true);
+      setError(null);
+      const operation =
+        mode === "detail" && id
+          ? staffService
+              .detail(id, controller.signal)
+              .then((result) => setRecord(result.record))
+          : mode === "create"
+            ? staffService.options(controller.signal).then(setOptions)
+          : mode === "edit"
+            ? Promise.resolve()
+            : staffService
+                .load({ limit: 100 }, controller.signal)
+                .then((result) => setSnapshot(result));
+      void operation
+        .catch((value) => {
+          if (!controller.signal.aborted)
+            setError(
+              value instanceof Error && "code" in value
+                ? String(value.code)
+                : "UNAVAILABLE",
+            );
+        })
+        .finally(() => {
+          if (!controller.signal.aborted) setBusy(false);
+        });
+    });
+    return () => {
+      active = false;
+      controller.abort();
+    };
   }, [id, mode]);
 
   const visible = useMemo(() => {

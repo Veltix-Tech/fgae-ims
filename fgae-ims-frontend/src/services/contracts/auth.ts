@@ -17,4 +17,5 @@ export interface AuthService {
   signIn(credentials: Credentials, signal?: AbortSignal): Promise<Identity>
   restore(signal?: AbortSignal): Promise<Identity | null>
   signOut(): Promise<void>
+  signOutAll?(): Promise<void>
 }

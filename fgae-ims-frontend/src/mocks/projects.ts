@@ -9,6 +9,8 @@ import {
   canEditProject,
   canReadProjectRecord,
   canReadProjects,
+  canReviewProjectApproval,
+  canSubmitProject,
   mapProjectCreated,
   mapProjectDetail,
   mapProjectImpact,
@@ -151,6 +153,7 @@ export const projectService: ProjectService = {
         description: next.description,
         startDate: next.startDate,
         endDate: next.endDate,
+        ...(next.branchId ? { branchId: next.branchId } : {}),
         state: 'PLANNED',
         version: 1,
         createdAt: at,
@@ -214,6 +217,71 @@ export const projectService: ProjectService = {
         projectReceipts: { ...store.projectReceipts, [idempotencyKey]: { actor: identity.id, payload, record: updated } },
       })
       return mapProjectUpdated({ snapshot: snapshot(identity, updated.id), replayed: false }, identity, next)
+    })
+  },
+  async submit(id, signal) {
+    return lockedOrganization(async () => {
+      const identity = await guard(signal)
+      if (!canSubmitProject(identity, id)) throw new AreaError('FORBIDDEN')
+      const store = readOrganization()
+      const old = organizationProjects(store).find(p => p.id === id)
+      if (!old) throw new AreaError('NOT_FOUND')
+      if (old.state !== 'DRAFT' && old.state !== 'PLANNED' && old.state !== 'REJECTED') throw new AreaError('CONFLICT')
+      const before = projectValues(old)
+      const after = { ...before, state: 'SUBMITTED' as const }
+      const updated: ProjectMetadata = {
+        ...old,
+        state: 'SUBMITTED',
+        rejectionReason: null,
+        version: old.version + 1,
+        history: [...old.history, { id: crypto.randomUUID(), actorId: identity.id, actor: identity.name, at: new Date().toISOString(), reason: 'Submitted for approval', action: 'SUBMIT', before, after }],
+      }
+      writeOrganization({ ...store, projects: [...(store.projects ?? []).filter(p => p.id !== old.id), updated] })
+      return { identity, record: snapshot(identity, updated.id).records[0]! }
+    })
+  },
+  async approve(id, signal) {
+    return lockedOrganization(async () => {
+      const identity = await guard(signal)
+      if (!canReviewProjectApproval(identity)) throw new AreaError('FORBIDDEN')
+      const store = readOrganization()
+      const old = organizationProjects(store).find(p => p.id === id)
+      if (!old) throw new AreaError('NOT_FOUND')
+      if (old.state !== 'SUBMITTED') throw new AreaError('CONFLICT')
+      const before = projectValues(old)
+      const after = { ...before, state: 'APPROVED' as const }
+      const updated: ProjectMetadata = {
+        ...old,
+        state: 'APPROVED',
+        rejectionReason: null,
+        version: old.version + 1,
+        history: [...old.history, { id: crypto.randomUUID(), actorId: identity.id, actor: identity.name, at: new Date().toISOString(), reason: 'Approved project', action: 'APPROVE', before, after }],
+      }
+      writeOrganization({ ...store, projects: [...(store.projects ?? []).filter(p => p.id !== old.id), updated] })
+      return { identity, record: snapshot(identity, updated.id).records[0]! }
+    })
+  },
+  async reject(input, signal) {
+    return lockedOrganization(async () => {
+      const identity = await guard(signal)
+      if (!canReviewProjectApproval(identity)) throw new AreaError('FORBIDDEN')
+      const reason = input.rejectionReason.trim()
+      if (reason.length < 5 || reason.length > 1000) throw new AreaError('VALIDATION')
+      const store = readOrganization()
+      const old = organizationProjects(store).find(p => p.id === input.id)
+      if (!old) throw new AreaError('NOT_FOUND')
+      if (old.state !== 'SUBMITTED') throw new AreaError('CONFLICT')
+      const before = projectValues(old)
+      const after = { ...before, state: 'REJECTED' as const }
+      const updated: ProjectMetadata = {
+        ...old,
+        state: 'REJECTED',
+        rejectionReason: reason,
+        version: old.version + 1,
+        history: [...old.history, { id: crypto.randomUUID(), actorId: identity.id, actor: identity.name, at: new Date().toISOString(), reason, action: 'REJECT', before, after }],
+      }
+      writeOrganization({ ...store, projects: [...(store.projects ?? []).filter(p => p.id !== old.id), updated] })
+      return { identity, record: snapshot(identity, updated.id).records[0]! }
     })
   },
 }

@@ -8,7 +8,14 @@ export type AccessInput = { id?: string; version: number; name: string; email: s
 export type AccessResult = { ownerId: string; record: AccessRecord; temporaryPassword: string | null; replayed: boolean }
 export const accessCodes = ['FORBIDDEN', 'SESSION_EXPIRED', 'NETWORK', 'UNAVAILABLE', 'INVALID_RESPONSE', 'VALIDATION', 'CONFLICT', 'EMAIL_IN_USE', 'LAST_ADMIN', 'NOT_FOUND', 'SELF_RESET', 'RATE_LIMITED', 'STORAGE_UNAVAILABLE'] as const
 export class AccessError extends Error { constructor(public readonly code: typeof accessCodes[number]) { super(code) } }
-export interface AccessService { bulkLoad(ids:string[],signal?:AbortSignal):Promise<{identity:Identity;context:import('./bulk-access').BulkContext}>; bulkSave(input:import('./bulk-access').BulkInput,context:import('./bulk-access').BulkContext,signal?:AbortSignal):Promise<import('./bulk-access').BulkResult>; load(id?: string, signal?: AbortSignal): Promise<{ identity: Identity; context: AccessContext }>; save(input: AccessInput, signal?: AbortSignal): Promise<AccessResult> }
+export interface AccessService {
+  bulkLoad(ids:string[],signal?:AbortSignal):Promise<{identity:Identity;context:import('./bulk-access').BulkContext}>
+  bulkSave(input:import('./bulk-access').BulkInput,context:import('./bulk-access').BulkContext,signal?:AbortSignal):Promise<import('./bulk-access').BulkResult>
+  load(id?: string, signal?: AbortSignal): Promise<{ identity: Identity; context: AccessContext }>
+  save(input: AccessInput, signal?: AbortSignal): Promise<AccessResult>
+  resetStaffPassword?(targetUserId: string, signal?: AbortSignal): Promise<{ temporaryPassword: string | null }>
+  assignStaffRole?(input: { targetUserId: string; roleCode: string; scope: { organizationId: string; areaId?: string; branchId?: string }; reason?: string }, signal?: AbortSignal): Promise<void>
+}
 export function canAdminUsers(identity: Identity) { return identity.accountState==='ACTIVE'&&!identity.mustChangePassword&&identity.grants.some(g=>g.role==='SUPER_ADMIN'&&g.scope.kind==='global'&&g.scope.id==='*') }
 export const grantKey = (grant: { role: Role; scope: Scope }) => JSON.stringify([grant.role, grant.scope.kind, grant.scope.id])
 export function validateAccess(input: AccessInput, scopes: AccessScope[]) {

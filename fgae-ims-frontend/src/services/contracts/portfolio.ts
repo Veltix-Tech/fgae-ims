@@ -5,7 +5,7 @@ export const portfolioKinds = ['project-manager', 'member', 'users'] as const
 export type PortfolioKind = typeof portfolioKinds[number]
 export const portfolioPath = (kind: PortfolioKind) => kind === 'users' ? '/users' : `/workspaces/${kind}`
 export interface ProjectWork { id: string; title: string; state: 'PLANNED' | 'ACTIVE' | 'COMPLETED' | 'CANCELLED'; dueAt: string; volunteerIds: string[]; attendance: { id: string; verification: 'PENDING' | 'VERIFIED' | 'REJECTED' }[] }
-export interface ProjectRow { id: string; name: string; state: 'PLANNED' | 'ACTIVE' | 'COMPLETED' | 'CANCELLED'; startAt: string; endAt: string; availableMinor: number; work: ProjectWork[]; allowances: { id: string; state: 'DRAFT' | 'SUBMITTED' | 'VERIFIED' | 'APPROVED' | 'PROCESSING' | 'PAID' | 'FAILED' | 'RETURNED' | 'CANCELLED'; amountMinor: number; updatedAt: string }[] }
+export interface ProjectRow { id: string; name: string; state: 'DRAFT' | 'SUBMITTED' | 'APPROVED' | 'REJECTED' | 'PLANNED' | 'ACTIVE' | 'COMPLETED' | 'CANCELLED'; startAt: string; endAt: string; availableMinor: number; work: ProjectWork[]; allowances: { id: string; state: 'DRAFT' | 'SUBMITTED' | 'VERIFIED' | 'APPROVED' | 'PROCESSING' | 'PAID' | 'FAILED' | 'RETURNED' | 'CANCELLED'; amountMinor: number; updatedAt: string }[] }
 export interface MembershipRow { id: string; ownerId: string; name: string; status: 'NOT_A_MEMBER' | 'APPLIED' | 'ACTIVE_MEMBER'; review: 'PENDING' | 'RETURNED' | 'APPROVED' | 'REJECTED' | null; category: string | null; duesMinor: number | null; expiresAt: string | null; renewalEligible: boolean; history: { id: string; status: 'PENDING' | 'RETURNED' | 'APPROVED' | 'REJECTED'; at: string; note: string }[]; payments: { id: string; amountMinor: number; state: 'PENDING' | 'SUCCESSFUL' | 'FAILED' | 'CANCELLED'; at: string }[] }
 export interface DirectoryUser { id: string; name: string; email: string; state: 'ACTIVE' | 'PENDING' | 'SUSPENDED' | 'INACTIVE'; mustChangePassword: boolean; grants: (RoleGrant & { scopeName: string })[] }
 export interface Portfolio { ownerId: string; kind: PortfolioKind; complete: true; generatedAt: string; projects: ProjectRow[]; memberships: MembershipRow[]; users: DirectoryUser[] }
@@ -24,7 +24,8 @@ export function mapPortfolio(value: unknown, identity: Identity, kind: Portfolio
   const date = (v: unknown) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(v) && Number.isFinite(Date.parse(v))
   const money = (v: unknown) => Number.isSafeInteger(v) && Number(v) >= 0
   const rows = (v: unknown): v is { id: string }[] => Array.isArray(v) && v.every(row => row && text(row.id)) && new Set(v.map(row => row.id)).size === v.length
-  const states = ['PLANNED', 'ACTIVE', 'COMPLETED', 'CANCELLED']
+  const workStates = ['PLANNED', 'ACTIVE', 'COMPLETED', 'CANCELLED']
+  const states = ['DRAFT', 'SUBMITTED', 'APPROVED', 'REJECTED', ...workStates]
   const decisions = ['PENDING', 'RETURNED', 'APPROVED', 'REJECTED']
   if (!data || data.ownerId !== identity.id || data.kind !== kind || data.complete !== true || !date(data.generatedAt) || !rows(data.projects) || !rows(data.memberships) || !rows(data.users)) fail()
   if ((kind !== 'project-manager' && data.projects.length) || (kind !== 'member' && data.memberships.length) || (kind !== 'users' && data.users.length)) fail()
@@ -32,7 +33,7 @@ export function mapPortfolio(value: unknown, identity: Identity, kind: Portfolio
   for (const project of data.projects) {
     if (!canReadProject(identity, project.id) || !text(project.name) || !states.includes(project.state) || !date(project.startAt) || !date(project.endAt) || Date.parse(project.endAt) < Date.parse(project.startAt) || !money(project.availableMinor) || !rows(project.work) || !rows(project.allowances)) fail()
     for (const work of project.work) {
-      if (workIds.has(work.id) || !text(work.title) || !states.includes(work.state) || !date(work.dueAt) || Date.parse(work.dueAt) < Date.parse(project.startAt) || Date.parse(work.dueAt) > Date.parse(project.endAt) || !Array.isArray(work.volunteerIds) || !work.volunteerIds.every(text) || new Set(work.volunteerIds).size !== work.volunteerIds.length || !rows(work.attendance)) fail()
+      if (workIds.has(work.id) || !text(work.title) || !workStates.includes(work.state) || !date(work.dueAt) || Date.parse(work.dueAt) < Date.parse(project.startAt) || Date.parse(work.dueAt) > Date.parse(project.endAt) || !Array.isArray(work.volunteerIds) || !work.volunteerIds.every(text) || new Set(work.volunteerIds).size !== work.volunteerIds.length || !rows(work.attendance)) fail()
       workIds.add(work.id)
       for (const item of work.attendance) { if (attendanceIds.has(item.id) || !['PENDING', 'VERIFIED', 'REJECTED'].includes(item.verification)) fail(); attendanceIds.add(item.id) }
     }

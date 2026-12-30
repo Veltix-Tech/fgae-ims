@@ -169,6 +169,88 @@ export class AuthClient {
       this.clear();
     }
   }
+  async logoutAll() {
+    try {
+      const response = await this.request("/auth/logout-all", "POST");
+      if (!response.ok) {
+        throw new AuthError(
+          response.status === 401
+            ? "SESSION_EXPIRED"
+            : response.status === 429
+              ? "RATE_LIMITED"
+              : "UNAVAILABLE",
+        );
+      }
+      await response.json().catch(() => ({}));
+    } finally {
+      this.clear();
+    }
+  }
+  async adminResetPassword(targetUserId: string, signal?: AbortSignal) {
+    const generation = this.generation;
+    const send = () =>
+      this.request(
+        "/auth/staff/reset-password",
+        "POST",
+        { targetUserId },
+        signal,
+      );
+    let response = await send();
+    if (response.status === 401) {
+      await this.refresh();
+      response = await send();
+    }
+    signal?.throwIfAborted();
+    if (generation !== this.generation) throw new AccessError("SESSION_EXPIRED");
+    if (!response.ok) {
+      throw new AccessError(
+        response.status === 403
+          ? "FORBIDDEN"
+          : response.status === 404
+            ? "NOT_FOUND"
+            : response.status === 429
+              ? "RATE_LIMITED"
+              : "UNAVAILABLE",
+      );
+    }
+    const body = (await response.json()) as { data?: Record<string, unknown> };
+    return body?.data ?? {};
+  }
+  async assignStaffRole(
+    input: {
+      targetUserId: string;
+      roleCode: string;
+      scope: { organizationId: string; areaId?: string; branchId?: string };
+      reason?: string;
+    },
+    signal?: AbortSignal,
+  ) {
+    const generation = this.generation;
+    const send = () =>
+      this.request("/auth/staff/role", "PATCH", input, signal);
+    let response = await send();
+    if (response.status === 401) {
+      await this.refresh();
+      response = await send();
+    }
+    signal?.throwIfAborted();
+    if (generation !== this.generation) throw new AccessError("SESSION_EXPIRED");
+    if (!response.ok) {
+      throw new AccessError(
+        response.status === 403
+          ? "FORBIDDEN"
+          : response.status === 404
+            ? "NOT_FOUND"
+            : response.status === 409
+              ? "CONFLICT"
+              : response.status === 429
+                ? "RATE_LIMITED"
+                : "UNAVAILABLE",
+      );
+    }
+    const body = (await response.json()) as { data?: Record<string, unknown> };
+    return body?.data ?? {};
+  }
   async ownApplication(signal?: AbortSignal) {
     const generation = this.generation;
     const send = () =>

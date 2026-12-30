@@ -8,7 +8,10 @@ export const canReadProjectRecord = (i: Identity, id: string) =>
   canReadProjects(i) && (canCreateArea(i) || i.grants.some(g => g.role === 'PROJECT_MANAGER' && g.scope.kind === 'project' && g.scope.id === id))
 export const canCreateProject = canCreateArea
 export const canEditProject = canReadProjectRecord
-export const projectStates = ['PLANNED', 'ACTIVE', 'COMPLETED', 'CANCELLED'] as const
+export const canSubmitProject = canReadProjectRecord
+export const canReviewProjectApproval = (i: Identity) =>
+  canCreateArea(i) || (i.accountState === 'ACTIVE' && !i.mustChangePassword && i.grants.some(g => g.role === 'AREA_MANAGER'))
+export const projectStates = ['DRAFT', 'SUBMITTED', 'APPROVED', 'REJECTED', 'PLANNED', 'ACTIVE', 'COMPLETED', 'CANCELLED'] as const
 
 export interface ProjectValues {
   code: string
@@ -24,7 +27,7 @@ export interface ProjectHistoryEntry {
   actor: string
   at: string
   reason: string
-  action?: 'CREATE' | 'UPDATE' | 'ACTIVATE' | 'COMPLETE' | 'CANCEL' | 'RESTORE'
+  action?: 'CREATE' | 'UPDATE' | 'ACTIVATE' | 'COMPLETE' | 'CANCEL' | 'RESTORE' | 'SUBMIT' | 'APPROVE' | 'REJECT'
   before?: ProjectValues
   after?: ProjectValues
 }
@@ -36,11 +39,14 @@ export interface ProjectMetadata {
   startDate: string
   endDate: string
   state: ProjectRow['state']
+  branchId?: string
+  rejectionReason?: string | null
   version: number
   createdAt: string
   history: ProjectHistoryEntry[]
 }
-export interface ProjectInput extends AreaInput { startDate: string; endDate: string }
+export interface ProjectInput extends AreaInput { startDate: string; endDate: string; branchId?: string }
+export interface ProjectRejectInput { id: string; rejectionReason: string; idempotencyKey: string }
 export interface ProjectEditInput extends ProjectInput { id: string; version: number; state: ProjectRow['state'] }
 export interface ProjectRecord extends ProjectMetadata { summary: ProjectRow }
 export interface ProjectImpact {
@@ -70,6 +76,9 @@ export interface ProjectService {
   impact(id: string, signal?: AbortSignal): Promise<ProjectImpact>
   create(input: ProjectInput, signal?: AbortSignal): Promise<{ identity: Identity; record: ProjectRecord; replayed: boolean }>
   update(input: ProjectEditInput, signal?: AbortSignal): Promise<{ identity: Identity; record: ProjectRecord; replayed: boolean }>
+  submit?(id: string, signal?: AbortSignal): Promise<{ identity: Identity; record: ProjectRecord }>
+  approve?(id: string, signal?: AbortSignal): Promise<{ identity: Identity; record: ProjectRecord }>
+  reject?(input: ProjectRejectInput, signal?: AbortSignal): Promise<{ identity: Identity; record: ProjectRecord }>
 }
 
 export const validProjectDate = (v: unknown): v is string =>
@@ -78,7 +87,7 @@ export const validProjectDate = (v: unknown): v is string =>
 export function validateProject(input: ProjectInput) {
   const base = validateArea(input)
   if (!validProjectDate(input.startDate) || !validProjectDate(input.endDate) || input.endDate < input.startDate || !base.description) throw new AreaError('VALIDATION')
-  return { ...base, startDate: input.startDate, endDate: input.endDate }
+  return { ...base, startDate: input.startDate, endDate: input.endDate, ...(input.branchId?.trim() ? { branchId: input.branchId.trim() } : {}) }
 }
 
 export function validateProjectEdit(input: ProjectEditInput): ProjectEditInput {
@@ -126,7 +135,7 @@ export function mapProjects(value: unknown, identity: Identity): ProjectSnapshot
     if (!instant(r.summary.startAt) || !instant(r.summary.endAt) || localDate(r.summary.startAt) !== r.startDate || localDate(r.summary.endAt) !== r.endDate) return fail()
     for (const h of r.history) {
       if (!text(h.actorId) || !text(h.actor) || !instant(h.at) || !text(h.reason)) return fail()
-      if (h.action !== undefined && !['CREATE', 'UPDATE', 'ACTIVATE', 'COMPLETE', 'CANCEL', 'RESTORE'].includes(h.action)) return fail()
+      if (h.action !== undefined && !['CREATE', 'UPDATE', 'ACTIVATE', 'COMPLETE', 'CANCEL', 'RESTORE', 'SUBMIT', 'APPROVE', 'REJECT'].includes(h.action)) return fail()
       if (h.action && h.action !== 'CREATE' && (!validValues(h.before) || !validValues(h.after))) return fail()
     }
   }

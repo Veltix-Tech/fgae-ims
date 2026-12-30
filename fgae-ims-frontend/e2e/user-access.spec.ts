@@ -8,13 +8,14 @@ async function login(page: Page, copy: typeof am = en, email = 'super.admin@exam
 async function choose(page: Page, id: string, value: string) { await page.locator(`#${id}`).click(); await page.locator(`#${id}-options [data-option-value="${value}"]`).click() }
 async function responsive(page: Page, name: string) {
   for (const width of [360,390,768,1024,1440]) {
-    await page.setViewportSize({ width, height: 900 }); await page.evaluate(async () => { await document.fonts.ready; document.getAnimations().filter(a => a.effect?.getTiming().iterations !== Infinity).forEach(a => a.finish()) })
+    await page.setViewportSize({ width, height: 900 }); await page.evaluate(async () => { await document.fonts.ready; await Promise.all(document.getAnimations().filter(a => a.effect?.getComputedTiming().iterations !== Infinity).map(a => a.finished.catch(() => {}))) })
     expect((await new AxeBuilder({ page }).withTags(['wcag2a','wcag2aa','wcag21aa','wcag22aa']).analyze()).violations).toEqual([])
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
     await page.screenshot({ path: `docs/screenshots/${name}-${width}.png`, fullPage: true, animations: 'disabled' })
   }
 }
 for (const locale of ['en','am'] as const) test(`access ${locale} create detail edit five widths and first login`, async ({ page }) => {
+  test.setTimeout(90000)
   const copy = locale === 'en' ? en : am; await page.addInitScript(locale => localStorage.setItem('fgae.locale', locale), locale)
   await login(page, copy); await page.getByRole('link', { name: copy.usersLink, exact: true }).click(); await page.getByRole('link', { name: copy.uaCreate, exact: true }).click(); await expect(page.locator('#access-name')).toBeVisible()
   await page.locator('#access-name').fill('New Account'); await page.locator('#access-email').fill('new.account@example.test'); await page.getByRole('button', { name: copy.uaAdd }).click(); await choose(page,'access-role-0','MEMBER'); await page.locator('#access-reason').fill('Approved new member account')

@@ -7,4 +7,14 @@ export const accessService: AccessService = {
  async bulkSave(input,context,signal){const identity=await guard(signal);prepareBulk(input,context);return mapBulkResult(await client.userAccess('/users/bulk-access','POST',input,signal),identity,input,context)},
   async load(id, signal) { const identity = await guard(signal); return { identity, context: mapAccessContext(await client.userAccess(id ? `/users/${encodeURIComponent(id)}` : '/users/create-context', 'GET', undefined, signal), identity, id) } },
   async save(input, signal) { const identity = await guard(signal); return mapAccessResult(await client.userAccess(input.id ? `/users/${encodeURIComponent(input.id)}/access` : '/users', input.id ? 'PUT' : 'POST', input, signal), identity, input) },
+  async resetStaffPassword(targetUserId, signal) {
+    await guard(signal)
+    const data = await client.adminResetPassword(targetUserId, signal)
+    const temp = data.temporaryPassword ?? data.temporary_password
+    return { temporaryPassword: typeof temp === 'string' && temp ? temp : null }
+  },
+  async assignStaffRole(input, signal) {
+    await guard(signal)
+    await client.assignStaffRole(input, signal)
+  },
 }

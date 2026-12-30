@@ -24,12 +24,13 @@ export function Account() {
   const [profile, setProfile] = useState<AccountProfile | null>(null)
   const [passwords, setPasswords] = useState(emptyPasswords)
   const [show, setShow] = useState<Partial<Record<PasswordField, boolean>>>({})
-  const [busy, setBusy] = useState<'load' | 'save' | 'password' | 'logout' | null>('load')
+  const [busy, setBusy] = useState<'load' | 'save' | 'password' | 'logout' | 'logout-all' | null>('load')
   const [uploading, setUploading] = useState(false)
   const [error, setError] = useState<TranslationKey | null>(null)
   const [notice, setNotice] = useState<TranslationKey | null>(null)
   const [invalid, setInvalid] = useState<Partial<Record<'name' | 'phone' | PasswordField, TranslationKey>>>({})
-  const [decision, setDecision] = useState<'discard' | 'leave' | 'reload' | 'logout' | null>(null)
+  const [decision, setDecision] = useState<'discard' | 'leave' | 'reload' | 'logout' | 'logout-all' | null>(null)
+  const [logoutAllDone, setLogoutAllDone] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const [done, setDone] = useState(false)
   const active = useRef<AbortController | null>(null)
@@ -100,10 +101,22 @@ export function Account() {
     try { await authService.signOut(); loseSession(); const bus = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('fgae.auth') : null; bus?.postMessage('signed-out'); bus?.close() }
     catch { setError('logoutFailed') } finally { inFlight.current = false; setBusy(null) }
   }
+  async function logoutAll() {
+    if (inFlight.current) return
+    inFlight.current = true; setBusy('logout-all'); setError(null)
+    try {
+      if (authService.signOutAll) await authService.signOutAll()
+      else await authService.signOut()
+      setPasswords(emptyPasswords); setShow({}); setProfile(null); setSnapshot(null); setLogoutAllDone(true); setDone(true)
+      const bus = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('fgae.auth') : null; bus?.postMessage('signed-out'); bus?.close()
+    }
+    catch { setError('logoutFailed') } finally { inFlight.current = false; setBusy(null) }
+  }
   function leave(event: MouseEvent<HTMLAnchorElement>) { if (dirty && !event.ctrlKey && !event.metaKey && !event.shiftKey && event.button === 0) { event.preventDefault(); setDecision('leave') } }
   function decide() {
     if (decision === 'leave') { allowLeave.current = true; active.current?.abort(); window.location.assign('/sign-in'); return }
     if (decision === 'logout') { setDecision(null); void logout(); return }
+    if (decision === 'logout-all') { setDecision(null); void logoutAll(); return }
     if (decision === 'reload') { setSnapshot(null); setProfile(null); setPasswords(emptyPasswords); setError(null); setNotice(null); setBusy('load'); setAttempt(old => old + 1) }
     else { intent.current = null; setProfile(snapshot!.profile); setLocale(snapshot!.profile.locale); setPasswords(emptyPasswords); setShow({}); setInvalid({}); setNotice(null) }
     setDecision(null)
@@ -111,10 +124,10 @@ export function Account() {
   const gate = error === 'acctSignIn' || error === 'acctDenied'
   return <section className="account-page motion-enter" aria-labelledby="account-heading" aria-busy={!!busy}>
     <a href="/sign-in" className="back-link text-link" onClick={leave}><ArrowLeftIcon size={18} aria-hidden="true" />{t('appAccount')}</a>
-    <div className="application-heading"><div><p className="eyebrow">{t('accountLabel')}</p><h1 id="account-heading" ref={heading} tabIndex={-1}>{t(done ? 'acctPasswordDone' : gate ? error : 'acctHeading')}</h1><p className="form-subtitle">{t(done ? 'acctPasswordDoneNote' : error === 'acctSignIn' ? 'acctSignInNote' : error === 'acctDenied' ? 'acctDeniedNote' : 'acctIntro')}</p></div>{snapshot && <Button className="secondary application-signout" aria-busy={busy === 'logout'} disabled={disabled} onClick={() => dirty ? setDecision('logout') : void logout()}><SignOutIcon size={18} aria-hidden="true" />{t(busy === 'logout' ? 'signingOut' : 'signOut')}</Button>}</div>
+    <div className="application-heading"><div><p className="eyebrow">{t('accountLabel')}</p><h1 id="account-heading" ref={heading} tabIndex={-1}>{t(logoutAllDone ? 'acctLogoutAllDone' : done ? 'acctPasswordDone' : gate ? error : 'acctHeading')}</h1><p className="form-subtitle">{t(logoutAllDone ? 'acctLogoutAllDoneNote' : done ? 'acctPasswordDoneNote' : error === 'acctSignIn' ? 'acctSignInNote' : error === 'acctDenied' ? 'acctDeniedNote' : 'acctIntro')}</p></div>{snapshot && <Button className="secondary application-signout" aria-busy={busy === 'logout'} disabled={disabled} onClick={() => dirty ? setDecision('logout') : void logout()}><SignOutIcon size={18} aria-hidden="true" />{t(busy === 'logout' ? 'signingOut' : 'signOut')}</Button>}</div>
     {error && !gate && <div className="feedback error" role="alert" ref={feedback} tabIndex={-1}><WarningCircleIcon size={22} aria-hidden="true" /><div><strong>{t('regErrorTitle')}</strong><p>{t(error)}</p>{conflict && <Button className="text-button" disabled={!!busy || uploading} onClick={() => setDecision('reload')}>{t('acctReload')}</Button>}</div></div>}
     {notice && <p className="registration-notice" role="status">{t(notice)}</p>}
-    {decision && <section className="leave-confirmation"><h2 ref={decisionHeading} tabIndex={-1}>{t(decision === 'discard' ? 'acctDiscardTitle' : decision === 'reload' ? 'acctReloadTitle' : 'acctLeave')}</h2><p>{t(decision === 'discard' ? 'acctDiscardBody' : decision === 'reload' ? 'acctReloadBody' : 'acctLeaveBody')}</p><div className="leave-actions"><Button className="secondary" onClick={() => { setDecision(null); heading.current?.focus() }}>{t('acctKeep')}</Button><Button className="secondary" onClick={decide}>{t(decision === 'discard' ? 'acctDiscard' : decision === 'reload' ? 'acctReload' : decision === 'logout' ? 'signOut' : 'acctLeaveAction')}</Button></div></section>}
+    {decision && <section className="leave-confirmation"><h2 ref={decisionHeading} tabIndex={-1}>{t(decision === 'discard' ? 'acctDiscardTitle' : decision === 'reload' ? 'acctReloadTitle' : decision === 'logout-all' ? 'acctLogoutAllTitle' : 'acctLeave')}</h2><p>{t(decision === 'discard' ? 'acctDiscardBody' : decision === 'reload' ? 'acctReloadBody' : decision === 'logout-all' ? 'acctLogoutAllBody' : 'acctLeaveBody')}</p><div className="leave-actions"><Button className="secondary" onClick={() => { setDecision(null); heading.current?.focus() }}>{t('acctKeep')}</Button><Button className="secondary" onClick={decide}>{t(decision === 'discard' ? 'acctDiscard' : decision === 'reload' ? 'acctReload' : decision === 'logout-all' ? 'acctLogoutAll' : decision === 'logout' ? 'signOut' : 'acctLeaveAction')}</Button></div></section>}
     {busy === 'load' ? <p className="session-check" role="status"><span className="spinner" aria-hidden="true" />{t('acctLoading')}</p> : done || gate ? <div className="application-state">{done && <CheckCircleIcon size={32} aria-hidden="true" />}<a href={done || error === 'acctSignIn' ? signInReturnHref() : '/sign-in'} className="primary action-link">{t('signIn')}</a></div> : !snapshot || !profile ? <Button className="primary account-retry" onClick={() => { setError(null); setBusy('load'); setAttempt(old => old + 1) }}>{t('appRetry')}</Button> : <>
       <form onSubmit={event => void save(event)} noValidate><div className="account-columns">
         <section className="application-card account-fields" aria-labelledby="profile-heading"><h2 id="profile-heading">{t('acctProfile')}</h2><p className="step-intro">{t('acctAllowed')}</p>
@@ -126,7 +139,14 @@ export function Account() {
       <details className="application-card account-security"><summary>{t('acctSecurity')}</summary><p className="step-intro">{t('acctSecurityIntro')}</p><form onSubmit={event => void changePassword(event)} noValidate>
         {(Object.keys(passwordLabels) as PasswordField[]).map(key => <div className="field" key={key}><label htmlFor={`acct-${key}`}>{t(passwordLabels[key])}</label><div className="password-control"><input id={`acct-${key}`} type={show[key] ? 'text' : 'password'} autoComplete={key === 'currentPassword' ? 'current-password' : 'new-password'} required readOnly={disabled} value={passwords[key]} aria-invalid={!!invalid[key]} aria-describedby={invalid[key] ? `acct-${key}-error` : key === 'password' ? 'acct-password-hint' : undefined} onChange={event => { setPasswords(old => ({ ...old, [key]: event.target.value })); setInvalid(old => ({ ...old, [key]: undefined })) }} /><Button className="reveal" disabled={disabled} aria-label={t(key === 'currentPassword' ? show[key] ? 'acctHideCurrent' : 'acctShowCurrent' : key === 'password' ? show[key] ? 'resetHideNew' : 'resetShowNew' : show[key] ? 'resetHideConfirm' : 'resetShowConfirm')} aria-pressed={!!show[key]} onClick={() => setShow(old => ({ ...old, [key]: !old[key] }))}>{show[key] ? <EyeSlashIcon size={22} aria-hidden="true" /> : <EyeIcon size={22} aria-hidden="true" />}</Button></div>{invalid[key] && <p className="field-error" id={`acct-${key}-error`}>{t(invalid[key]!)}</p>}{key === 'password' && <p className="field-hint" id="acct-password-hint">{t('resetRequirements')}</p>}</div>)}
         <Button type="submit" className="primary" aria-busy={busy === 'password'} disabled={disabled}>{t(busy === 'password' ? 'acctPasswordSaving' : 'acctPasswordSave')}</Button>
-      </form></details><p className="application-muted">{t('help')}</p>
+      </form>
+      <div style={{ marginTop: '20px', paddingTop: '16px', borderTop: '1px solid var(--divider)' }}>
+        <p className="field-hint">{t('acctLogoutAllHint')}</p>
+        <Button className="secondary" type="button" aria-busy={busy === 'logout-all'} disabled={disabled} onClick={() => setDecision('logout-all')}>
+          <SignOutIcon size={18} aria-hidden="true" />{t(busy === 'logout-all' ? 'acctLogoutAllBusy' : 'acctLogoutAll')}
+        </Button>
+      </div>
+      </details><p className="application-muted">{t('help')}</p>
     </>}
   </section>
 }

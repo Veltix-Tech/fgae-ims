@@ -48,4 +48,7 @@ export const authService: AuthService = {
   async signOut() {
     try { sessionStorage.removeItem(SESSION_KEY) } catch { throw new AuthError('STORAGE_UNAVAILABLE') }
   },
+  async signOutAll() {
+    try { sessionStorage.removeItem(SESSION_KEY) } catch { throw new AuthError('STORAGE_UNAVAILABLE') }
+  },
 }

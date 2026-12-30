@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { projectService } from '@projects-adapter'
-import { FolderOpenIcon, MagnifyingGlassIcon, ArrowClockwiseIcon, ArrowUpRightIcon } from '@phosphor-icons/react'
+import { branchService } from '@branches-adapter'
+import { FolderOpenIcon, MagnifyingGlassIcon, ArrowClockwiseIcon, ArrowUpRightIcon, CheckCircleIcon } from '@phosphor-icons/react'
 import { Accordion, AccordionSelect } from '../../components/Accordion'
 import { AnimatedResults } from '../../components/AnimatedResults'
 import { Button } from '../../components/Button'
@@ -8,11 +9,13 @@ import { DirectoryToolbar } from '../../components/DirectoryToolbar'
 import { SessionNotice } from '../../components/SessionNotice'
 import { useLocale } from '../../i18n/locale'
 import { useOrganizationSession } from '../organization/useOrganizationSession'
-import { AreaError } from '../../services/contracts/areas'
+import { AreaError, canReadAreas } from '../../services/contracts/areas'
 import {
   canCreateProject,
   canEditProject,
   canReadProjects,
+  canReviewProjectApproval,
+  canSubmitProject,
   projectStates,
   type ProjectDetail,
   type ProjectImpact,
@@ -47,6 +50,16 @@ export function Projects({ id, create = false, edit = false }: { id?: string; cr
 
   const { data, busy, error, load } = useOrganizationSession(loader, canReadProjects)
 
+  const [branches, setBranches] = useState<{ id: string; name: string }[]>([])
+  useEffect(() => {
+    if (!data || !canReadAreas(data.identity)) return
+    const controller = new AbortController()
+    branchService.load(controller.signal).then(res => {
+      if (!controller.signal.aborted) setBranches(res.snapshot.branches.map(b => ({ id: b.id, name: b.name })))
+    }).catch(() => { /* Branch filter stays hidden if unavailable. */ })
+    return () => controller.abort()
+  }, [data])
+
   return <section className="workspace-page areas-page review-page projects-page motion-enter" aria-labelledby="projects-heading">
     {(id || create) && (
       <a className="text-link" href={edit && id ? `/projects/${encodeURIComponent(id)}` : '/projects'}>
@@ -68,35 +81,37 @@ export function Projects({ id, create = false, edit = false }: { id?: string; cr
       </div>
     )}
     {data && (
-      create ? <ProjectEditor /> :
+      create ? <ProjectEditor branches={branches} /> :
         id && 'record' in data ? (
-          edit ? <ProjectEditor key={`${id}:${data.record.version}`} old={data.record} impact={data.impact} identity={data.identity} reload={load} /> : <Details data={data} />
-        ) : <Directory data={data} reload={load} />
+          edit ? <ProjectEditor key={`${id}:${data.record.version}`} old={data.record} impact={data.impact} identity={data.identity} reload={load} branches={branches} /> : <Details data={data} branches={branches} reload={load} />
+        ) : <Directory data={data} branches={branches} reload={load} />
     )}
   </section>
 }
 
-function Directory({ data, reload }: { data: ProjectSnapshot; reload: () => Promise<void> }) {
+function Directory({ data, branches, reload }: { data: ProjectSnapshot; branches: { id: string; name: string }[]; reload: () => Promise<void> }) {
   const { locale, t } = useLocale()
   const c = projectCopy[locale]
   const params = new URLSearchParams(location.search)
   const [q, setQ] = useState(() => params.get('q')?.slice(0, 120) ?? '')
   const [state, setState] = useState(() => projectStates.some(s => s === params.get('status')) ? params.get('status')! : '')
+  const [branchId, setBranchId] = useState(() => params.get('branch') ?? '')
   const [page, setPage] = useState(() => Math.max(1, Math.min(100000, Math.floor(Number(params.get('page')) || 1))))
   const heading = useRef<HTMLHeadingElement>(null)
   const number = (n: number) => new Intl.NumberFormat(locale).format(n)
+  const branchName = (bid?: string) => (bid ? branches.find(b => b.id === bid)?.name : undefined)
   const filtered = data.records
-    .filter(r => (!state || r.state === state) && `${r.name} ${r.code}`.toLocaleLowerCase().includes(q.trim().toLocaleLowerCase()))
+    .filter(r => (!state || r.state === state) && (!branchId || r.branchId === branchId) && `${r.name} ${r.code}`.toLocaleLowerCase().includes(q.trim().toLocaleLowerCase()))
     .sort((a, b) => a.name.localeCompare(b.name, locale))
   const pages = Math.max(1, Math.ceil(filtered.length / 8))
   const current = Math.min(page, pages)
 
   useEffect(() => {
     const url = new URL(location.href)
-    for (const key of ['q', 'status', 'page']) url.searchParams.delete(key)
-    for (const [key, value] of [['q', q], ['status', state], ['page', current > 1 ? String(current) : '']]) if (value) url.searchParams.set(key!, value)
+    for (const key of ['q', 'status', 'branch', 'page']) url.searchParams.delete(key)
+    for (const [key, value] of [['q', q], ['status', state], ['branch', branchId], ['page', current > 1 ? String(current) : '']]) if (value) url.searchParams.set(key!, value)
     history.replaceState(null, '', url)
-  }, [q, state, current])
+  }, [q, state, branchId, current])
 
   return <section className="application-card area-directory">
     <DirectoryToolbar href={canCreateProject(data.identity) ? '/projects/new' : undefined} label={c.create}><h2>{c.title}</h2></DirectoryToolbar>
@@ -110,11 +125,14 @@ function Directory({ data, reload }: { data: ProjectSnapshot; reload: () => Prom
     </div>
     <Accordion id="project-filters" label={c.filters}>
       <AccordionSelect id="project-status" label={c.status} value={state} options={[{ value: '', label: c.all }, ...projectStates.map(value => ({ value, label: c[value] }))]} onChange={v => { setState(v); setPage(1) }} />
+      {branches.length > 0 && (
+        <AccordionSelect id="project-branch-filter" label={c.branch} value={branchId} options={[{ value: '', label: c.branchAll }, ...branches.map(b => ({ value: b.id, label: b.name }))]} onChange={v => { setBranchId(v); setPage(1) }} />
+      )}
     </Accordion>
     <div className="area-result-heading">
       <h3 tabIndex={-1} ref={heading}>{c.title} <span className="application-count">{number(filtered.length)}</span></h3>
       <span className="sr-only" role="status">{c.title}: {number(filtered.length)}</span>
-      {(q || state) && <Button className="text-button" onClick={() => { setQ(''); setState(''); setPage(1) }}>{t('portClear')}</Button>}
+      {(q || state || branchId) && <Button className="text-button" onClick={() => { setQ(''); setState(''); setBranchId(''); setPage(1) }}>{t('portClear')}</Button>}
     </div>
     <div className="area-columns project-columns" aria-hidden="true"><span>{c.name}</span><span>{c.dates}</span><span>{c.status}</span><span>{c.activities}</span><span /></div>
     <AnimatedResults changeKey={JSON.stringify([q, state, current])}>
@@ -123,7 +141,7 @@ function Directory({ data, reload }: { data: ProjectSnapshot; reload: () => Prom
           <li key={r.id}>
             <div className="area-identity">
               <span className="area-symbol"><FolderOpenIcon size={21} aria-hidden="true" /></span>
-              <div><h3><a className="area-name-link" href={`/projects/${encodeURIComponent(r.id)}`}>{r.name}</a></h3><span className="field-hint">{r.code}</span></div>
+              <div><h3><a className="area-name-link" href={`/projects/${encodeURIComponent(r.id)}`}>{r.name}</a></h3><span className="field-hint">{r.code}{branchName(r.branchId) ? ` · ${branchName(r.branchId)}` : ''}</span></div>
             </div>
             <p><span className="area-mobile-label">{c.dates}: </span>{projectDate(r.startDate, locale)} – {projectDate(r.endDate, locale)}</p>
             <span className="workspace-badge">{c[r.state]}</span>
@@ -155,19 +173,102 @@ export function ProjectFacts({ record: r }: { record: Pick<ProjectRecord, 'name'
   </dl>
 }
 
-const auditLabel = { CREATE: 'auditCreate', UPDATE: 'auditUpdate', ACTIVATE: 'auditActivate', COMPLETE: 'auditComplete', CANCEL: 'auditCancel', RESTORE: 'auditRestore' } as const
+const auditLabel = { CREATE: 'auditCreate', UPDATE: 'auditUpdate', ACTIVATE: 'auditActivate', COMPLETE: 'auditComplete', CANCEL: 'auditCancel', RESTORE: 'auditRestore', SUBMIT: 'auditSubmit', APPROVE: 'auditApprove', REJECT: 'auditReject' } as const
 
-function Details({ data }: { data: ProjectDetail }) {
-  const { locale } = useLocale()
+function Details({ data, branches, reload }: { data: ProjectDetail; branches: { id: string; name: string }[]; reload: () => Promise<void> }) {
+  const { locale, t } = useLocale()
   const c = projectCopy[locale]
   const r = data.record
   const number = (n: number) => new Intl.NumberFormat(locale).format(n)
+  const branchLabel = r.branchId ? branches.find(b => b.id === r.branchId)?.name ?? r.branchId : null
+  const [wfBusy, setWfBusy] = useState(false)
+  const [wfError, setWfError] = useState<string | null>(null)
+  const [wfBanner, setWfBanner] = useState<string | null>(null)
+  const [rejectOpen, setRejectOpen] = useState(false)
+  const [rejectReason, setRejectReason] = useState('')
+
+  const showSubmit = !!projectService.submit && canSubmitProject(data.identity, r.id) && (r.state === 'DRAFT' || r.state === 'REJECTED')
+  const showReview = !!projectService.approve && !!projectService.reject && canReviewProjectApproval(data.identity) && r.state === 'SUBMITTED'
+
+  async function runWorkflow(action: 'submit' | 'approve') {
+    if (wfBusy) return
+    setWfBusy(true); setWfError(null); setWfBanner(null)
+    try {
+      if (action === 'submit') await projectService.submit!(r.id)
+      else await projectService.approve!(r.id)
+      setWfBanner(action === 'submit' ? c.workflowDoneSubmit : c.workflowDoneApprove)
+      await reload()
+    } catch {
+      setWfError(t('mgrUnavailable'))
+    } finally {
+      setWfBusy(false)
+    }
+  }
+
+  async function submitReject(e: FormEvent) {
+    e.preventDefault()
+    if (wfBusy) return
+    const trimmed = rejectReason.trim()
+    if (trimmed.length < 5 || trimmed.length > 1000) {
+      setWfError(c.rejectReasonError)
+      return
+    }
+    setWfBusy(true); setWfError(null); setWfBanner(null)
+    try {
+      await projectService.reject!({ id: r.id, rejectionReason: trimmed, idempotencyKey: crypto.randomUUID() })
+      setRejectOpen(false); setRejectReason('')
+      setWfBanner(c.workflowDoneReject)
+      await reload()
+    } catch {
+      setWfError(t('mgrUnavailable'))
+    } finally {
+      setWfBusy(false)
+    }
+  }
+
   return <>
+    {wfBanner && (
+      <div className="membership-banner" data-tone="ok" role="status">
+        <CheckCircleIcon size={20} aria-hidden="true" />
+        <p>{wfBanner}</p>
+      </div>
+    )}
+    {wfError && <div className="feedback error" role="alert"><p>{wfError}</p></div>}
     <section className="application-card">
       <DirectoryToolbar href={canEditProject(data.identity, r.id) ? `/projects/${encodeURIComponent(r.id)}/edit` : undefined} label={c.editProject}>
         <div className="project-heading"><h2>{r.name}</h2><span className="workspace-badge">{c[r.state]}</span></div>
       </DirectoryToolbar>
       <ProjectFacts record={r} />
+      {(branchLabel || r.rejectionReason) && (
+        <dl className="review-facts" style={{ marginTop: '12px' }}>
+          {branchLabel && <div><dt>{c.branch}</dt><dd>{branchLabel}</dd></div>}
+          {r.rejectionReason && <div className="project-description"><dt>{c.rejectionReasonFact}</dt><dd>{r.rejectionReason}</dd></div>}
+        </dl>
+      )}
+      {(showSubmit || showReview) && (
+        <div className="review-actions" style={{ marginTop: '16px' }}>
+          {showSubmit && (
+            <Button className="primary" disabled={wfBusy} onClick={() => void runWorkflow('submit')}>{c.submitAction}</Button>
+          )}
+          {showReview && <>
+            <Button className="primary" disabled={wfBusy} onClick={() => void runWorkflow('approve')}>{c.approveAction}</Button>
+            <Button className="secondary" disabled={wfBusy} onClick={() => { setRejectOpen(v => !v); setWfError(null) }}>{c.rejectAction}</Button>
+          </>}
+        </div>
+      )}
+      {rejectOpen && showReview && (
+        <form className="supervised-task-card" style={{ marginTop: '16px' }} onSubmit={e => void submitReject(e)} noValidate>
+          <h3 className="supervised-task-title">{c.rejectHeading}</h3>
+          <div className="field">
+            <label htmlFor="project-reject-reason">{c.rejectReasonLabel}</label>
+            <textarea id="project-reject-reason" rows={3} maxLength={1000} required value={rejectReason} onChange={e => setRejectReason(e.target.value)} />
+          </div>
+          <div className="review-actions">
+            <Button className="secondary" type="button" disabled={wfBusy} onClick={() => setRejectOpen(false)}>{c.cancelAction}</Button>
+            <Button className="primary" type="submit" disabled={wfBusy}>{c.confirmRejectAction}</Button>
+          </div>
+        </form>
+      )}
       <div className="project-metrics">
         {[[c.activities, number(r.summary.work.length)], [c.people, number(data.people.length)], [c.available, projectMoney(r.summary.availableMinor, locale)]].map(([label, value]) => (
           <div key={label}><span>{label}</span><strong>{value}</strong></div>

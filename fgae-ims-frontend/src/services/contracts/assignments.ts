@@ -193,8 +193,9 @@ export function canReadAssignments(identity: Identity): boolean {
 
 export function canReadAssignmentRecord(
   identity: Identity,
-  _record: unknown,
+  ..._rest: [unknown?]
 ): boolean {
+  void _rest;
   return canReadAssignments(identity);
 }
 
@@ -209,8 +210,9 @@ export function canScheduleAssignments(identity: Identity): boolean {
 
 export function canManageAssignment(
   identity: Identity,
-  _branchId: string,
+  ..._rest: [string?]
 ): boolean {
+  void _rest;
   return canScheduleAssignments(identity);
 }
 
