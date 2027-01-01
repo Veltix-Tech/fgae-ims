@@ -65,6 +65,22 @@ INSERT INTO organizational_assignments (id, "userId", "organizationId", "areaId"
   ('5eed0011-0000-4000-8000-000000000005', '5eed000a-0000-4000-8000-000000000005', '5eed0001-0000-4000-8000-000000000001', NULL, NULL, 'sample data'),
   ('5eed0011-0000-4000-8000-000000000006', '5eed000a-0000-4000-8000-000000000006', '5eed0001-0000-4000-8000-000000000001', '5eed0002-0000-4000-8000-000000000001', '5eed0003-0000-4000-8000-000000000001', 'sample data') ON CONFLICT DO NOTHING;
 
+-- HR Officer (area-level, Addis Ababa Area)
+INSERT INTO users (id, email, "firstName", "lastName", status, "updatedAt") VALUES
+  ('5eed000a-0000-4000-8000-00000000000a', 'seed.hr@example.test', 'Liya', 'Tesfaye', 'ACTIVE', now()) ON CONFLICT DO NOTHING;
+INSERT INTO user_roles (id, "userId", "roleId") SELECT '5eed0012-0000-4000-8000-00000000000c', '5eed000a-0000-4000-8000-00000000000a', r.id FROM roles r WHERE r.code = 'HR_OFFICER' ON CONFLICT DO NOTHING;
+INSERT INTO organizational_assignments (id, "userId", "organizationId", "areaId", "branchId", reason) VALUES
+  ('5eed0011-0000-4000-8000-000000000009', '5eed000a-0000-4000-8000-00000000000a', '5eed0001-0000-4000-8000-000000000001', '5eed0002-0000-4000-8000-000000000001', NULL, 'sample data') ON CONFLICT DO NOTHING;
+
+-- Usernames and departments for the staff (mapping agreed with the leader)
+UPDATE users SET username = lower(split_part(email, '@', 1)) WHERE username IS NULL;
+UPDATE users SET "departmentId" = '5eed0005-0000-4000-8000-000000000001'
+  WHERE "departmentId" IS NULL
+    AND email IN ('seed.admin@example.test', 'seed.area.manager@example.test', 'seed.branch.manager@example.test', 'seed.pm@example.test', 'seed.pm.adama@example.test', 'seed.volunteer.manager@example.test', 'seed.hr@example.test', 'seed.tigist@example.test');
+UPDATE users SET "departmentId" = '5eed0005-0000-4000-8000-000000000002'
+  WHERE "departmentId" IS NULL
+    AND email IN ('seed.supervisor@example.test', 'seed.finance@example.test');
+
 -- Programs and  projects 
 INSERT INTO programs (id, name, description, "updatedAt") VALUES ('5eed0006-0000-4000-8000-000000000001', 'Youth Outreach Program', 'Sample program', now()) ON CONFLICT DO NOTHING;
 INSERT INTO projects (id, "programId", "areaId", "branchId", "createdById", name, description, "startDate", "endDate", status, "submittedAt", "reviewedAt", "reviewedById", "rejectionReason", "updatedAt") VALUES
